@@ -1,0 +1,342 @@
+"""Membuat kendaraan .glb. Jalankan: python kendaraan.py FOLDER_GAMBAR FOLDER_HASIL [nama...]
+Kendaraan menghadap +x. Bahan bernama "cat" diwarnai ulang oleh game."""
+import sys, os, math, tempfile
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+from PIL import Image
+
+GAMBAR, HASIL, *NAMA = sys.argv[1:]
+B = {}
+
+
+def bahan(nama, warna=(0, 0, 0), kasar=.5, logam=0., lapis=0., pijar=0.):
+    if nama in B: return B[nama]
+    m = bpy.data.materials.new(nama); m.use_nodes = True
+    p = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs
+    p["Base Color"].default_value = (*[c ** 2.2 for c in warna], 1); p["Roughness"].default_value = kasar; p["Metallic"].default_value = logam; p["Coat Weight"].default_value = lapis; p["Coat Roughness"].default_value = .05
+    if pijar: p["Emission Color"].default_value = (*[c ** 2.2 for c in warna], 1); p["Emission Strength"].default_value = pijar
+    B[nama] = m; return m
+
+
+def siapkan():
+    B.clear()
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+    for m in list(bpy.data.materials): bpy.data.materials.remove(m)
+    bahan("cat", (.6, .6, .6), .32, .25, 1.0); bahan("kaca", (.09, .11, .12), .04, 0, 0); bahan("karet", (.075, .075, .08), .92); bahan("plastik", (.1, .1, .105), .62)
+    bahan("velg", (.72, .73, .75), .28, .9); bahan("krom", (.85, .86, .88), .12, 1.); bahan("celah", (.02, .02, .022), .8); bahan("lampu", (.7, .74, .78), .07, .55, 1.)
+    bahan("lampu_rem", (.62, .03, .03), .12, 0, 1., .35); bahan("lampu_sein", (.95, .45, .05), .15, 0, 1.); bahan("pelat", (.93, .93, .9), .5); bahan("jok", (.09, .085, .085), .75); bahan("baja", (.5, .51, .53), .38, .85)
+
+
+def mesh(nama, titik, muka, mat, halus=2, lipat=()):
+    me = bpy.data.meshes.new(nama); me.from_pydata([tuple(map(float, t)) for t in titik], [], muka)
+    o = bpy.data.objects.new(nama, me); bpy.context.collection.objects.link(o)
+    mats = [mat] if isinstance(mat, str) else sorted(set(mat))
+    for m in mats: me.materials.append(B[m])
+    if not isinstance(mat, str):
+        for f, m in zip(me.polygons, mat): f.material_index = mats.index(m)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    for f in me.polygons: f.use_smooth = True
+    if halus:
+        o.modifiers.new("s", "SUBSURF").levels = halus; terap(o)
+    return o
+
+
+def terap(o):
+    bpy.context.view_layer.objects.active = o
+    for m in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=m.name)
+
+
+def loft(nama, cincin, mat, halus=2, tutup=True):
+    """cincin: daftar penampang; tiap penampang daftar titik 3D yang melingkar."""
+    n = len(cincin[0]); t = [p for c in cincin for p in c]; f = []; k = []
+    for i in range(len(cincin) - 1):
+        for j in range(n):
+            f.append((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j)); k.append(mat if isinstance(mat, str) else mat(i, j))
+    if tutup:
+        for i in (0, len(cincin) - 1):
+            c = np.mean(cincin[i], 0); t.append(c)
+            for j in range(n): f.append((i * n + j, i * n + (j + 1) % n, len(t) - 1)); k.append(mat if isinstance(mat, str) else mat(-1 if i == 0 else 99, j))
+    return mesh(nama, t, f, k if not isinstance(mat, str) else mat, halus)
+
+
+def bulat(cx, cy, cz, rx, ry, rz, sumbu, n=12, p=2.6):
+    """Penampang superelips tegak lurus `sumbu`."""
+    h = []
+    for i in range(n):
+        a = 2 * math.pi * (i + .5) / n; c, s = math.cos(a), math.sin(a)
+        u, v = math.copysign(abs(c) ** (2 / p), c), math.copysign(abs(s) ** (2 / p), s)
+        h.append({"x": (cx, cy + u * ry, cz + v * rz), "z": (cx + u * rx, cy + v * ry, cz)}[sumbu])
+    return h
+
+
+def kotak(nama, c, u, mat, tumpul=.01, putar=None):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=c, rotation=putar or (0, 0, 0)); o = bpy.context.object; o.name = nama; o.scale = u
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True); o.data.materials.append(B[mat])
+    if tumpul: m = o.modifiers.new("b", "BEVEL"); m.width = tumpul; m.segments = 2; terap(o)
+    for f in o.data.polygons: f.use_smooth = True
+    return o
+
+
+def pipa(nama, titik, r, mat, n=8):
+    c = bpy.data.curves.new(nama, "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 2; c.resolution_u = 6
+    s = c.splines.new("BEZIER"); s.bezier_points.add(len(titik) - 1)
+    for b, t in zip(s.bezier_points, titik): b.co = t; b.handle_left_type = b.handle_right_type = "AUTO"
+    o = bpy.data.objects.new(nama, c); bpy.context.collection.objects.link(o); bpy.context.view_layer.objects.active = o
+    for x in bpy.context.selected_objects: x.select_set(False)
+    o.select_set(True); bpy.ops.object.convert(target="MESH"); o = bpy.context.object; o.data.materials.clear(); o.data.materials.append(B[mat]); return o
+
+
+def bubut(nama, profil, mat, n=36, pusat=(0, 0, 0)):
+    """profil [(y, r)] diputar mengelilingi sumbu y (poros roda)."""
+    t, f = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        t += [(math.cos(a) * r + pusat[0], y + pusat[1], math.sin(a) * r + pusat[2]) for y, r in profil]
+    m = len(profil)
+    for i in range(n):
+        for j in range(m - 1): f.append((i * m + j, i * m + j + 1, ((i + 1) % n) * m + j + 1, ((i + 1) % n) * m + j))
+    return mesh(nama, t, f, mat, 0)
+
+
+def gabung(nama, daftar, titik=(0, 0, 0)):
+    for x in bpy.context.selected_objects: x.select_set(False)
+    for o in daftar: o.select_set(True)
+    bpy.context.view_layer.objects.active = daftar[0]; bpy.ops.object.join(); o = bpy.context.object; o.name = nama; o.data.name = nama
+    bpy.context.scene.cursor.location = titik; bpy.ops.object.origin_set(type="ORIGIN_CURSOR"); return o
+
+
+def roda(nama, x, y, r, lebar, jari=5, gaya="alloy"):
+    """y bertanda: sisi luar menjauhi tengah."""
+    s = math.copysign(1, y); w = lebar; rv = r * (.68 if gaya != "motor" else .74)
+    P = lambda q: [(y + s * a, b) for a, b in q]
+    d = [bubut("ban", P([(-w, rv), (-w * .98, r * .93), (-w * .84, r * .99), (-w * .5, r), (-w * .16, r * .99), (0, r * .93), (.004, r * .84), (-.004, rv * 1.02), (-.03, rv * .97)]), "karet", 40, (x, 0, r)),
+         bubut("pelek", P([(-.004, rv * 1.02), (-.012, rv * .96), (-.05, rv * .9), (-w * .95, rv * .92)]), "velg", 40, (x, 0, r)),
+         bubut("cakram", P([(-.09, .0), (-.09, rv * .72), (-.11, rv * .74)]), "baja", 28, (x, 0, r)),
+         bubut("pusat", P([(-.012, 0), (-.014, rv * .13), (-.03, rv * .22), (-.08, rv * .24)]), "velg", 20, (x, 0, r))]
+    if gaya == "bus":
+        d.append(bubut("dop", P([(-.02, rv * .3), (-.035, rv * .4), (-.09, rv * .62), (-.085, rv * .93)]), "velg", 36, (x, 0, r)))
+        for i in range(10):
+            a = 2 * math.pi * i / 10; o = bubut("baut", P([(-.03, 0), (-.03, .018), (-.07, .018)]), "baja", 8, (x + math.cos(a) * rv * .5, 0, r + math.sin(a) * rv * .5)); d.append(o)
+    else:
+        for i in range(jari):
+            for g in ((-.13, .13) if gaya == "alloy" else (0,)):
+                a = 2 * math.pi * i / jari + g; tegak = 1 / math.cos(g)
+                o = kotak("jari", (0, 0, 0), (rv * .8, .022, rv * (.13 if gaya == "alloy" else .16)), "velg", .006)
+                o.data.transform(Matrix.Translation((x, y - s * .03, r)) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Translation((rv * .55, 0, 0))); d.append(o)
+    return gabung(nama, d, (x, y - s * w / 2, r))
+
+
+class Badan:
+    """Objek badan dengan pencari permukaan untuk menempelkan lampu, celah pintu, gagang, dan lis."""
+    def __init__(self, objek):
+        bm = bmesh.new()
+        for o in objek: bm.from_mesh(o.data)
+        self.b = BVHTree.FromBMesh(bm); bm.free(); self.hasil = []
+
+    def kena(self, asal, arah):
+        p, n, _, _ = self.b.ray_cast(Vector(asal), Vector(arah)); return p, n
+
+    def sisi(self, x, z, s): return self.kena((x, 4 * s, z), (0, -s, 0))
+
+    def garis(self, titik, s, lebar=.009, mat="celah", maju=.0015):
+        T = []
+        for (x0, z0), (x1, z1) in zip(titik, titik[1:]):
+            n = max(2, int(math.hypot(x1 - x0, z1 - z0) / .05)); T += [(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) for i in range(n)]
+        T.append(titik[-1]); v, f = [], []; lalu = False
+        for i, (x, z) in enumerate(T):
+            a, b = T[max(i - 1, 0)], T[min(i + 1, len(T) - 1)]; t = Vector((b[0] - a[0], b[1] - a[1])).normalized(); g = Vector((-t.y, t.x)) * lebar / 2
+            u = [self.sisi(x + q * g.x, z + q * g.y, s) for q in (-1, 1)]
+            if None in (u[0][0], u[1][0]): lalu = False; continue
+            v += [p + n * maju for p, n in u]
+            if lalu: k = len(v); f.append((k - 4, k - 3, k - 1, k - 2))
+            lalu = True
+        if f: self.hasil.append(mesh("garis", v, f, mat, 0))
+
+    def tempel(self, sudut, arah, mat, tebal=.006, n=10, jauh=6):
+        """sudut: 4 titik 3D di bidang bebas; diproyeksikan ke badan searah `arah`."""
+        S = [Vector(q) for q in sudut]; arah = Vector(arah).normalized(); v, f, id = [], [], {}
+        for i in range(n + 1):
+            for j in range(n + 1):
+                a, b = i / n, j / n; q = S[0].lerp(S[1], a).lerp(S[3].lerp(S[2], a), b); p, nn = self.kena(q - arah * jauh, arah)
+                if p is None: continue
+                pinggir = min(a, b, 1 - a, 1 - b) * 2; id[i, j] = len(v); v.append(p + nn * (.001 + tebal * min(1, pinggir * 5) ** .5))
+        for i in range(n):
+            for j in range(n):
+                k = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
+                if all(q in id for q in k): f.append([id[q] for q in k])
+        if f: self.hasil.append(mesh("tempel", v, f, mat, 0))
+
+
+# ---------- Mobil ----------
+# profil: (x, z bawah, z kap/sabuk, setengah lebar)
+MOBIL = {
+    "mpv": dict(L=(-2.2, 2.2), poros=(-1.33, 1.42), r=.325, w=.86, dasar=.24, sabuk=1.0, kap=.93, hidung=.72, atap=1.7, kabin=(-2.1, 1.28), puncak=(-1.86, .42), buntut=1.0, jari=5),
+    "suv": dict(L=(-2.35, 2.3), poros=(-1.42, 1.42), r=.385, w=.93, dasar=.32, sabuk=1.12, kap=1.1, hidung=.92, atap=1.84, kabin=(-2.24, 1.12), puncak=(-1.98, .3), buntut=1.1, jari=6),
+    "kecil": dict(L=(-1.83, 1.85), poros=(-1.18, 1.25), r=.3, w=.81, dasar=.22, sabuk=.93, kap=.86, hidung=.67, atap=1.5, kabin=(-1.72, 1.12), puncak=(-1.3, .3), buntut=.93, jari=5),
+    "sedan": dict(L=(-2.3, 2.28), poros=(-1.38, 1.38), r=.325, w=.87, dasar=.22, sabuk=.93, kap=.87, hidung=.66, atap=1.46, kabin=(-1.62, 1.12), puncak=(-.95, .2), buntut=.96, jari=5),
+    "angkot": dict(L=(-2.05, 2.0), poros=(-1.2, 1.38), r=.29, w=.8, dasar=.26, sabuk=1.02, kap=.99, hidung=.86, atap=1.86, kabin=(-1.98, 1.5), puncak=(-1.9, .95), buntut=1.0, jari=5),
+}
+
+
+def mobil(nama):
+    d = MOBIL[nama]; x0, x1 = d["L"]; w = d["w"]; zd, zs = d["dasar"], d["sabuk"]; kb, kd = d["kabin"]; pb, pd = d["puncak"]
+    # badan bawah: penampang melintang sepanjang mobil
+    st = [(x0, zd + .16, d["buntut"] - .2, w * .8), (x0 + .05, zd + .05, d["buntut"] - .06, w * .9), (x0 + .22, zd, d["buntut"], w * .97), (x0 + .7, zd, d["buntut"] + .01, w), (-.4, zd, zs, w * 1.005), (kd - .35, zd, zs, w),
+          (kd + .02, zd, d["kap"] + .05, w * .99), ((kd + x1) / 2 + .1, zd, (d["kap"] + d["hidung"]) / 2 + .06, w * .965), (x1 - .2, zd, d["hidung"] + .02, w * .9), (x1 - .05, zd + .04, d["hidung"] - .07, w * .8), (x1, zd + .12, d["hidung"] - .2, w * .7)]
+    def penampang(x, b, t, l):
+        h = t - b; q = [(0, b), (.72 * l, b), (.95 * l, b + .06 * h), (l * .995, b + .22 * h), (l, b + .45 * h), (l * .985, b + .72 * h), (l * .95, b + .92 * h), (l * .84, b + .995 * h), (l * .45, b + 1.02 * h), (0, b + 1.03 * h)]
+        return [(x, y, z) for y, z in q] + [(x, -y, z) for y, z in q[-2:0:-1]]
+    bawah = loft("badan", [penampang(*s) for s in st], "cat", 2)
+    # kabin: cincin mendatar dari sabuk ke atap; kolom sempit menjadi tiang
+    za = d["atap"]; H = za - zs
+    tiang = [.0, .035, .3, .335, .64, .675, .93, 1.0] if nama in ("mpv", "suv", "angkot") else [.0, .05, .34, .375, .9, .925, .97, 1.0]
+    def cincin(f, z, ciut):
+        a = kb + (pb - kb) * f; b = kd + (pd - kd) * f; l = (w * .945) * (1 - .2 * f ** 1.25) * ciut; m = (a + b) / 2; a = m + (a - m) * ciut; b = m + (b - m) * ciut
+        lengkung = .16 * (1 - .4 * f)
+        depan = [(b + lengkung * (1 - (k / 2) ** 2) * .55, l * .93 * k / 2, z) for k in (-1, 0, 1)]
+        sm = [(b + (a - b) * t, l * (1 - .06 * abs(2 * t - 1) ** 3), z) for t in tiang]
+        bel = [(a - .05 * (1 - (k / 2) ** 2), l * .93 * k / 2, z) for k in (1, 0, -1)]
+        return depan + sm + bel + [(x, -y, zz) for x, y, zz in sm[::-1]]
+    lv = [(-.03, 1), (.06, 1), (.12, 1), (.5, 1), (.83, 1), (.9, .995), (.975, .95), (1.0, .72), (1.005, .3)]
+    cc = [cincin(min(max(f, 0), .97), zs - .02 + (H + .02) * (f + .02), c) for f, c in lv]; n = len(cc[0]); m = len(tiang)
+    jendela = [i for i, (p, q) in enumerate(zip(tiang, tiang[1:])) if q - p > .1]
+    kaca_kol = {0, 1, 2, n - 1, 2 + m, 3 + m, 4 + m, 5 + m} | {3 + i for i in jendela} | {2 * m + 4 - i for i in jendela}
+    kabin = loft("kabin", cc, lambda i, j: "kaca" if i in (2, 3) and j in kaca_kol else "cat", 2)
+    # lubang roda
+    for x in d["poros"]:
+        for s in (-1, 1):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=d["r"] + .065, depth=.52, location=(x, s * (w - .08), d["r"] + .01), rotation=(math.pi / 2, 0, 0)); c = bpy.context.object; c.data.materials.append(B["celah"])
+            q = bawah.modifiers.new("b", "BOOLEAN"); q.object = c; q.solver = "EXACT"; q.material_mode = "TRANSFER"; terap(bawah); bpy.data.objects.remove(c)
+    for f in bawah.data.polygons: f.use_smooth = True
+    t = Badan([bawah, kabin]); xs = lambda f: kd + (kb - kd) * f
+    for s in (-1, 1):
+        # bibir lubang roda dan lis bawah
+        for x in d["poros"]:
+            R = d["r"] + .085; t.garis([(x + math.cos(a) * R, d["r"] + math.sin(a) * R) for a in np.linspace(-.25, math.pi + .25, 26)], s, .05, "plastik" if nama == "suv" else "cat", .012)
+        t.garis([(d["poros"][0] + d["r"] + .12, zd + .1), (d["poros"][1] - d["r"] - .12, zd + .1)], s, .11, "plastik", .012)
+        # celah pintu
+        pA, pB, pC = xs(tiang[1]) - .0, xs((tiang[2] + tiang[3]) / 2), xs((tiang[4] + tiang[5]) / 2); zb = zd + .2; bl = d["poros"][0] + d["r"] + .1
+        atas = zs - .01
+        t.garis([(pA + .02, atas), (pA + .05, zs - .3), (pA + .02, zb), (pB, zb), (pB, atas)], s)
+        if nama != "angkot": t.garis([(pB, zb), (max(pC + .12, bl), zb), (max(pC, bl - .06), zb + .22), (pC, zs - .3), (pC, atas)], s)
+        for x in (pB + .16, pC + .18): t.tempel([(x - .11, 0, zs - .15), (x + .06, 0, zs - .15), (x + .06, 0, zs - .115), (x - .11, 0, zs - .115)], (0, -s, 0), "krom" if nama == "suv" else "cat", .035, 8)
+        t.garis([(kb + .12, zs + .02), (kd - .3, zs + .02)], s, .022, "krom" if nama in ("suv", "sedan") else "plastik", .006)
+        # lampu depan membungkus sudut
+        zl = d["hidung"] - .1; e = x1
+        t.tempel([(e, s * w * .42, zl - .07), (e - .42, s * w * 1.0, zl - .02), (e - .5, s * w * 1.0, zl + .08), (e, s * w * .42, zl + .03)], (-1, -s * .55, 0), "lampu", .012, 14)
+        t.tempel([(e, s * w * .55, zd + .12), (e - .1, s * w * .78, zd + .12), (e - .1, s * w * .78, zd + .24), (e, s * w * .55, zd + .24)], (-1, -s * .3, 0), "lampu", .008, 8)
+        # lampu belakang
+        zr = d["buntut"]; tinggi = nama in ("mpv", "suv", "angkot")
+        t.tempel([(x0, s * w * (.7 if tinggi else .5), zr - .34), (x0 + .16, s * w, zr - .34), (x0 + .2, s * w, zr - .05), (x0, s * w * (.7 if tinggi else .5), zr - .08)], (1, -s * .5, 0), "lampu_rem", .012, 12)
+        t.tempel([(x0, s * w * .72, zr - .42), (x0 + .14, s * w, zr - .42), (x0 + .14, s * w, zr - .36), (x0, s * w * .72, zr - .36)], (1, -s * .5, 0), "lampu_sein", .01, 8)
+        # spion
+        c = loft("spion", [bulat(kd - .33 + a, s * (w + .1), zs + .1, 0, .105 * k, .075 * k, "x", 10) for a, k in ((-.045, .9), (-.02, 1), (.05, .85), (.09, .45))], "cat", 1); t.hasil.append(c)
+        t.hasil.append(kotak("kaca_spion", (kd - .379, s * (w + .1), zs + .1), (.006, .16, .1), "krom", .002)); t.hasil.append(kotak("tangkai", (kd - .3, s * (w - .02), zs + .04), (.06, .14, .035), "plastik"))
+    e = x1; zl = d["hidung"] - .1
+    t.tempel([(e, -w * .4, zl - .06), (e, w * .4, zl - .06), (e, w * .4, zl + .05), (e, -w * .4, zl + .05)], (-1, 0, 0), "plastik", .004, 12)  # kisi atas
+    for k in range(3): t.tempel([(e, -w * .38, zl - .045 + k * .035), (e, w * .38, zl - .045 + k * .035), (e, w * .38, zl - .033 + k * .035), (e, -w * .38, zl - .033 + k * .035)], (-1, 0, 0), "krom", .012, 6)
+    t.tempel([(e, -w * .5, zd + .1), (e, w * .5, zd + .1), (e, w * .46, zd + .27), (e, -w * .46, zd + .27)], (-1, 0, 0), "plastik", .004, 12)
+    t.tempel([(e, -.23, zd + .2), (e, .23, zd + .2), (e, .23, zd + .32), (e, -.23, zd + .32)], (-1, 0, 0), "pelat", .02, 4)
+    zp = d["buntut"] - .42; t.tempel([(x0, -.23, zp), (x0, .23, zp), (x0, .23, zp + .12), (x0, -.23, zp + .12)], (1, 0, 0), "pelat", .012, 4)
+    t.tempel([(x0, -w * .85, zd + .06), (x0, w * .85, zd + .06), (x0, w * .85, zd + .17), (x0, -w * .85, zd + .17)], (1, 0, 0), "plastik", .01, 12)
+    t.hasil.append(kotak("kolong", ((x0 + x1) / 2, 0, zd + .02), (x1 - x0 - .5, w * 1.7, .1), "celah"))
+    if nama == "suv":
+        for s in (-1, 1): t.hasil.append(pipa("rel", [(pd - .15, s * w * .68, za - .02), (pd - .3, s * w * .68, za + .06), (pb + .4, s * w * .68, za + .06), (pb + .25, s * w * .68, za - .02)], .017, "krom"))
+    t.hasil = [h for h in t.hasil if h]
+    gabung("Badan", [bawah, kabin] + t.hasil)
+    i = 0
+    for x in d["poros"]:
+        for s in (-1, 1): i += 1; roda("Roda%d" % i, x, s * (w - .015), d["r"], .2, d["jari"])
+
+
+# ---------- Bus: lekuk badan 3D, gambar sisi dari alat/gambar.mjs ----------
+
+def bus(nama):
+    X, W, b, a = 6.0, 1.25, .32, 3.12
+    def penampang(x, k, turun):  # sudut atas melengkung
+        l = W * k; t = a - turun; q = [(0, b), (l * .9, b), (l, b + .06), (l, b + .7), (l, 1.6), (l, 2.45), (l * .985, t - .28), (l * .93, t - .1), (l * .82, t - .015), (l * .4, t), (0, t)]
+        return [(x, y, z) for y, z in q] + [(x, -y, z) for y, z in q[-2:0:-1]]
+    st = [(-X, .86, .14), (-X + .015, .93, .06), (-X + .07, .985, .02), (-X + .22, 1, 0), (-3, 1, 0), (0, 1, 0), (3, 1, 0), (X - .5, 1, 0), (X - .2, .985, .01), (X - .06, .93, .05), (X, .84, .12)]
+    o = loft("badan", [penampang(*s) for s in st], "cat", 0)
+    for v in o.data.vertices:  # kaca depan rebah sedikit
+        if v.co.x > X - .55 and v.co.z > 1.4: v.co.x -= (v.co.z - 1.4) * .1 * (v.co.x - X + .55) / .55
+    o.modifiers.new("s", "SUBSURF").levels = 2; terap(o)
+    for f in o.data.polygons: f.use_smooth = True
+    for x in (-3.55, 2.65):
+        for s in (-1, 1):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=.56, depth=.7, location=(x, s * 1.1, .47), rotation=(math.pi / 2, 0, 0)); c = bpy.context.object; c.data.materials.append(B["celah"])
+            q = o.modifiers.new("b", "BOOLEAN"); q.object = c; q.solver = "EXACT"; q.material_mode = "TRANSFER"; terap(o); bpy.data.objects.remove(c)
+    im = Image.open(os.path.join(GAMBAR, "bus_%s.png" % nama)).convert("RGB"); A = np.asarray(im).astype(float) / 255
+    L = A @ np.array([.3, .59, .11]); jenuh = A.max(-1) - A.min(-1); kaca = np.clip((.36 - L) * 9, 0, 1) * np.clip((.2 - jenuh) * 12, 0, 1)
+    orm = np.stack([np.ones_like(L), .34 - .29 * kaca, np.zeros_like(L)], -1); p1, p2 = os.path.join(TMP, nama + ".jpg"), os.path.join(TMP, nama + "_orm.jpg")
+    im.save(p1, quality=92); Image.fromarray((orm * 255).astype("uint8")).save(p2, quality=90)
+    m = bpy.data.materials.new("livery"); m.use_nodes = True; nt = m.node_tree; pr = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(p1); nt.links.new(t.outputs[0], pr.inputs["Base Color"])
+    r = nt.nodes.new("ShaderNodeTexImage"); r.image = bpy.data.images.load(p2); r.image.colorspace_settings.name = "Non-Color"; sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(r.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], pr.inputs["Roughness"]); nt.links.new(sp.outputs[2], pr.inputs["Metallic"])
+    o.data.materials[0] = m
+    uv = (o.data.uv_layers.active or o.data.uv_layers.new()).data
+    for f in o.data.polygons:
+        n = f.normal
+        for li in f.loop_indices:
+            x, y, z = o.data.vertices[o.data.loops[li].vertex_index].co; v = min(max((a - z) / (a - b), .004), .996) * 112
+            if abs(n.z) > .8 and f.center.z > 2.6: q = (250, 280)
+            elif n.x > .72: q = ((W - (-y)) / (2 * W) * 100, 228 + v)
+            elif n.x < -.72: q = (110 + (W - y) / (2 * W) * 100, 228 + v)
+            elif n.y < 0: q = (min(max((x + X) / (2 * X), .001), .999) * 480, v)   # sisi kanan = -y di Blender
+            else: q = (min(max((X - x) / (2 * X), .001), .999) * 480, 114 + v)
+            uv[li].uv = (q[0] / 480, 1 - q[1] / 340)
+    d = [o]
+    if nama == "diesel":
+        d.append(kotak("ac", (-1.2, 0, 3.2), (2.8, 1.65, .24), "putih", .06))
+    else:
+        d += [kotak("ac", (-3.6, 0, 3.24), (2.7, 1.85, .3), "putih", .07), kotak("baterai", (.2, 0, 3.21), (3.5, 1.75, .24), "putih", .06)]
+        for i in range(9):
+            for s in (-1, 1): d.append(kotak("kisi", (-4.6 + i * .25, s * .925, 3.24), (.15, .012, .09), "plastik", 0))
+    for s in (-1, 1):
+        d.append(pipa("tangkai", [(5.72, s * 1.12, 2.86), (6.12, s * 1.32, 2.92), (6.3, s * 1.42, 2.7), (6.3, s * 1.42, 2.45)], .024, "plastik"))
+        d.append(kotak("spion", (6.3, s * 1.42, 2.2), (.13, .25, .54), "plastik", .045)); d.append(kotak("cermin", (6.232, s * 1.42, 2.22), (.008, .2, .42), "krom", .004))
+        for x in (2.65, -3.55):
+            v = []
+            for a_ in np.linspace(-.1, math.pi + .1, 25): v += [(x + math.cos(a_) * R, s * 1.262, .47 + math.sin(a_) * R) for R in (.55, .6)]
+            d.append(mesh("bibir", v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(24)], "plastik", 0))
+        for x in (-5.2, -2, 0, 1.6, 4.6): d.append(kotak("sein", (x, s * 1.252, .62), (.09, .012, .035), "lampu_sein", 0))
+    for y in (-.45, .45): d.append(pipa("wiper", [(6.02, y, 1.2), (6.0, y + .25, 1.42), (5.93, y + .6, 1.7)], .012, "plastik"))
+    d.append(kotak("bemper", (5.96, 0, .4), (.14, 2.2, .2), "plastik", .05)); d.append(kotak("bemper2", (-5.97, 0, .42), (.12, 2.2, .22), "plastik", .05)); d.append(kotak("kolong", (0, 0, .36), (11, 2.3, .1), "celah", 0))
+    gabung("Badan", d); i = 0
+    for x in (-3.55, 2.65):
+        for s in (-1, 1): i += 1; roda("Roda%d" % i, x, s * 1.225, .48, .3, gaya="bus")
+
+
+# ---------- Motor matik ----------
+
+def motor(nama):
+    d = []; T = lambda n, c, mat, h=2: d.append(loft(n, c, mat, h))
+    T("buntut", [bulat(-.86, 0, .72, 0, .03, .03, "x", 10), bulat(-.8, 0, .7, 0, .09, .07, "x", 10), bulat(-.55, 0, .64, 0, .145, .12, "x", 10), bulat(-.25, 0, .58, 0, .15, .17, "x", 10), bulat(-.05, 0, .5, 0, .13, .19, "x", 10), bulat(.02, 0, .46, 0, .1, .16, "x", 10)], "cat")
+    T("jok", [bulat(-.78, 0, .79, 0, .08, .03, "x", 10), bulat(-.7, 0, .8, 0, .125, .05, "x", 10), bulat(-.4, 0, .775, 0, .14, .055, "x", 10), bulat(-.12, 0, .755, 0, .11, .055, "x", 10), bulat(-.02, 0, .74, 0, .07, .035, "x", 10)], "jok")
+    T("dek", [bulat(-.2, 0, .33, 0, .13, .06, "x", 10), bulat(.0, 0, .32, 0, .16, .05, "x", 10), bulat(.25, 0, .32, 0, .16, .05, "x", 10), bulat(.36, 0, .36, 0, .14, .06, "x", 10)], "plastik")
+    T("tameng", [bulat(.36, 0, .3, .05, .13, 0, "z", 12), bulat(.42, 0, .45, .06, .2, 0, "z", 12), bulat(.42, 0, .65, .065, .21, 0, "z", 12), bulat(.36, 0, .84, .07, .17, 0, "z", 12), bulat(.32, 0, .93, .06, .1, 0, "z", 12)], "cat")
+    T("batok", [bulat(.2, 0, 1.02, 0, .07, .045, "x", 10), bulat(.3, 0, 1.03, 0, .15, .075, "x", 10), bulat(.4, 0, 1.0, 0, .13, .075, "x", 10), bulat(.46, 0, .97, 0, .07, .045, "x", 10)], "cat")
+    T("sepatbor", [bulat(.45 + .0, 0, .52, 0, .05, .02, "x", 10), bulat(.55, 0, .6, 0, .075, .03, "x", 10), bulat(.68, 0, .605, 0, .08, .03, "x", 10), bulat(.83, 0, .53, 0, .07, .025, "x", 10), bulat(.92, 0, .42, 0, .05, .018, "x", 10)], "cat")
+    T("mesin", [bulat(-.72, .09, .3, 0, .05, .07, "x", 10), bulat(-.55, .09, .3, 0, .07, .1, "x", 10), bulat(-.2, .07, .34, 0, .07, .1, "x", 10), bulat(-.05, .05, .36, 0, .05, .07, "x", 10)], "baja")
+    T("knalpot", [bulat(-.85, -.17, .4, 0, .03, .035, "x", 10), bulat(-.82, -.17, .39, 0, .055, .065, "x", 10), bulat(-.5, -.17, .35, 0, .055, .065, "x", 10), bulat(-.4, -.16, .32, 0, .03, .03, "x", 10)], "plastik")
+    T("lampu", [bulat(.455, 0, .985, 0, .075, .04, "x", 10), bulat(.475, 0, .98, 0, .055, .03, "x", 10)], "lampu", 1); T("rem", [bulat(-.84, 0, .71, 0, .07, .035, "x", 10), bulat(-.875, 0, .715, 0, .05, .025, "x", 10)], "lampu_rem", 1)
+    d.append(pipa("setang", [(.2, -.33, 1.03), (.27, -.17, 1.05), (.27, .17, 1.05), (.2, .33, 1.03)], .013, "plastik"))
+    for s in (-1, 1):
+        d.append(pipa("gagang", [(.22, s * .25, 1.04), (.17, s * .37, 1.02)], .021, "karet")); d.append(pipa("garpu", [(.64, s * .065, .3), (.5, s * .06, .62), (.44, s * .05, .75)], .02, "baja"))
+        d.append(pipa("t", [(.26, s * .2, 1.06), (.22, s * .26, 1.2)], .007, "plastik")); d.append(kotak("spion", (.215, s * .28, 1.25), (.02, .13, .08), "plastik", .02)); d.append(kotak("c", (.203, s * .28, 1.25), (.004, .11, .062), "krom", .002))
+        d.append(pipa("pegangan", [(-.45, s * .15, .78), (-.8, s * .12, .85), (-.88, 0, .86)], .012, "baja")); d.append(kotak("sein", (.41, s * .15, .72), (.03, .06, .05), "lampu_sein", .01))
+    d.append(kotak("pelat", (-.93, 0, .55), (.008, .2, .1), "pelat", 0)); d.append(kotak("spb", (-.88, 0, .5), (.06, .1, .25), "plastik", .02, (0, .35, 0)))
+    if nama == "motor_ojol":
+        B["hijau"] = bahan("hijau", (.06, .42, .16), .7); d.append(kotak("tas", (-.72, 0, 1.08), (.46, .46, .46), "hijau", .04)); d.append(kotak("lis", (-.72, 0, 1.24), (.467, .467, .03), "pelat", .004))
+    gabung("Badan", d); roda("Roda1", -.62, .05, .285, .1, 5, "motor"); roda("Roda2", .64, .045, .285, .085, 5, "motor")
+
+
+with tempfile.TemporaryDirectory() as TMP:
+    for n in NAMA or [*MOBIL, "motor", "motor_ojol", "sag_biru", "sag_merah", "byd", "diesel"]:
+        siapkan(); bahan("putih", (.9, .91, .91), .4)
+        (mobil if n in MOBIL else motor if n.startswith("motor") else bus)(n)
+        nama = n if not n.startswith(("sag", "byd", "diesel")) else "bus_" + n
+        bpy.ops.export_scene.gltf(filepath=os.path.join(HASIL, nama + ".glb"), export_format="GLB", export_animations=False)
+        print("JADI", nama, sum(len(o.data.loop_triangles) or len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"), os.path.getsize(os.path.join(HASIL, nama + ".glb")) // 1024, "KB")

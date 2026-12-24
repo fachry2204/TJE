@@ -20,7 +20,7 @@ class Kendaraan:
 	var s: float  ## jarak titik tengah dari ujung masuk
 	var laju := 0.0
 	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
-	var gambar: Node3D
+	var gambar: Armada
 
 ## Tiap lajur terurut dari yang paling depan.
 var lajur: Array[Array] = []
@@ -43,8 +43,8 @@ func siapkan(induk: Node3D = null) -> void:
 			isi.append(k)
 		lajur.append(isi)
 
-func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Node3D:
-	var g: Node3D
+func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Armada:
+	var g: Armada
 	match k.jenis:
 		"bus": g = Armada.bus(Armada.BUS[bus_ke % Armada.BUS.size()])
 		"mobil": g = Armada.mobil(randi() % Armada.MOBIL.size())
@@ -52,6 +52,14 @@ func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Node3D:
 	g.position.z = l["y"] / Lahan.METER
 	g.rotation.y = 0.0 if l["arah"] > 0 else PI
 	return g
+
+## 1 = bus sisi utara sedang berhenti di halte, -1 = sisi selatan, 0 = tidak ada.
+func bus_di_halte() -> int:
+	for i in LAJUR.size():
+		for k: Kendaraan in lajur[i]:
+			if k.jenis == "bus" and k.henti > 0:
+				return LAJUR[i]["arah"]
+	return 0
 
 static func x_dari(s: float, arah: int) -> float:
 	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
@@ -79,7 +87,10 @@ func maju(delta: float, raka: Vector2) -> void:
 			# Kecepatan yang masih bisa direm sebelum ruang habis.
 			var aman := sqrt(2.0 * 260.0 * maxf(ruang, 0.0))
 			k.laju = minf(move_toward(k.laju, LAJUR[i]["laju"], 110 * delta), aman)
-			k.s += minf(k.laju * delta, maxf(ruang, 0.0))
+			var maju_s := minf(k.laju * delta, maxf(ruang, 0.0))
+			k.s += maju_s
+			if k.gambar:
+				k.gambar.jalan(maju_s / Lahan.METER, k.laju / Lahan.METER, delta)
 		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR:
 			var k: Kendaraan = isi.pop_front()
 			k.s = minf(-LUAR, isi[-1].s - PANJANG[isi[-1].jenis] / 2 - PANJANG[k.jenis] / 2 - randf_range(120, 420))

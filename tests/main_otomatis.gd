@@ -12,6 +12,7 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	folder = a[0] if a.size() else "user://"
 	ceroboh = "ceroboh" in a
+	DataGame.jalur_cp = "user://robot_cp.json"
 	Simpanan.jalur = "user://robot_%s.json" % ("ceroboh" if ceroboh else "rapi")
 	DirAccess.remove_absolute(Simpanan.jalur)
 	_main.call_deferred()
@@ -49,6 +50,8 @@ func foto(nama: String) -> void:
 
 func ke(p: Vector2, dekat := 7.0) -> void:
 	var mulai := Time.get_ticks_msec()
+	d.ikut_belok = false
+	d.putar = 0.0
 	while d.posisi.distance_to(p) > dekat:
 		var s: Vector2 = p - d.posisi
 		tombol(KEY_D, s.x > 5); tombol(KEY_A, s.x < -5); tombol(KEY_S, s.y > 5); tombol(KEY_W, s.y < -5)

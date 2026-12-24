@@ -4,6 +4,7 @@ extends RefCounted
 ## Satuan meter, y ke atas. x dan z dunia = piksel peta / 40.
 
 var _st := SurfaceTool.new()
+var ubah := Transform3D.IDENTITY  ## dipakai untuk menghadapkan bangunan ke selatan atau utara
 
 func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -16,8 +17,33 @@ static func bahan(kasar := 0.85) -> StandardMaterial3D:
 	m.metallic_specular = 0.3
 	return m
 
+## Bahan foto (Poly Haven) yang menempel menurut letak di dunia, dikalikan warna tiap sisi.
+static func foto(nama: String, meter := 2.0, relief := 1.0) -> ORMMaterial3D:
+	var m := ORMMaterial3D.new()
+	var berkas := "res://aset/pbr/%s_%s.jpg"
+	m.albedo_texture = load(berkas % [nama, "diff"])
+	m.orm_texture = load(berkas % [nama, "arm"])
+	m.normal_enabled = true
+	m.normal_texture = load(berkas % [nama, "nor_gl"])
+	m.normal_scale = relief
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_triplanar_sharpness = 8.0
+	m.uv1_scale = Vector3.ONE / meter
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
+
+static func bahan_nyala() -> StandardMaterial3D:
+	var m := bahan(0.4)
+	m.emission_enabled = true
+	m.emission = Color("ffe6b8")
+	return m
+
 static var polos := bahan()
 static var kilap := bahan(0.32)
+static var nyala := bahan_nyala()
 
 func mesh(m: Material = polos) -> ArrayMesh:
 	_st.set_material(m)
@@ -30,6 +56,10 @@ func jadi(m: Material = polos) -> MeshInstance3D:
 
 ## a kiri atas, b kanan atas, c kanan bawah, d kiri bawah, dilihat dari luar.
 func segi4(a: Vector3, b: Vector3, c: Vector3, d: Vector3, warna := Color.WHITE, uv := Rect2()) -> void:
+	a = ubah * a
+	b = ubah * b
+	c = ubah * c
+	d = ubah * d
 	_st.set_color(warna)
 	_st.set_normal((c - a).cross(b - a).normalized())
 	var t := [uv.position, Vector2(uv.end.x, uv.position.y), uv.end, Vector2(uv.position.x, uv.end.y)]
@@ -59,6 +89,8 @@ func batang(a: Vector3, b: Vector3, tebal: float, warna: Color, sisi := 4) -> vo
 	silinder(a, b, tebal / 2, tebal / 2, warna, sisi)
 
 func silinder(a: Vector3, b: Vector3, ra: float, rb: float, warna: Color, sisi := 10) -> void:
+	a = ubah * a
+	b = ubah * b
 	var arah := (b - a).normalized()
 	var u := arah.cross(Vector3.UP if absf(arah.y) < 0.9 else Vector3.RIGHT).normalized()
 	var w := arah.cross(u)

@@ -1,0 +1,48 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c3xig1h0x1tuq"
+path.s3tc="res://.godot/imported/warga5_female_casualsuit01_diffuse_98121393.jpg-3d0ae211b2bd3972f3f043d36e9bfcea.s3tc.ctex"
+path.etc2="res://.godot/imported/warga5_female_casualsuit01_diffuse_98121393.jpg-3d0ae211b2bd3972f3f043d36e9bfcea.etc2.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "50fb638ef81b66630e43d8ab0d5e81ba"
+}
+
+[deps]
+
+source_file="res://aset/model/warga5_female_casualsuit01_diffuse_98121393.jpg"
+dest_files=["res://.godot/imported/warga5_female_casualsuit01_diffuse_98121393.jpg-3d0ae211b2bd3972f3f043d36e9bfcea.s3tc.ctex", "res://.godot/imported/warga5_female_casualsuit01_diffuse_98121393.jpg-3d0ae211b2bd3972f3f043d36e9bfcea.etc2.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/high_quality_mode=0
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=2
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+mipmaps/preserve_alpha_test_coverage=false
+mipmaps/alpha_test_threshold=0.5
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=1024
+detect_3d/compress_to=0

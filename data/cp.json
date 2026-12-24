@@ -1,0 +1,24 @@
+{
+  "aktif": true,
+  "bagian": [
+    {"judul": "Tamu Istimewa", "berkas": "tamu", "isi": [
+      ["level_minimal", "Level halte minimal", 1, 20, 1],
+      ["peluang_per_tamu", "Peluang tiap tamu per hari", 0, 1, 0.05],
+      ["peluang_bersamaan", "Peluang datang bersamaan", 0, 1, 0.01],
+      ["pengali_sendiri", "Pengali penumpang, datang sendiri", 1, 10, 1],
+      ["pengali_bersamaan", "Pengali penumpang, datang bersamaan", 1, 20, 1],
+      ["lama_menit", "Lama di halte (menit game)", 10, 150, 5],
+      ["penumpang_dasar", "Penumpang biasa di halte", 0, 20, 1]]},
+    {"judul": "Ekonomi", "berkas": "ekonomi", "isi": [
+      ["modal_awal", "Modal awal (main baru)", 0, 1000000000, 1000000],
+      ["pengali_kontrak", "Pengali nilai kontrak", 1, 5, 0.05],
+      ["porsi_uang_muka", "Porsi uang muka", 0, 1, 0.05],
+      ["batas_lulus", "Nilai lulus inspeksi", 0, 100, 1],
+      ["batas_bonus", "Nilai dapat bonus", 0, 100, 1],
+      ["bonus_reputasi", "Bonus reputasi", 0, 100, 1]]},
+    {"judul": "Waktu", "berkas": "ekonomi", "isi": [
+      ["waktu/detik_per_jam", "Detik nyata per jam game", 5, 300, 5],
+      ["waktu/jam_buka", "Jam buka", 0, 12, 1],
+      ["waktu/jam_tutup", "Jam tutup", 13, 24, 1]]}
+  ]
+}

@@ -4,16 +4,21 @@ extends Node3D
 
 const LAJU := 210.0
 const GAMBAR := "res://aset/gambar/%s.png"
-const JARAK_KAMERA := 16.0
+const JARAK_KAMERA := 4.8
 
 var keadaan: Keadaan
+var tamu := Tamu.new()
+var _tamu_tampil: Array[Orang] = []
+var _acak := RandomNumberGenerator.new()
 var halangan: Array[Rect2] = []
 var posisi := Vector2.ZERO
 ## Putaran dan kemiringan kamera, diatur pemain.
 var putar := 0.0
-var miring := deg_to_rad(37)
+var miring := deg_to_rad(10)
+var ikut_belok := true
 var _pandang := Vector3.ZERO
-var _ayun := 0.0
+var _jarak := JARAK_KAMERA
+var _sejak_putar := 9.0
 var _guncang := 0.0
 var _tahan_lama := false
 var _toast_jeda := 0.0
@@ -28,8 +33,8 @@ var _pagar_kerja: MeshInstance3D
 @onready var kerja: Pekerjaan = $Pekerjaan
 @onready var hud: Hud = $Hud
 @onready var suara: Suara = $Suara
-var raka := Orang.new(Orang.RAKA)
-var ratna := Orang.new(Orang.RATNA)
+var raka := Orang.new("raka")
+var ratna := Orang.new("ratna")
 var _palu := _buat_palu()
 var _meteran := _buat_meteran()
 
@@ -39,15 +44,14 @@ func _ready() -> void:
 	Simpanan.mulai_baru = false
 	kerja.keadaan = keadaan
 	lalin.siapkan(benda)
-	_taruh(Orang.new(Orang.LEHA), Lahan.LEHA)
-	_taruh(Orang.new(Orang.DIRMAN), Lahan.DIRMAN)
+	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
+	_taruh(Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5), Lahan.DIRMAN)
 	_taruh(ratna, Lahan.RATNA)
 	# Simpanan dari peta lama bisa menunjuk tempat yang sekarang bukan jalan.
 	posisi = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
 	_taruh(raka, posisi)
 	for alat: MeshInstance3D in [_palu, _meteran]:
-		alat.position = Vector3(0.05, -0.55, 0.08)
-		raka.tangan[1].add_child(alat)
+		raka.alat.add_child(alat)
 	_patok_kerja = _buat_patok()
 	_pagar_kerja = _buat_seng(7.5)
 	benda.add_child(_patok_kerja)
@@ -59,9 +63,12 @@ func _ready() -> void:
 	kerja.pilih_rambu.connect(_pilih_rambu)
 	kerja.terpukul.connect(_terpukul)
 	hud.keluar.connect(_ke_menu)
+	hud.minta_cp.connect(_game_cp)
 	_bangun_ulang()
 	_segarkan()
 	kota.set_jam(keadaan.menit / 60.0)
+	_acak.randomize()
+	_susun_tamu()
 	if not keadaan.sudah_mulai:
 		hud.toast("Jam %s. Pak Dirman nunggu di median, dekat zebra cross." % keadaan.jam_teks())
 
@@ -91,7 +98,6 @@ func _ke_menu() -> void:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_toast_jeda -= delta
-	_ayun = move_toward(_ayun, 0.0, delta * 5.0)
 	_guncang = move_toward(_guncang, 0.0, delta * 26.0)
 	kamera.h_offset = randf_range(-1, 1) * _guncang * 0.02
 	kamera.v_offset = randf_range(-1, 1) * _guncang * 0.02
@@ -107,6 +113,7 @@ func _process(delta: float) -> void:
 		return
 	kota.set_jam(keadaan.menit / 60.0)
 	lalin.maju(delta, posisi)
+	_urus_tamu(delta)
 	_jalan(hud.arah_jalan().rotated(-putar), delta)
 	_atur_kamera(delta)
 	kerja.proses(delta, posisi, tahan, tahan and not _tahan_lama)
@@ -144,18 +151,25 @@ func _jalan(arah: Vector2, delta: float) -> void:
 		suara.main("langkah", -24)
 	_palu.visible = kerja.alat in ["patok", "pagar", "rambu"]
 	_meteran.visible = kerja.alat == "meteran"
-	if _ayun > 0:
-		raka.tangan[1].rotation.x = -0.4 - sin(_ayun * PI) * 1.7
 
-## Kamera mengitari Raka. Digeser ke dalam kalau hampir masuk gedung.
+## Kamera di belakang bahu Raka. Maju mendekat kalau ada gedung atau halte di belakangnya.
 func _atur_kamera(delta: float) -> void:
 	var g := hud.ambil_geser()
-	putar = wrapf(putar - g.x * 0.005, -PI, PI)
-	miring = clampf(miring + g.y * 0.004, deg_to_rad(12), deg_to_rad(62))
-	_pandang = _pandang.lerp(raka.position + Vector3(0, 1.5, 0), minf(delta * 9, 1))
-	var mata := _pandang + Vector3(sin(putar) * cos(miring), sin(miring), cos(putar) * cos(miring)) * JARAK_KAMERA
-	mata.z = clampf(mata.z, 9.4, 45.5)
-	kamera.look_at_from_position(mata, _pandang)
+	_sejak_putar = 0.0 if g != Vector2.ZERO else _sejak_putar + delta
+	putar -= g.x * 0.005
+	# Jalan ke samping ikut membelokkan kamera, seperti game kota terbuka. Berhenti ikut saat pemain memutar sendiri.
+	if ikut_belok and _sejak_putar > 0.8 and not hud.sibuk():
+		putar -= hud.arah_jalan().x * delta * 0.9
+	putar = wrapf(putar, -PI, PI)
+	miring = clampf(miring + g.y * 0.004, deg_to_rad(-6), deg_to_rad(62))
+	_pandang = _pandang.lerp(raka.position + Vector3(0, 1.55, 0), minf(delta * 11, 1))
+	var arah := Vector3(sin(putar) * cos(miring), sin(miring), cos(putar) * cos(miring))
+	var bebas := 0.9
+	var bahu := arah.cross(Vector3.UP).normalized() * -0.35
+	while bebas < JARAK_KAMERA and not Kota.tertutup(_pandang + bahu + arah * (bebas + 0.35)):
+		bebas += 0.15
+	_jarak = bebas if bebas < _jarak else lerpf(_jarak, bebas, minf(delta * 4, 1))
+	kamera.look_at_from_position(_pandang + arah * _jarak + bahu, _pandang + bahu)
 
 func _di_tepi_jalan(p: Vector2, arah: Vector2) -> bool:
 	var q := p + arah.normalized() * 30
@@ -293,8 +307,67 @@ func _tutup_buku() -> void:
 	kerja.batal()
 	keadaan.ganti_hari()
 	_simpan()
+	_susun_tamu()
 	await hud.laporan("Tutup buku hari %d" % (keadaan.hari - 1), [["Kas", DataGame.rupiah(keadaan.kas)], ["Reputasi", str(keadaan.reputasi)], ["Tahap 1", "Lulus" if keadaan.lulus else "Belum selesai"]], "Tidur, lanjut besok")
 	kota.set_jam(keadaan.menit / 60.0)
+
+# ---------- Tamu Istimewa ----------
+
+## shortcut: jadwal tidak ikut disimpan, jadi memuat ulang di hari yang sama mengundi ulang; simpan kalau tamu mulai memberi uang.
+func _susun_tamu() -> void:
+	tamu.susun(keadaan.level_halte, _acak)
+	while not tamu.jadwal.is_empty() and float(tamu.jadwal[0]["menit"]) < keadaan.menit:
+		tamu.jadwal.pop_front()
+	_tampilkan_tamu()
+
+func _tampilkan_tamu() -> void:
+	for o in _tamu_tampil:
+		o.queue_free()
+	_tamu_tampil.clear()
+	for i in tamu.hadir.size():
+		var o := Orang.new(DataGame.ambil("tamu")["tokoh"][tamu.hadir[i]]["model"], "tunggu")
+		o.position = Vector3(Lalin.HALTE_X / Lahan.METER + (i - 2) * 0.5, Kota.LANTAI + 0.02, 18.75 if tamu.dari_utara else 22.6)
+		o.rotation.y = 0.0 if tamu.dari_utara else PI
+		benda.add_child(o)
+		_tamu_tampil.append(o)
+	var dasar := int(DataGame.nilai("tamu", "penumpang_dasar"))
+	kota.atur_penumpang(tamu.penumpang(), dasar)
+
+func _urus_tamu(delta: float) -> void:
+	# Tamu masuk dari pintu bus ke tengah halte, lalu menyapa.
+	for i in _tamu_tampil.size():
+		var tuju := Vector3(Lalin.HALTE_X / Lahan.METER + (i - (_tamu_tampil.size() - 1) / 2.0) * 1.1, Kota.LANTAI + 0.02, 20.7)
+		var o := _tamu_tampil[i]
+		var dulu := o.position
+		o.position = dulu.move_toward(tuju, 1.25 * delta)
+		if o.langkah(dulu.distance_to(o.position), delta) or o.position != dulu:
+			o.rotation.y = lerp_angle(o.rotation.y, atan2(tuju.x - dulu.x, tuju.z - dulu.z), minf(delta * 8, 1))
+	if tamu.waktunya_pulang(keadaan.menit) and lalin.bus_di_halte() != 0:
+		hud.toast("%s naik bus lagi. Halte kembali biasa." % tamu.nama(tamu.hadir))
+		tamu.hadir.clear()
+		_tampilkan_tamu()
+	var siapa := tamu.menunggu_bus(keadaan.menit)
+	if not siapa.is_empty() and lalin.bus_di_halte() != 0:
+		tamu.dari_utara = lalin.bus_di_halte() > 0
+		tamu.turun(keadaan.menit)
+		_tampilkan_tamu()
+		suara.main("uang")
+		hud.toast("%s turun dari bus di halte. Penumpang %dx lipat!" % [tamu.nama(siapa), tamu.pengali()])
+
+func _game_cp() -> void:
+	if hud.sibuk():
+		return
+	kerja.batal()
+	await hud.game_cp(keadaan, func(apa: String) -> void:
+		match apa:
+			"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
+			"semua": tamu.panggil(tamu.semua(), keadaan.menit)
+			"jam": keadaan.menit += 60)
+	if tamu.hadir.is_empty() and tamu.jadwal.is_empty():
+		_susun_tamu()
+	else:
+		_tampilkan_tamu()
+	_simpan()
 
 # ---------- Hasil kerja ----------
 
@@ -334,7 +407,7 @@ func _pilih_rambu(indeks: int) -> void:
 	_dinilai("rambu", indeks, 100.0 if benar else float(t["nilai_rambu_salah"]), "Cocok!" if benar else "Salah tempat")
 
 func _terpukul(indeks: int) -> void:
-	_ayun = 1.0
+	raka.ayun_palu()
 	_guncang = 3.0
 	suara.main("pukul", -4)
 	_debu(Lahan.titik("patok")[indeks])
@@ -361,14 +434,14 @@ func _buat_patok() -> MeshInstance3D:
 
 func _buat_palu() -> MeshInstance3D:
 	var p := Perakit.new()
-	p.batang(Vector3(0, 0, -0.1), Vector3(0, 0, 0.42), 0.045, Color("a87443"))
-	p.kotak(Vector3(0, -0.14, 0.42), Vector3(0.11, 0.28, 0.11), Color("5d666b"))
+	p.batang(Vector3(0, 0.08, -0.08), Vector3(0, 0.08, 0.26), 0.034, Color("a87443"), 10)
+	p.kotak(Vector3(0, 0.0, 0.26), Vector3(0.05, 0.15, 0.05), Color("5d666b"))
 	return p.jadi()
 
 func _buat_meteran() -> MeshInstance3D:
 	var p := Perakit.new()
-	p.silinder(Vector3(-0.04, 0, 0.05), Vector3(0.04, 0, 0.05), 0.12, 0.12, Color("f5bd1f"), 14)
-	p.silinder(Vector3(-0.045, 0, 0.05), Vector3(0.045, 0, 0.05), 0.06, 0.06, Color("2a2a2a"), 10)
+	p.silinder(Vector3(-0.025, 0.1, 0.04), Vector3(0.025, 0.1, 0.04), 0.06, 0.06, Color("f5bd1f"), 20)
+	p.silinder(Vector3(-0.028, 0.1, 0.04), Vector3(0.028, 0.1, 0.04), 0.03, 0.03, Color("2a2a2a"), 14)
 	return p.jadi()
 
 func _buat_seng(panjang: float) -> MeshInstance3D:

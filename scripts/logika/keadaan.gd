@@ -9,6 +9,8 @@ var hari := 1
 var menit := 0.0
 var kas := 0
 var reputasi := 0
+## Naik satu tiap tahap lulus. Bisa diatur dari Game CP.
+var level_halte := 1
 var sudah_mulai := false
 var lulus := false
 var kualitas := 0
@@ -109,13 +111,14 @@ func inspeksi() -> Dictionary:
 		h["ulang"] = terburuk
 		return h
 	lulus = true
+	level_halte += 1
 	kas += pelunasan()
 	if h["hasil"] == "bagus":
 		reputasi += int(_eko["bonus_reputasi"])
 	return h
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true)}
+	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true)}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -126,6 +129,7 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.reputasi = int(d.get("reputasi", 0))
 	k.sudah_mulai = bool(d.get("sudah_mulai", false))
 	k.lulus = bool(d.get("lulus", false))
+	k.level_halte = maxi(int(d.get("level_halte", 2 if k.lulus else 1)), 1)
 	k.kualitas = int(d.get("kualitas", 0))
 	k.pernah_ngopi = bool(d.get("pernah_ngopi", false))
 	var p: Array = d.get("posisi", [k.posisi.x, k.posisi.y])

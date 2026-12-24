@@ -15,6 +15,8 @@ func isi_semua(k: Keadaan, skor: Dictionary) -> void:
 
 func _init() -> void:
 	Simpanan.jalur = "user://tes_simpanan.json"
+	DataGame.jalur_cp = "user://tes_cp.json"
+	DirAccess.remove_absolute(DataGame.jalur_cp)
 	var rata90 := {"meteran": 90.0, "patok": 90.0, "pagar": 90.0, "rambu": 90.0}
 
 	print("Kualitas")
@@ -69,6 +71,46 @@ func _init() -> void:
 	cek(Simpanan.muat().kas == 7 and Simpanan.muat().hari == 1, "kunci yang hilang memakai nilai awal")
 	DirAccess.remove_absolute(Simpanan.jalur)
 
+	print("Tamu Istimewa")
+	var r := RandomNumberGenerator.new(); r.seed = 3
+	var tm := Tamu.new()
+	var ada := 0; var bersama := 0; var bentrok := false
+	for n in 400:
+		tm.susun(2, r)
+		ada += tm.jadwal.size()
+	cek(ada == 0, "level kurang: tidak ada tamu")
+	for n in 400:
+		tm.susun(3, r)
+		for i in tm.jadwal.size():
+			var j: Dictionary = tm.jadwal[i]
+			bersama += int((j["siapa"] as Array).size() == 5)
+			ada += int((j["siapa"] as Array).size() == 1)
+			bentrok = bentrok or j["menit"] < 7 * 60 or j["menit"] > 20 * 60 or (i > 0 and j["menit"] - tm.jadwal[i - 1]["menit"] < 90)
+	cek(ada > 300 and bersama > 15 and bersama < 100, "biasanya sendiri-sendiri, sesekali bersamaan")
+	cek(not bentrok, "tamu yang datang sendiri tidak saling bertemu")
+	tm.panggil([1], 600)
+	cek(tm.menunggu_bus(600) == [1] and tm.penumpang() == 4, "sebelum bus datang penumpang tetap")
+	tm.turun(600)
+	cek(tm.pengali() == 2 and tm.penumpang() == 8, "satu tamu: penumpang 2x")
+	cek(not tm.waktunya_pulang(689) and tm.waktunya_pulang(690), "pulang setelah 90 menit")
+	tm.panggil(tm.semua(), 700); tm.turun(700)
+	cek(tm.pengali() == 10 and tm.penumpang() == 40, "bersamaan: penumpang 10x")
+
+	print("Game CP")
+	for b: Dictionary in DataGame.ambil("cp")["bagian"]:
+		for a: Array in b["isi"]:
+			var v := DataGame.nilai(b["berkas"], a[0])
+			if v < a[2] or v > a[3]:
+				cek(false, "nilai bawaan di luar batas: " + str(a[0]))
+	k = Keadaan.new()
+	DataGame.atur("ekonomi", "waktu/jam_tutup", 20)
+	k.menit = 20 * 60
+	cek(k.maju_waktu(0.1), "angka CP langsung berlaku")
+	DataGame._isi.erase("ekonomi")
+	cek(DataGame.nilai("ekonomi", "waktu/jam_tutup") == 20, "angka CP tersimpan")
+	DataGame.kembalikan()
+	cek(DataGame.nilai("ekonomi", "waktu/jam_tutup") == 22 and not FileAccess.file_exists(DataGame.jalur_cp), "kembali ke bawaan")
+
 	print("Jalan kaki")
 	cek(Lahan.bisa_diinjak(Vector2(2060, 520), []), "zebra cross bisa dilewati")
 	cek(not Lahan.bisa_diinjak(Vector2(2600, 520), []), "aspal di luar zebra tidak bisa")
@@ -115,9 +157,10 @@ func _init() -> void:
 	var profil: Dictionary = DataGame.ambil("merek")["profil"]
 	var asli: Dictionary = profil["asli"]
 	cek(asli.keys() == profil["aman"].keys(), "dua profil punya kunci yang sama")
-	for p: Dictionary in DataGame.ambil("papan")["papan"]:
-		if not asli.has(p["kunci"]):
-			cek(false, "papan tanpa nama: " + str(p["kunci"]))
+	for sisi: String in DataGame.ambil("gedung"):
+		for b: Dictionary in DataGame.ambil("gedung")[sisi]:
+			if b.get("papan", {}).has("kunci") and not asli.has(b["papan"]["kunci"]):
+				cek(false, "papan tanpa nama: " + str(b["papan"]["kunci"]))
 	DataGame.ambil("merek")["aktif"] = "aman"
 	var bocor := JSON.stringify(profil["aman"])
 	for id: String in bab:

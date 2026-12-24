@@ -1,0 +1,19 @@
+{
+  "level_minimal": 3,
+  "peluang_per_tamu": 0.35,
+  "peluang_bersamaan": 0.12,
+  "pengali_sendiri": 2,
+  "pengali_bersamaan": 10,
+  "lama_menit": 90,
+  "jam_mulai": 7,
+  "jam_akhir": 20,
+  "penumpang_dasar": 4,
+  "penumpang_maksimal": 40,
+  "tokoh": [
+    {"nama": "Bang Arga", "model": "tamu1"},
+    {"nama": "Bang Dito", "model": "tamu2"},
+    {"nama": "Bang Jaka", "model": "tamu3"},
+    {"nama": "Bang Satria", "model": "tamu4"},
+    {"nama": "Bang Bimo", "model": "tamu5"}
+  ]
+}

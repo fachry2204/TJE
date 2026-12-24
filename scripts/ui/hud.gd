@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Layar utama: jam, kas, kepuasan, satu target. Juga dialog, pilihan, laporan, dan jeda.
 
 signal keluar
+signal minta_cp
 signal _lanjut
 signal _dipilih(kunci: String)
 
@@ -196,6 +197,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_tikus = e.pressed
 	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		_sentuh.geser += e.relative
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.ambil("cp")["aktif"]:
+		minta_cp.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E:
 		_interaksi_baru = true
 
@@ -342,11 +345,44 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 420)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Shift: pelan\nInteraksi: E\nPakai alat: klik kiri atau spasi\nPutar kamera: tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Lari: WASD atau panah. Shift: jalan pelan\nInteraksi: E\nPakai alat: klik kiri atau spasi\nPutar kamera: tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)
+	if DataGame.ambil("cp")["aktif"]:
+		var cp := Gaya.tombol("Game CP", false)
+		cp.pressed.connect(func() -> void:
+			_tutup()
+			minta_cp.emit())
+		kolom.add_child(cp)
 	var menu := Gaya.tombol("Simpan dan ke menu", false)
 	menu.pressed.connect(func() -> void: keluar.emit())
 	kolom.add_child(menu)
 	lanjut.grab_focus()
+
+## Panel admin. Selesai saat ditutup.
+func game_cp(k: Keadaan, uji: Callable) -> void:
+	var kolom := _buka("Game CP", 800)
+	var panel := PanelCp.new(k)
+	panel.uji.connect(func(apa: String) -> void:
+		_tutup()
+		uji.call(apa)
+		_dipilih.emit(""))
+	kolom.add_child(panel)
+	var baris := HBoxContainer.new()
+	baris.add_theme_constant_override("separation", 12)
+	var tutup := Gaya.tombol("Selesai")
+	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
+	baris.add_child(tutup)
+	var asal := Gaya.tombol("Kembalikan ke bawaan", false)
+	asal.pressed.connect(func() -> void:
+		DataGame.kembalikan()
+		_dipilih.emit("ulang"))
+	baris.add_child(asal)
+	kolom.add_child(baris)
+	tutup.grab_focus()
+	var hasil: String = await _dipilih
+	if _jendela:
+		_tutup()
+	if hasil == "ulang":
+		await game_cp(k, uji)

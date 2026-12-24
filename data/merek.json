@@ -20,7 +20,13 @@
       "kopi": "janji jiwa",
       "es_buah": "MOMOYO",
       "dealer": "TOYOTA",
-      "hotel": "HOTEL HORISON"
+      "hotel": "HOTEL HORISON",
+      "kaus_1": "res://aset/merek/kaus_tur_hitam.png",
+      "kaus_2": "res://aset/merek/kaus_tur_putih.png",
+      "kaus_3": "res://aset/merek/kaus_lingkar.png",
+      "kaus_4": "res://aset/merek/kaus_tua_hitam.png",
+      "kaus_5": "res://aset/merek/kaus_pesawat.png",
+      "kaus_6": "res://aset/merek/kaus_tua_putih.png"
     },
     "aman": {
       "judul": "BANG HALTE",
@@ -41,7 +47,13 @@
       "kopi": "kopi senja",
       "es_buah": "BUAHKU",
       "dealer": "MOBILINDO",
-      "hotel": "HOTEL MELATI"
+      "hotel": "HOTEL MELATI",
+      "kaus_1": "",
+      "kaus_2": "",
+      "kaus_3": "",
+      "kaus_4": "",
+      "kaus_5": "",
+      "kaus_6": ""
     }
   }
 }

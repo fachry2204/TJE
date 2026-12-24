@@ -23,8 +23,9 @@ script = ExtResource("1")
 script = ExtResource("2")
 
 [node name="Kamera" type="Camera3D" parent="."]
-fov = 50.0
-far = 220.0
+fov = 62.0
+near = 0.1
+far = 320.0
 
 [node name="Tirai" type="TextureRect" parent="."]
 layout_mode = 1

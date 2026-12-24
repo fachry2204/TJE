@@ -1,0 +1,27 @@
+{
+ "utara": [
+  {"x": 20, "w": 290, "muka": -200, "d": 480, "lantai": 4, "cat": "ece6d6", "jendela": 6, "lis": "c9b98e", "inti": "b5523a", "isi": "kosong"},
+  {"x": 330, "w": 320, "muka": -200, "d": 480, "lantai": 4, "cat": "ece6d6", "jendela": 7, "lis": "c9b98e", "inti": "b5523a", "isi": "kosong", "papan": {"kunci": "kampus", "latar": "f4f1e6", "warna": "1d3f7a", "lantai": 3}},
+  {"x": 660, "w": 190, "muka": 320, "d": 320, "lantai": 2, "cat": "d9c49c", "jendela": 2, "ac": 1, "isi": "rak", "papan": {"teks": "FOTOKOPI & ATK", "latar": "1f6fa8", "warna": "ffffff"}},
+  {"x": 850, "w": 200, "muka": 320, "d": 320, "lantai": 3, "cat": "a9b7a4", "jendela": 2, "ac": 2, "isi": "rolling", "papan": {"teks": "KOST PUTRI", "latar": "f0ead9", "warna": "a3322a"}},
+  {"x": 1050, "w": 260, "muka": 320, "d": 320, "lantai": 2, "cat": "e4e8ea", "jendela": 3, "ac": 1, "isi": "etalase", "papan": {"kunci": "minimarket_a", "latar": "ffffff", "warna": "1f4fa0", "pita": ["1f4fa0", "f2c21a", "d5281e"]}},
+  {"x": 1310, "w": 180, "muka": 320, "d": 320, "lantai": 2, "cat": "d3a184", "jendela": 2, "isi": "rak", "papan": {"teks": "PULSA TOKEN", "latar": "e8bd22", "warna": "8b1f1a"}},
+  {"x": 1650, "w": 220, "muka": 320, "d": 320, "lantai": 2, "cat": "bcc8c8", "jendela": 3, "ac": 1, "isi": "warteg", "papan": {"teks": "WARTEG", "latar": "b5281f", "warna": "ffe9a6"}},
+  {"x": 1870, "w": 190, "muka": 320, "d": 320, "lantai": 3, "cat": "e6d5a8", "jendela": 2, "ac": 2, "isi": "rak", "papan": {"teks": "LAUNDRY KILOAN", "latar": "24a0a8", "warna": "ffffff"}},
+  {"x": 2060, "w": 200, "muka": 320, "d": 320, "lantai": 2, "cat": "b08c78", "jendela": 2, "ac": 1, "isi": "rolling", "papan": {"teks": "KERAMIK & GRANIT", "latar": "24262b", "warna": "ff8c2e"}},
+  {"x": 2260, "w": 240, "muka": 320, "d": 320, "lantai": 2, "cat": "f0ece6", "jendela": 3, "ac": 1, "isi": "etalase", "papan": {"kunci": "minimarket_b", "latar": "ffffff", "warna": "c8231c", "pita": ["d5281e", "f2c21a", "1f4fa0"]}},
+  {"x": 2500, "w": 200, "muka": 220, "d": 320, "lantai": 3, "cat": "f1efe9", "jendela": 4, "rangka": "d98c96", "isi": "rolling"},
+  {"x": 2700, "w": 160, "muka": 220, "d": 320, "lantai": 3, "cat": "6c7074", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"kunci": "minimarket_c", "latar": "ffffff", "warna": "1f5fa8", "pita": ["2f9a56", "2a7fc4"]}},
+  {"x": 2860, "w": 170, "muka": 220, "d": 320, "lantai": 3, "cat": "37569c", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"kunci": "es_krim", "latar": "d8202a", "warna": "ffffff"}},
+  {"x": 3030, "w": 170, "muka": 220, "d": 320, "lantai": 3, "cat": "3d3e42", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"kunci": "kopi", "latar": "2a2b2e", "warna": "ff9a92"}},
+  {"x": 3200, "w": 180, "muka": 220, "d": 320, "lantai": 3, "cat": "33549c", "jendela": 1, "kaca": true, "isi": "warkop", "papan": {"kunci": "warkop", "latar": "f2c21a", "warna": "b3261e"}},
+  {"x": 3426, "w": 224, "muka": 262, "d": 320, "lantai": 3, "cat": "c42b3c", "jendela": 3, "isi": "etalase", "papan": {"kunci": "es_buah", "latar": "7a121d", "warna": "ffffff"}},
+  {"x": 3650, "w": 140, "muka": 220, "d": 320, "lantai": 3, "cat": "a4abad", "jendela": 1, "kaca": true, "isi": "rolling"}
+ ],
+ "selatan": [
+  {"x": 2050, "w": 1480, "muka": 2240, "d": 640, "lantai": 17, "tinggi": 2.9, "cat": "f1e8d6", "jendela": 24, "balkon": 3, "strip": 5, "warna_strip": "d98a6c", "isi": "kosong"},
+  {"x": 0, "w": 330, "muka": 2080, "d": 480, "lantai": 7, "cat": "efe6d2", "jendela": 6, "lis": "c8b27c", "isi": "etalase"},
+  {"x": 400, "w": 1080, "muka": 2000, "d": 560, "lantai": 2, "dasar": 4.4, "cat": "eef0f0", "jendela": 0, "lis": "c8231c", "isi": "showroom"},
+  {"x": 1580, "w": 360, "muka": 1970, "d": 280, "lantai": 1, "dasar": 4.0, "cat": "e9e9e5", "jendela": 0, "isi": "etalase", "papan": {"kunci": "minimarket_a", "latar": "ffffff", "warna": "1f4fa0", "pita": ["1f4fa0", "f2c21a", "d5281e"]}}
+ ]
+}
