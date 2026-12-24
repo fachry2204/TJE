@@ -5,12 +5,14 @@ extends Control
 const JARI := 78.0
 var arah := Vector2.ZERO
 var alat := false
+var geser := Vector2.ZERO  ## geseran jari yang memutar kamera
 var interaksi_baru := false
 var ada_interaksi := false
 var ada_alat := false
 
 var _jari_joystik := -1
 var _jari_alat := -1
+var _jari_kamera := -1
 var _pusat := Vector2.ZERO
 var _ujung := Vector2.ZERO
 
@@ -25,6 +27,8 @@ func lepas() -> void:
 	interaksi_baru = false
 	_jari_joystik = -1
 	_jari_alat = -1
+	_jari_kamera = -1
+	geser = Vector2.ZERO
 	queue_redraw()
 
 func atur(interaksi: bool, pakai: bool) -> void:
@@ -53,13 +57,19 @@ func sentuhan(e: InputEvent) -> void:
 				_jari_joystik = e.index
 				_pusat = e.position
 				_ujung = e.position
+			elif _jari_kamera < 0:
+				_jari_kamera = e.index
 		else:
 			if e.index == _jari_alat:
 				_jari_alat = -1
 				alat = false
+			if e.index == _jari_kamera:
+				_jari_kamera = -1
 			if e.index == _jari_joystik:
 				_jari_joystik = -1
 				arah = Vector2.ZERO
+	elif e is InputEventScreenDrag and e.index == _jari_kamera:
+		geser += e.relative
 	elif e is InputEventScreenDrag and e.index == _jari_joystik:
 		_ujung = _pusat + (e.position - _pusat).limit_length(JARI)
 		arah = (_ujung - _pusat) / JARI

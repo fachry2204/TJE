@@ -4,53 +4,26 @@
 [ext_resource type="Script" path="res://scripts/dunia/pekerjaan.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/dunia/suara.gd" id="4"]
-[ext_resource type="Script" path="res://scripts/dunia/latar.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/dunia/kota.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/dunia/lalin.gd" id="7"]
-[ext_resource type="Texture2D" path="res://aset/gambar/cahaya.png" id="6"]
 
-[sub_resource type="CanvasItemMaterial" id="kali"]
-blend_mode = 3
-
-[sub_resource type="CanvasItemMaterial" id="tambah"]
-blend_mode = 1
-
-[node name="Dunia" type="Node2D"]
+[node name="Dunia" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Latar" type="Node2D" parent="."]
+[node name="Kota" type="Node3D" parent="."]
 script = ExtResource("5")
 
 [node name="Lalin" type="Node" parent="."]
 script = ExtResource("7")
 
-[node name="Pekerjaan" type="Node2D" parent="."]
+[node name="Pekerjaan" type="MeshInstance3D" parent="."]
 script = ExtResource("2")
 
-[node name="Benda" type="Node2D" parent="."]
-y_sort_enabled = true
+[node name="Benda" type="Node3D" parent="."]
 
-[node name="Gelap" type="ColorRect" parent="."]
-z_index = 50
-material = SubResource("kali")
-offset_right = 4000.0
-offset_bottom = 1760.0
-mouse_filter = 2
-
-[node name="Cahaya" type="Sprite2D" parent="."]
-z_index = 51
-material = SubResource("tambah")
-scale = Vector2(2, 2)
-texture = ExtResource("6")
-centered = false
-
-[node name="Kamera" type="Camera2D" parent="."]
-zoom = Vector2(0.88, 0.88)
-limit_left = 0
-limit_top = 0
-limit_right = 4000
-limit_bottom = 1760
-position_smoothing_enabled = true
-position_smoothing_speed = 6.0
+[node name="Kamera" type="Camera3D" parent="."]
+fov = 50.0
+far = 220.0
 
 [node name="Suara" type="Node" parent="."]
 script = ExtResource("4")

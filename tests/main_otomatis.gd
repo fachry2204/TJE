@@ -2,7 +2,7 @@ extends SceneTree
 ## Robot yang memainkan Tahap 1 lewat tombol sungguhan, sambil mengambil tangkapan layar.
 ## xvfb-run godot --path . -s tests/main_otomatis.gd -- FOLDER_HASIL [ceroboh]
 
-var d: Node2D
+var d: Node3D
 var folder := ""
 var ceroboh := false
 var gagal := false
@@ -15,7 +15,7 @@ func _initialize() -> void:
 	Simpanan.jalur = "user://robot_%s.json" % ("ceroboh" if ceroboh else "rapi")
 	DirAccess.remove_absolute(Simpanan.jalur)
 	_main.call_deferred()
-	create_timer(560).timeout.connect(func() -> void: _salah("kehabisan waktu"))
+	create_timer(1500).timeout.connect(func() -> void: _salah("kehabisan waktu"))
 
 func _salah(apa: String) -> void:
 	printerr("ROBOT GAGAL: " + apa)
@@ -49,12 +49,12 @@ func foto(nama: String) -> void:
 
 func ke(p: Vector2, dekat := 7.0) -> void:
 	var mulai := Time.get_ticks_msec()
-	while d.raka.position.distance_to(p) > dekat:
-		var s: Vector2 = p - d.raka.position
+	while d.posisi.distance_to(p) > dekat:
+		var s: Vector2 = p - d.posisi
 		tombol(KEY_D, s.x > 5); tombol(KEY_A, s.x < -5); tombol(KEY_S, s.y > 5); tombol(KEY_W, s.y < -5)
 		await process_frame
 		if Time.get_ticks_msec() - mulai > 30000:
-			_salah("tersangkut di %s menuju %s" % [d.raka.position, p])
+			_salah("tersangkut di %s menuju %s" % [d.posisi, p])
 			return
 	for k: Key in [KEY_A, KEY_D, KEY_S, KEY_W]:
 		tombol(k, false)
@@ -69,9 +69,9 @@ func obrolan(nama_foto := "") -> void:
 		await ketuk(KEY_E if d.hud._jendela == null else KEY_ENTER)
 
 func kerjakan(l: String) -> void:
-	await ke(Vector2(1764, 750)); await ketuk(KEY_E)
+	await ke(Vector2(1764, 875)); await ketuk(KEY_E)
 	if d.kerja.alat != l: _salah("alat bukan " + l)
-	await ke(Vector2(2230, 752))
+	await ke(Vector2(2230, 877))
 	var t := Lahan.titik(l)
 	for i in t.size():
 		if d.keadaan.nilai[l][i] != Keadaan.BELUM: continue
@@ -97,8 +97,8 @@ func kerjakan(l: String) -> void:
 					while ceroboh and absf(d.kerja.jarum()) < 0.95: await process_frame
 					await ketuk(KEY_SPACE)
 			"pagar":
-				if i == 4: await ke(Vector2(2250, 632)); await ke(Vector2(2250, 784))
-				if i == 8: await ke(Vector2(2250, 784))
+				if i == 4: await ke(Vector2(2250, 757)); await ke(Vector2(2250, 909))
+				if i == 8: await ke(Vector2(2250, 909))
 				await ke(t[i] + (Vector2(-26, 0) if i == 8 else Vector2(0, -20 if i < 4 else 18)))
 				tombol(KEY_SPACE, true)
 				while d.kerja.tegangan < (0.72 if not ceroboh else 0.2):
@@ -106,8 +106,8 @@ func kerjakan(l: String) -> void:
 				if i == 5: await foto("05_pagar")
 				tombol(KEY_SPACE, false)
 			"rambu":
-				if i == 1: await ke(Vector2(2250, 645)); await ke(Vector2(2250, 784))
-				if i == 2: await ke(Vector2(3520, 784))
+				if i == 1: await ke(Vector2(2250, 770)); await ke(Vector2(2250, 909))
+				if i == 2: await ke(Vector2(3520, 909))
 				await ke(t[i] + Vector2(-20, 0)); await ketuk(KEY_SPACE); await jeda(0.2)
 				if i == 0: await foto("06_rambu")
 				if ceroboh: await ketuk(KEY_RIGHT)
@@ -124,7 +124,7 @@ func _main() -> void:
 	d = current_scene
 	await ke(Vector2(1570, 412)); await ke(Vector2(1862, 418)); await foto("02_pagi_warung")
 	await ketuk(KEY_E); await obrolan("02b_mpok_leha")
-	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 690)); await ke(Vector2(1867, 705))
+	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 815)); await ke(Vector2(1867, 830))
 	await ketuk(KEY_E); await obrolan("02c_pak_dirman")
 	if d.keadaan.langkah() != "meteran": _salah("proyek belum mulai")
 	var putaran := 0
@@ -132,11 +132,11 @@ func _main() -> void:
 		for l in Keadaan.LANGKAH:
 			if d.keadaan.langkah() == l:
 				await kerjakan(l)
-				await ke(Vector2(2250, d.raka.position.y)) if d.raka.position.y > 770 or d.raka.position.y < 645 else await ke(Vector2(3520, 784))
-				await ke(Vector2(2250, 784) if d.raka.position.y > 700 else Vector2(2250, 632))
-				await ke(Vector2(2250, 740))
+				await ke(Vector2(2250, d.posisi.y)) if d.posisi.y > 895 or d.posisi.y < 770 else await ke(Vector2(3520, 909))
+				await ke(Vector2(2250, 909) if d.posisi.y > 825 else Vector2(2250, 757))
+				await ke(Vector2(2250, 865))
 		if d.keadaan.langkah() != "lapor": _salah("macet di " + d.keadaan.langkah())
-		await ke(Vector2(2110, 740)); await ke(Vector2(2095, 725)); await ketuk(KEY_E)
+		await ke(Vector2(2110, 865)); await ke(Vector2(2095, 850)); await ketuk(KEY_E)
 		await jeda(0.3)
 		while d.hud._jendela == null: await ketuk(KEY_E)
 		await jeda(0.2); await foto("08_inspeksi_%d" % putaran)
@@ -145,15 +145,17 @@ func _main() -> void:
 		ceroboh = false
 		putaran += 1
 		if putaran > 4: _salah("tidak pernah lulus")
-	await ke(Vector2(2250, 700)); await ke(Vector2(2250, 784)); await ke(Vector2(3150, 784))
+	await ke(Vector2(2250, 825)); await ke(Vector2(2250, 909)); await ke(Vector2(3150, 909))
 	d.keadaan.menit = 9 * 60.0
-	await ke(Vector2(2250, 784)); await ke(Vector2(2250, 700)); await ke(Vector2(2060, 700)); await ke(Vector2(2060, 540)); await foto("08b_nyeberang")
+	await ke(Vector2(2250, 909)); await ke(Vector2(2250, 825)); await ke(Vector2(2060, 825)); await ke(Vector2(2060, 540)); await foto("08b_nyeberang")
 	await ke(Vector2(2060, 416)); await ke(Vector2(3180, 416)); await jeda(1.0); await foto("08c_kantor")
+	d.miring = deg_to_rad(14); await jeda(0.3); await foto("08c2_kantor_dekat"); d.miring = deg_to_rad(37)
 	await ke(Vector2(900, 416)); await jeda(1.0); await foto("08d_halte_barat")
 	await ke(Vector2(300, 416)); await jeda(1.0); await foto("08e_kampus")
-	await ke(Vector2(2060, 416)); await ke(Vector2(2060, 1000)); await ke(Vector2(2300, 1000)); await jeda(1.0); await foto("08f_apartemen")
-	await ke(Vector2(900, 1000)); await jeda(1.0); await foto("08g_showroom")
-	await ke(Vector2(2060, 1000)); await ke(Vector2(2060, 700)); await ke(Vector2(2250, 700)); await ke(Vector2(2250, 784)); await ke(Vector2(2900, 784))
+	await ke(Vector2(2060, 416)); await ke(Vector2(2060, 1245)); await ke(Vector2(2300, 1245)); await jeda(1.0); await foto("08f_selatan")
+	d.putar = PI; d.miring = deg_to_rad(12); await jeda(0.3); await foto("08f2_apartemen"); d.putar = 0.0; d.miring = deg_to_rad(37)
+	await ke(Vector2(900, 1245)); await jeda(1.0); await foto("08g_showroom")
+	await ke(Vector2(2060, 1245)); await ke(Vector2(2060, 825)); await ke(Vector2(2250, 825)); await ke(Vector2(2250, 909)); await ke(Vector2(2900, 909))
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.6); await foto("09_" + w[1])

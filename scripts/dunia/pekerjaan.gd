@@ -1,6 +1,6 @@
 class_name Pekerjaan
-extends Node2D
-## Aksi tangan pemain di Tahap 1. Node ini menggambar garis di tanah; ukurannya digambar di `atas`.
+extends MeshInstance3D
+## Aksi tangan pemain di Tahap 1. Garis di tanah berupa mesh; ukurannya digambar di `atas`, di atas kepala Raka.
 
 signal dinilai(langkah: String, indeks: int, skor: float, teks: String)
 signal bunyi(nama: String)
@@ -23,6 +23,7 @@ var pukulan_ke := 0
 var tegangan := 0.0
 
 var atas := Node2D.new()
+var _garis := ImmediateMesh.new()
 var _aturan: Dictionary = DataGame.ambil("tahap")["tahap_1"]
 var _raka := Vector2.ZERO
 var _waktu := 0.0
@@ -31,9 +32,29 @@ var _panjang := 0.0
 var _meter_terakhir := 0
 
 func _ready() -> void:
-	atas.z_index = 100
+	mesh = _garis
+	cast_shadow = SHADOW_CASTING_SETTING_OFF
+	var m := Perakit.bahan()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material_override = m
 	atas.draw.connect(_gambar_atas)
-	add_child(atas)
+	var lapis := CanvasLayer.new()
+	lapis.layer = 0
+	lapis.add_child(atas)
+	add_child(lapis)
+
+func _ruas(a: Vector2, b: Vector2, lebar: float, warna: Color, y := 0.17) -> void:
+	var g := (b - a).normalized().orthogonal() * lebar / 2
+	_garis.surface_set_color(warna)
+	for p: Vector2 in [a + g, b + g, b - g, a + g, b - g, a - g]:
+		_garis.surface_add_vertex(Vector3(p.x / Lahan.METER, y, p.y / Lahan.METER))
+
+func _putus(a: Vector2, b: Vector2, warna: Color) -> void:
+	var n := int(a.distance_to(b) / 28)
+	for i in n:
+		_ruas(a.lerp(b, float(i) / n), a.lerp(b, (i + 0.55) / n), 4, warna)
 
 func jarum() -> float:
 	var laju: Array = _aturan["patok"]["kecepatan_jarum"]
@@ -72,7 +93,7 @@ func proses(delta: float, raka: Vector2, tahan: bool, baru: bool) -> void:
 				"pagar": _pagar(delta, tahan, baru)
 				"rambu":
 					if baru: pilih_rambu.emit(dekat)
-	queue_redraw()
+	_gambar_tanah()
 	atas.queue_redraw()
 
 func _cari_dekat(l: String) -> int:
@@ -149,45 +170,46 @@ func _pagar(delta: float, tahan: bool, baru: bool) -> void:
 	batal()
 	dinilai.emit("pagar", i, skor, "Kencang!" if skor >= 95 else ("Kendor" if longgar else "Kekencangan"))
 
-func _draw() -> void:
-	if keadaan == null:
-		return
+func _gambar_tanah() -> void:
+	_garis.clear_surfaces()
 	var u := Lahan.ukuran()
 	var a := Lahan.AWAL
+	_garis.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ruas(a, a + Vector2(0.1, 0), 0.1, Color.TRANSPARENT)  # supaya mesh tidak pernah kosong
 	# Garis kapur muncul setelah sisi itu diukur.
-	var kapur := Color(1, 1, 1, 0.75)
+	var kapur := Color(1, 1, 1, 0.8)
 	if keadaan.nilai["meteran"][0] != Keadaan.BELUM:
 		for y: float in [0.0, u.y]:
-			draw_dashed_line(a + Vector2(0, y), a + Vector2(u.x, y), kapur, 3, 14)
+			_putus(a + Vector2(0, y), a + Vector2(u.x, y), kapur)
 	if keadaan.nilai["meteran"][1] != Keadaan.BELUM:
 		for x: float in [0.0, u.x]:
-			draw_dashed_line(a + Vector2(x, 0), a + Vector2(x, u.y), kapur, 3, 14)
+			_putus(a + Vector2(x, 0), a + Vector2(x, u.y), kapur)
 	var l := keadaan.langkah()
 	if l in Keadaan.LANGKAH and alat == l:
 		var t := Lahan.titik(l)
 		for i in t.size():
 			if keadaan.nilai[l][i] != Keadaan.BELUM or (l == "meteran" and i == 1 and keadaan.nilai[l][0] == Keadaan.BELUM):
 				continue
-			var besar := 15.0 + 3.0 * sin(_waktu * 4.0 + i)
+			var besar := 17.0 + 3.0 * sin(_waktu * 4.0 + i)
 			var w := HIJAU if i == dekat else ORANYE
-			draw_set_transform(t[i], 0, Vector2(1, 0.55))
-			draw_circle(Vector2.ZERO, besar, Color(w, 0.3), true, -1, true)
-			draw_arc(Vector2.ZERO, besar, 0, TAU, 28, w, 3.5, true)
-			draw_set_transform(Vector2.ZERO)
+			for k in 28:
+				var p := t[i] + Vector2.from_angle(TAU * k / 28) * besar
+				var q := t[i] + Vector2.from_angle(TAU * (k + 1) / 28) * besar
+				_ruas(p, q, 4, w, 0.19)
+				_ruas(t[i], t[i] + Vector2.from_angle(TAU * k / 28) * besar, besar * 0.23, Color(w, 0.22), 0.18)
 	if sedang and l == "meteran":
 		var awal := Lahan.titik("meteran")[dekat]
-		var ujung := awal + arah_tarik * _panjang * Lahan.METER
-		draw_line(awal + Vector2(0, 3), ujung + Vector2(0, 3), Color(0, 0, 0, 0.35), 7)
-		draw_line(awal, ujung, Color("ffd21f"), 6)
+		_ruas(awal, awal + arah_tarik * maxf(_panjang * Lahan.METER, 1), 6, Color("ffd21f"), 0.2)
 		var tegak := arah_tarik.orthogonal()
 		for m in int(_panjang * 2) + 1:
 			var p := awal + arah_tarik * m * Lahan.METER * 0.5
-			draw_line(p - tegak * 3, p + tegak * (3 if m % 2 == 0 else 0), Color("1c1c1c"), 1.5)
+			_ruas(p - tegak * 3, p + tegak * (3 if m % 2 == 0 else 0), 1.5, Color("1c1c1c"), 0.21)
+	_garis.surface_end()
 
 func _gambar_atas() -> void:
 	if keadaan == null or dekat < 0 or alat != keadaan.langkah():
 		return
-	var pusat := _raka + Vector2(0, -122)
+	var pusat := get_viewport().get_camera_3d().unproject_position(Vector3(_raka.x, 0, _raka.y) / Lahan.METER + Vector3(0, 2.35, 0))
 	var huruf: Font = preload("res://aset/font/Barlow-ExtraBold.ttf")
 	match alat:
 		"meteran":

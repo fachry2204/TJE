@@ -1,4 +1,4 @@
-# Mandor Halte: Petukangan D'MASIV — Rancangan Game
+# Bang TIJE: Petukangan D'MASIV — Rancangan Game
 
 Judul kerja, boleh diganti. Game simulasi 2D: pemain menjadi **pengelola halte** Transjakarta. Intinya melayani penumpang setiap hari, menghadapi kejadian seperti di dunia nyata, dan meningkatkan haltenya sedikit demi sedikit. Rasa mainnya sekelas game simulator kehidupan Indonesia seperti Warung Life Simulator, tetapi cerita, karakter, kode dan asetnya harus orisinal.
 

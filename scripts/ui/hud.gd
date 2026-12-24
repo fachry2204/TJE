@@ -159,6 +159,12 @@ func interaksi_ditekan() -> bool:
 	_sentuh.interaksi_baru = false
 	return ya
 
+## Geseran untuk memutar kamera sejak terakhir ditanya.
+func ambil_geser() -> Vector2:
+	var g := _sentuh.geser
+	_sentuh.geser = Vector2.ZERO
+	return g
+
 func atur_tombol(interaksi: bool, alat: bool) -> void:
 	_sentuh.atur(interaksi, alat)
 	if not interaksi:
@@ -188,6 +194,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		_sentuh.sentuhan(e)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		_tikus = e.pressed
+	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT and e.device != InputEvent.DEVICE_ID_EMULATION:
+		_sentuh.geser += e.relative
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E:
 		_interaksi_baru = true
 
@@ -205,7 +213,7 @@ func _process(delta: float) -> void:
 		_isi.visible_ratio += delta * 48.0 / maxi(_isi.text.length(), 1)
 	_panah.queue_redraw()
 
-func perbarui(k: Keadaan, petunjuk: String, titik: Vector2, kamera: Camera2D) -> void:
+func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) -> void:
 	_akar.modulate.a = 1.0
 	_jam.text = k.jam_teks()
 	_hari.text = "Hari %d" % k.hari
@@ -222,7 +230,9 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector2, kamera: Camera2D) ->
 	_panah_titik = Vector2.INF
 	if titik.is_finite():
 		var layar := _akar.size
-		var p := kamera.get_canvas_transform() * titik
+		var p := kamera.unproject_position(titik)
+		if kamera.is_position_behind(titik):
+			p = layar / 2 + (layar / 2 - p).normalized() * 9999
 		var aman := Rect2(Vector2(60, 130), layar - Vector2(120, 230))
 		_panah_tepi = not aman.has_point(p)
 		_panah_titik = p.clamp(aman.position, aman.end)
@@ -332,7 +342,7 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 420)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Shift: pelan\nInteraksi: E\nPakai alat: klik kiri atau spasi", 18, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Shift: pelan\nInteraksi: E\nPakai alat: klik kiri atau spasi\nPutar kamera: tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)

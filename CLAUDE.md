@@ -1,4 +1,4 @@
-# Mandor Halte — Aturan Proyek
+# Bang TIJE — Aturan Proyek
 
 Game simulasi 2D: pemain mengelola halte bus dan melayani penumpangnya. Rancangan lengkap ada di `GAME_DESIGN.md`. Baca bagian yang terkait sebelum mengerjakan fitur.
 

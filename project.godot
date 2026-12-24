@@ -1,8 +1,8 @@
 config_version=5
 
 [application]
-config/name="Mandor Halte"
-config/version="0.1.0"
+config/name="Bang TIJE"
+config/version="0.3.0"
 run/main_scene="res://scenes/ui/menu.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/icon="res://aset/gambar/ikon.png"

@@ -4,7 +4,7 @@ Kirim satu per satu. Lanjut ke prompt berikutnya setelah hasil sebelumnya dicoba
 
 ## Persiapan
 
-1. Buat folder baru, misalnya `mandor-halte`.
+1. Buat folder baru, misalnya `bang-tije`.
 2. Masukkan `CLAUDE.md` dan `GAME_DESIGN.md` ke folder itu.
 3. Buat folder `referensi/`, isi dengan foto halte: depan, samping, dalam, gate, papan nama, jalan sekitar, siang dan malam.
 4. Buka Claude Code di folder itu.

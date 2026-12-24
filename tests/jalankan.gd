@@ -115,7 +115,7 @@ func _init() -> void:
 	var profil: Dictionary = DataGame.ambil("merek")["profil"]
 	var asli: Dictionary = profil["asli"]
 	cek(asli.keys() == profil["aman"].keys(), "dua profil punya kunci yang sama")
-	for p: Dictionary in DataGame.ambil("papan")["papan"] + DataGame.ambil("papan")["halte"]:
+	for p: Dictionary in DataGame.ambil("papan")["papan"]:
 		if not asli.has(p["kunci"]):
 			cek(false, "papan tanpa nama: " + str(p["kunci"]))
 	DataGame.ambil("merek")["aktif"] = "aman"

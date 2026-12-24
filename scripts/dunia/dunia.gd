@@ -1,66 +1,59 @@
-extends Node2D
-## Adegan utama: gerak Raka, tokoh, cahaya, dan alur Tahap 1.
+extends Node3D
+## Adegan utama: gerak Raka, kamera, tokoh, dan alur Tahap 1.
+## Logika tetap memakai peta 2D dalam piksel (`posisi`); tampilan 3D mengikutinya.
 
 const LAJU := 210.0
 const GAMBAR := "res://aset/gambar/%s.png"
-## [jam, warna siang-malam, terang lampu]
-const LANGIT := [[5.0, Color(0.44, 0.47, 0.70), 1.0], [5.7, Color(0.82, 0.68, 0.68), 0.6], [6.4, Color(1.0, 0.86, 0.69), 0.0], [8.5, Color(1.0, 0.97, 0.90), 0.0], [12.0, Color(1, 1, 1), 0.0], [15.5, Color(1.0, 0.95, 0.85), 0.0], [17.3, Color(1.0, 0.74, 0.52), 0.1], [18.4, Color(0.60, 0.48, 0.63), 0.8], [19.5, Color(0.37, 0.39, 0.60), 1.0], [22.0, Color(0.29, 0.32, 0.54), 1.0]]
+const JARAK_KAMERA := 16.0
 
 var keadaan: Keadaan
 var halangan: Array[Rect2] = []
-var _fase := 0.0
-var _arah := "depan"
+var posisi := Vector2.ZERO
+## Putaran dan kemiringan kamera, diatur pemain.
+var putar := 0.0
+var miring := deg_to_rad(37)
+var _pandang := Vector3.ZERO
 var _ayun := 0.0
 var _guncang := 0.0
 var _tahan_lama := false
 var _toast_jeda := 0.0
-var _terpasang: Node2D
-var _patok_kerja: Sprite2D
-var _pagar_kerja: Sprite2D
+var _terpasang := Node3D.new()
+var _patok_kerja: MeshInstance3D
+var _pagar_kerja: MeshInstance3D
 
+@onready var kota: Kota = $Kota
 @onready var lalin: Lalin = $Lalin
-@onready var kamera: Camera2D = $Kamera
-@onready var benda: Node2D = $Benda
+@onready var kamera: Camera3D = $Kamera
+@onready var benda: Node3D = $Benda
 @onready var kerja: Pekerjaan = $Pekerjaan
-@onready var gelap: ColorRect = $Gelap
-@onready var cahaya: Sprite2D = $Cahaya
 @onready var hud: Hud = $Hud
 @onready var suara: Suara = $Suara
-var raka := Sprite2D.new()
-var alat_tangan := Sprite2D.new()
-var ratna: Sprite2D
+var raka := Orang.new(Orang.RAKA)
+var ratna := Orang.new(Orang.RATNA)
+var _palu := _buat_palu()
+var _meteran := _buat_meteran()
 
 func _ready() -> void:
 	var lama := Simpanan.muat()
 	keadaan = Keadaan.new() if Simpanan.mulai_baru or lama == null else lama
 	Simpanan.mulai_baru = false
 	kerja.keadaan = keadaan
-	benda.add_child(Latar.halte())
-	_pasang("lorong", Vector2(1822, 632), 114).scale = Vector2.ONE / 1.5
 	lalin.siapkan(benda)
-	_pasang("warung", Vector2(1735, 390), 172)
-	_pasang("leha", Lahan.LEHA, 120)
-	_pasang("tenda", Vector2(1810, 684), 128)
-	_pasang("dirman", Lahan.DIRMAN + Vector2(0, 8), 120)
-	_pasang("bahan", Lahan.BAHAN + Vector2(0, 10), 74)
-	ratna = _pasang("ratna", Lahan.RATNA, 120)
-	raka.texture = load(GAMBAR % "raka")
-	raka.hframes = 7
-	raka.vframes = 3
-	raka.scale = Vector2(0.5, 0.5)
-	raka.offset = Vector2(0, -56 * 2)
+	_taruh(Orang.new(Orang.LEHA), Lahan.LEHA)
+	_taruh(Orang.new(Orang.DIRMAN), Lahan.DIRMAN)
+	_taruh(ratna, Lahan.RATNA)
 	# Simpanan dari peta lama bisa menunjuk tempat yang sekarang bukan jalan.
-	raka.position = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
-	benda.add_child(raka)
-	alat_tangan.offset = Vector2(0, -50)
-	raka.add_child(alat_tangan)
-	_patok_kerja = _pasang("patok", Vector2.ZERO, 62)
-	_pagar_kerja = _pasang("seng", Vector2.ZERO, 66)
-	_terpasang = Node2D.new()
-	_terpasang.y_sort_enabled = true
+	posisi = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
+	_taruh(raka, posisi)
+	for alat: MeshInstance3D in [_palu, _meteran]:
+		alat.position = Vector3(0.05, -0.55, 0.08)
+		raka.tangan[1].add_child(alat)
+	_patok_kerja = _buat_patok()
+	_pagar_kerja = _buat_seng(7.5)
+	benda.add_child(_patok_kerja)
+	benda.add_child(_pagar_kerja)
 	benda.add_child(_terpasang)
-	kamera.position = _pusat_kamera()
-	kamera.reset_smoothing()
+	_atur_kamera(1.0)
 	kerja.dinilai.connect(_dinilai)
 	kerja.bunyi.connect(func(n: String) -> void: suara.main(n, -12))
 	kerja.pilih_rambu.connect(_pilih_rambu)
@@ -68,19 +61,13 @@ func _ready() -> void:
 	hud.keluar.connect(_ke_menu)
 	_bangun_ulang()
 	_segarkan()
-	_warnai()
+	kota.set_jam(keadaan.menit / 60.0)
 	if not keadaan.sudah_mulai:
 		hud.toast("Jam %s. Pak Dirman nunggu di median, dekat zebra cross." % keadaan.jam_teks())
 
-func _pasang(nama: String, posisi: Vector2, kaki: float) -> Sprite2D:
-	var s := Sprite2D.new()
-	s.texture = load(GAMBAR % nama)
-	s.scale = Vector2(0.5, 0.5)
-	s.centered = false
-	s.offset = Vector2(-s.texture.get_width() / 2.0, -kaki * 2)
-	s.position = posisi
-	benda.add_child(s)
-	return s
+func _taruh(n: Node3D, p: Vector2) -> void:
+	n.position = Kota.di(p.x, p.y, Lahan.tinggi(p))
+	benda.add_child(n)
 
 func _notification(apa: int) -> void:
 	if apa == NOTIFICATION_WM_CLOSE_REQUEST or apa == NOTIFICATION_APPLICATION_PAUSED:
@@ -91,7 +78,7 @@ func _notification(apa: int) -> void:
 func _simpan() -> void:
 	if keadaan == null:
 		return
-	keadaan.posisi = raka.position
+	keadaan.posisi = posisi
 	if not Simpanan.simpan(keadaan):
 		hud.toast("Gagal menyimpan. Cek ruang penyimpanan.")
 
@@ -106,10 +93,11 @@ func _process(delta: float) -> void:
 	_toast_jeda -= delta
 	_ayun = move_toward(_ayun, 0.0, delta * 5.0)
 	_guncang = move_toward(_guncang, 0.0, delta * 26.0)
-	kamera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _guncang
+	kamera.h_offset = randf_range(-1, 1) * _guncang * 0.02
+	kamera.v_offset = randf_range(-1, 1) * _guncang * 0.02
 	var tahan := hud.alat_ditahan() and not hud.sibuk()
 	if hud.sibuk():
-		_animasi(Vector2.ZERO, delta)
+		raka.langkah(0.0, delta)
 		kerja.batal()
 		_tahan_lama = hud.alat_ditahan()
 		_pratinjau()
@@ -117,10 +105,11 @@ func _process(delta: float) -> void:
 	if keadaan.maju_waktu(delta):
 		_tutup_buku()
 		return
-	_warnai()
-	lalin.maju(delta, raka.position)
-	_jalan(hud.arah_jalan(), delta)
-	kerja.proses(delta, raka.position, tahan, tahan and not _tahan_lama)
+	kota.set_jam(keadaan.menit / 60.0)
+	lalin.maju(delta, posisi)
+	_jalan(hud.arah_jalan().rotated(-putar), delta)
+	_atur_kamera(delta)
+	kerja.proses(delta, posisi, tahan, tahan and not _tahan_lama)
 	_tahan_lama = tahan
 	_pratinjau()
 	var dekat := _yang_dekat()
@@ -136,62 +125,41 @@ func _jalan(arah: Vector2, delta: float) -> void:
 		if kerja.arah_tarik != Vector2.ZERO:
 			arah = kerja.arah_tarik * arah.dot(kerja.arah_tarik)
 	var gerak := arah * laju * delta
-	var awal := raka.position
+	var awal := posisi
 	var terjepit := not Lahan.bisa_diinjak(awal, halangan)
 	for sumbu: Vector2 in [Vector2(gerak.x, 0), Vector2(0, gerak.y)]:
-		var tuju := raka.position + sumbu
+		var tuju := posisi + sumbu
 		if Lahan.bisa_diinjak(tuju, halangan) or (terjepit and Lahan.bisa_diinjak(tuju, [])):
-			raka.position = tuju
-	if gerak.length() > 0.5 and raka.position == awal and _toast_jeda < 0 and kerja.arah_tarik == Vector2.ZERO:
+			posisi = tuju
+	if gerak.length() > 0.5 and posisi == awal and _toast_jeda < 0 and kerja.arah_tarik == Vector2.ZERO:
 		if _di_tepi_jalan(awal, arah):
 			hud.toast("Jangan motong jalan. Lewat zebra cross.")
 			_toast_jeda = 5.0
-	kamera.position = _pusat_kamera()
-	_animasi(raka.position - awal, delta)
+	var pindah := posisi - awal
+	var tuju := Kota.di(posisi.x, posisi.y, lerpf(raka.position.y, Lahan.tinggi(posisi), minf(delta * 14, 1)))
+	raka.position = tuju
+	if pindah.length() > 0.2:
+		raka.rotation.y = lerp_angle(raka.rotation.y, atan2(pindah.x, pindah.y), minf(delta * 14, 1))
+	if raka.langkah(pindah.length() / Lahan.METER, delta):
+		suara.main("langkah", -24)
+	_palu.visible = kerja.alat in ["patok", "pagar", "rambu"]
+	_meteran.visible = kerja.alat == "meteran"
+	if _ayun > 0:
+		raka.tangan[1].rotation.x = -0.4 - sin(_ayun * PI) * 1.7
 
-## Di utara dan median kamera naik ke arah ruko; di selatan turun ke arah apartemen.
-func _pusat_kamera() -> Vector2:
-	return raka.position + Vector2(0, lerpf(-125, 210, smoothstep(860, 1000, raka.position.y)))
+## Kamera mengitari Raka. Digeser ke dalam kalau hampir masuk gedung.
+func _atur_kamera(delta: float) -> void:
+	var g := hud.ambil_geser()
+	putar = wrapf(putar - g.x * 0.005, -PI, PI)
+	miring = clampf(miring + g.y * 0.004, deg_to_rad(12), deg_to_rad(62))
+	_pandang = _pandang.lerp(raka.position + Vector3(0, 1.5, 0), minf(delta * 9, 1))
+	var mata := _pandang + Vector3(sin(putar) * cos(miring), sin(miring), cos(putar) * cos(miring)) * JARAK_KAMERA
+	mata.z = clampf(mata.z, 9.4, 45.5)
+	kamera.look_at_from_position(mata, _pandang)
 
 func _di_tepi_jalan(p: Vector2, arah: Vector2) -> bool:
 	var q := p + arah.normalized() * 30
-	return (q.y > 432 and q.y < 614) or (q.y > 792 and q.y < 975)
-
-func _animasi(gerak: Vector2, delta: float) -> void:
-	if gerak.length() > 0.2:
-		if absf(gerak.x) >= absf(gerak.y):
-			_arah = "samping"
-			raka.flip_h = gerak.x < 0
-		else:
-			_arah = "depan" if gerak.y > 0 else "belakang"
-		var lama := int(_fase * 2)
-		_fase += gerak.length() / 62.0
-		if int(_fase * 2) != lama:
-			suara.main("langkah", -24)
-	else:
-		_fase = 0.0
-	var kolom := 0 if _fase == 0.0 else 1 + int(fposmod(_fase, 1.0) * 6)
-	raka.frame = ["depan", "samping", "belakang"].find(_arah) * 7 + kolom
-	raka.flip_h = raka.flip_h and _arah == "samping"
-	# Alat di tangan, digambar pada skala Raka (2x).
-	var gambar: Variant = {"meteran": "meteran", "patok": "palu", "pagar": "palu", "rambu": "palu"}.get(kerja.alat)
-	alat_tangan.visible = gambar != null and _arah != "belakang"
-	if gambar != null:
-		alat_tangan.texture = load(GAMBAR % gambar)
-		var sisi := -1.0 if raka.flip_h else 1.0
-		alat_tangan.offset = Vector2.ZERO if gambar == "meteran" else Vector2(0, -44)
-		alat_tangan.position = Vector2(34 * sisi, -62)
-		alat_tangan.rotation = (0.35 + sin(_ayun * PI) * 1.5) * sisi
-		alat_tangan.flip_h = sisi < 0
-
-func _warnai() -> void:
-	var jam := keadaan.menit / 60.0
-	for i in LANGIT.size() - 1:
-		if jam <= float(LANGIT[i + 1][0]):
-			var t := clampf(inverse_lerp(float(LANGIT[i][0]), float(LANGIT[i + 1][0]), jam), 0, 1)
-			gelap.color = (LANGIT[i][1] as Color).lerp(LANGIT[i + 1][1], t)
-			cahaya.modulate.a = lerpf(LANGIT[i][2], LANGIT[i + 1][2], t)
-			return
+	return (q.y > 435 and q.y < 742) or (q.y > 912 and q.y < 1214)
 
 # ---------- Tokoh dan alur ----------
 
@@ -207,7 +175,7 @@ func _yang_dekat() -> String:
 	var hasil := ""
 	var jarak := 74.0
 	for nama: String in calon:
-		var d := raka.position.distance_to(calon[nama])
+		var d := posisi.distance_to(calon[nama])
 		if d < jarak:
 			jarak = d
 			hasil = nama
@@ -235,26 +203,26 @@ func _petunjuk_alat() -> String:
 		"rambu": return "Pasang rambu di titik ini"
 	return ""
 
-func _arah_target() -> Vector2:
+func _arah_target() -> Vector3:
 	var l := keadaan.langkah()
 	if l == "temui":
-		return Lahan.DIRMAN + Vector2(0, -95)
+		return Kota.di(Lahan.DIRMAN.x, Lahan.DIRMAN.y, 2.0)
 	if l == "lapor":
-		return Lahan.RATNA + Vector2(0, -105)
+		return Kota.di(Lahan.RATNA.x, Lahan.RATNA.y, 2.4)
 	if l == "selesai":
-		return Vector2.INF
+		return Vector3.INF
 	if kerja.alat != l:
-		return Lahan.BAHAN + Vector2(0, -75)
+		return Kota.di(Lahan.BAHAN.x, Lahan.BAHAN.y, 1.3)
 	if kerja.sedang or kerja.dekat >= 0:
-		return Vector2.INF
+		return Vector3.INF
 	var hasil := Vector2.INF
 	var t := Lahan.titik(l)
 	for i in t.size():
-		if keadaan.nilai[l][i] == Keadaan.BELUM and raka.position.distance_to(t[i]) < raka.position.distance_to(hasil):
+		if keadaan.nilai[l][i] == Keadaan.BELUM and posisi.distance_to(t[i]) < posisi.distance_to(hasil):
 			hasil = t[i]
 			if l == "meteran":
 				break
-	return hasil + Vector2(0, -34)
+	return Kota.di(hasil.x, hasil.y, 0.9)
 
 func _segarkan() -> void:
 	var l := keadaan.langkah()
@@ -326,7 +294,7 @@ func _tutup_buku() -> void:
 	keadaan.ganti_hari()
 	_simpan()
 	await hud.laporan("Tutup buku hari %d" % (keadaan.hari - 1), [["Kas", DataGame.rupiah(keadaan.kas)], ["Reputasi", str(keadaan.reputasi)], ["Tahap 1", "Lulus" if keadaan.lulus else "Belum selesai"]], "Tidur, lanjut besok")
-	_warnai()
+	kota.set_jam(keadaan.menit / 60.0)
 
 # ---------- Hasil kerja ----------
 
@@ -338,7 +306,7 @@ func _dinilai(l: String, indeks: int, skor: float, teks: String) -> void:
 		return
 	var usai := keadaan.catat(l, indeks, skor)
 	var w := Pekerjaan.HIJAU if skor >= 80 else (Color("ffc93c") if skor >= 60 else Pekerjaan.MERAH)
-	_apung("%s  %d" % [teks, roundi(skor)], raka.position + Vector2(0, -130), w)
+	_apung("%s  %d" % [teks, roundi(skor)], w)
 	suara.main("seng" if l == "pagar" else ("bagus" if skor >= 80 else "jelek"), -8)
 	if l != "meteran":
 		_debu(titik)
@@ -377,12 +345,61 @@ func _pratinjau() -> void:
 	_patok_kerja.visible = l == "patok" and kerja.dekat >= 0
 	_pagar_kerja.visible = l == "pagar" and kerja.sedang and kerja.dekat >= 0 and kerja.dekat < 8
 	if _patok_kerja.visible:
-		_patok_kerja.position = Lahan.titik(l)[kerja.dekat]
-		_patok_kerja.offset.y = -(124 - 22 * kerja.pukulan_ke)
-		_patok_kerja.rotation = kerja.jarum() * 0.22
+		var t := Lahan.titik(l)[kerja.dekat]
+		_patok_kerja.position = Kota.di(t.x, t.y, 0.55 - 0.2 * kerja.pukulan_ke)
+		_patok_kerja.rotation.z = -kerja.jarum() * 0.22
 	if _pagar_kerja.visible:
-		_pagar_kerja.position = Lahan.titik(l)[kerja.dekat]
-		_pagar_kerja.scale.y = 0.5 * clampf(kerja.tegangan / 0.74, 0.08, 1.1)
+		var t := Lahan.titik(l)[kerja.dekat]
+		_pagar_kerja.position = Kota.di(t.x, t.y, 0.15)
+		_pagar_kerja.scale.y = clampf(kerja.tegangan / 0.74, 0.08, 1.1)
+
+func _buat_patok() -> MeshInstance3D:
+	var p := Perakit.new()
+	p.kotak(Vector3.ZERO, Vector3(0.11, 0.95, 0.11), Color("c79257"))
+	p.kotak(Vector3(0, 0.72, 0), Vector3(0.12, 0.15, 0.12), Color("e0401f"))
+	return p.jadi()
+
+func _buat_palu() -> MeshInstance3D:
+	var p := Perakit.new()
+	p.batang(Vector3(0, 0, -0.1), Vector3(0, 0, 0.42), 0.045, Color("a87443"))
+	p.kotak(Vector3(0, -0.14, 0.42), Vector3(0.11, 0.28, 0.11), Color("5d666b"))
+	return p.jadi()
+
+func _buat_meteran() -> MeshInstance3D:
+	var p := Perakit.new()
+	p.silinder(Vector3(-0.04, 0, 0.05), Vector3(0.04, 0, 0.05), 0.12, 0.12, Color("f5bd1f"), 14)
+	p.silinder(Vector3(-0.045, 0, 0.05), Vector3(0.045, 0, 0.05), 0.06, 0.06, Color("2a2a2a"), 10)
+	return p.jadi()
+
+func _buat_seng(panjang: float) -> MeshInstance3D:
+	var p := Perakit.new()
+	var h := panjang / 2
+	var u := panjang / 7.5
+	for z: float in [1.0, -1.0]:
+		p.segi4(Vector3(-h * z, 2.0, 0.04 * z), Vector3(h * z, 2.0, 0.04 * z), Vector3(h * z, 0, 0.04 * z), Vector3(-h * z, 0, 0.04 * z), Color.WHITE, Rect2(0, 0, u, 1))
+	p.segi4(Vector3(-h, 2.0, -0.04), Vector3(h, 2.0, -0.04), Vector3(h, 2.0, 0.04), Vector3(-h, 2.0, 0.04), Color.WHITE, Rect2(0, 0.06, u, 0.02))
+	return p.jadi(Kota._gambar("seng"))
+
+func _buat_rambu(jenis: String) -> Node3D:
+	var n := Node3D.new()
+	var p := Perakit.new()
+	for s: float in [-0.25, 0.25]:
+		p.batang(Vector3(s, 0, 0.22), Vector3(s * 0.7, 1.35, 0), 0.05, Color("8b9296"))
+		p.batang(Vector3(s, 0, -0.22), Vector3(s * 0.7, 1.35, 0), 0.05, Color("8b9296"))
+	n.add_child(p.jadi())
+	for putaran: float in [0.0, PI]:
+		var s := Sprite3D.new()
+		s.texture = load(GAMBAR % ("rambu_" + jenis))
+		s.region_enabled = true
+		s.region_rect = Rect2(0, 0, 160, 154)
+		s.pixel_size = 0.0068
+		s.shaded = true
+		s.double_sided = false
+		s.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		s.position = Vector3(0, 1.3, 0.05 if putaran == 0 else -0.05)
+		s.rotation.y = putaran
+		n.add_child(s)
+	return n
 
 func _bangun_ulang() -> void:
 	for n in _terpasang.get_children():
@@ -395,28 +412,19 @@ func _bangun_ulang() -> void:
 			var n: float = keadaan.nilai[l][i]
 			if n == Keadaan.BELUM:
 				continue
-			var miring := (100.0 - n) / 100.0 * (1.0 if i % 2 else -1.0)
+			var miring_kerja := (100.0 - n) / 100.0 * (1.0 if i % 2 else -1.0)
 			if l == "pagar":
 				halangan.append(Lahan.kotak_pagar(i))
+			var s: Node3D
+			match l:
+				"patok": s = _buat_patok()
+				"pagar": s = _buat_seng(7.5 if i < 8 else u.y / Lahan.METER)
+				_: s = _buat_rambu(_jenis_terpasang(i, n))
+			s.position = Kota.di(t[i].x, t[i].y, -0.05 if l == "patok" else 0.15)
 			if l == "pagar" and i == 8:
-				var p := Polygon2D.new()
-				p.position = Lahan.AWAL + Vector2(0, u.y + 1)
-				p.polygon = PackedVector2Array([Vector2(-4, 0), Vector2(4, 0), Vector2(4, -u.y - 62), Vector2(-4, -u.y - 62)])
-				p.color = Color("245f78")
-				_terpasang.add_child(p)
-				continue
-			var s := _pasang({"patok": "patok", "pagar": "seng"}.get(l, ""), t[i], 66) if l != "rambu" else _pasang("rambu_" + _jenis_terpasang(i, n), t[i], 106)
-			s.reparent(_terpasang, false)
-			if l == "patok":
-				s.region_enabled = true
-				s.region_rect = Rect2(0, 0, 40, 72)
-				s.offset.y = -72
-				s.rotation = miring * 0.5
-			elif l == "pagar":
-				s.rotation = miring * 0.07
-			else:
-				s.scale = Vector2(0.42, 0.42)
-				s.rotation = miring * 0.25
+				s.rotation.y = PI / 2
+			s.rotation.z = miring_kerja * ({"patok": 0.5, "pagar": 0.05, "rambu": 0.25}[l] as float)
+			_terpasang.add_child(s)
 
 ## Skor hanya menyimpan benar atau salah, jadi rambu yang salah ditampilkan sebagai jenis berikutnya.
 func _jenis_terpasang(indeks: int, skor: float) -> String:
@@ -425,40 +433,34 @@ func _jenis_terpasang(indeks: int, skor: float) -> String:
 	var semua: Array = t["jenis_rambu"].keys()
 	return benar if skor >= 100.0 else str(semua[(semua.find(benar) + 1) % semua.size()])
 
-func _apung(teks: String, posisi: Vector2, warna: Color) -> void:
-	var l := Label.new()
-	l.text = teks
-	l.add_theme_font_override("font", preload("res://aset/font/Barlow-ExtraBold.ttf"))
-	l.add_theme_font_size_override("font_size", 26)
-	l.add_theme_color_override("font_color", warna)
+func _apung(teks: String, warna: Color) -> void:
+	var l := Gaya.tulisan(teks, 26, warna, true)
 	l.add_theme_color_override("font_outline_color", Color(0.08, 0.07, 0.07))
 	l.add_theme_constant_override("outline_size", 8)
-	l.z_index = 110
 	l.size = Vector2(300, 34)
-	l.position = posisi - Vector2(150, 17)
+	l.position = kamera.unproject_position(raka.position + Vector3(0, 2.5, 0)) - Vector2(150, 17)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	add_child(l)
+	hud.add_child(l)
 	var t := create_tween()
 	t.tween_property(l, "position:y", l.position.y - 46, 1.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	t.parallel().tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.8)
 	t.tween_callback(l.queue_free)
 
-func _debu(posisi: Vector2) -> void:
-	var p := CPUParticles2D.new()
-	p.position = posisi
-	p.z_index = 40
+func _debu(p2: Vector2) -> void:
+	var p := CPUParticles3D.new()
+	p.position = Kota.di(p2.x, p2.y, 0.25)
 	p.one_shot = true
 	p.explosiveness = 0.95
 	p.amount = 14
 	p.lifetime = 0.55
-	p.direction = Vector2.UP
+	p.direction = Vector3.UP
 	p.spread = 70
-	p.gravity = Vector2(0, 160)
-	p.initial_velocity_min = 30
-	p.initial_velocity_max = 95
-	p.scale_amount_min = 2
-	p.scale_amount_max = 5
-	p.color = Color(0.72, 0.6, 0.43, 0.8)
+	p.gravity = Vector3(0, -4, 0)
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 2.4
+	var b := Perakit.new()
+	b.bola(Vector3.ZERO, Vector3(0.07, 0.07, 0.07), Color("b89a6e"), 4, 6)
+	p.mesh = b.mesh()
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 	add_child(p)

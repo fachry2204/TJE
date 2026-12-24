@@ -105,19 +105,19 @@
     "rambu": [
       {
         "x": 2200,
-        "y": 640,
+        "y": 765,
         "tempat": "Samping zebra cross",
         "benar": "seberang"
       },
       {
         "x": 2360,
-        "y": 786,
+        "y": 911,
         "tempat": "Depan pagar proyek",
         "benar": "proyek"
       },
       {
         "x": 3530,
-        "y": 664,
+        "y": 789,
         "tempat": "Ujung median, arah mobil datang",
         "benar": "lambat"
       }

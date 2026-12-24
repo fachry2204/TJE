@@ -3,21 +3,25 @@ class_name Lahan
 
 const METER := 40.0
 const LEBAR_DUNIA := 4000.0
-const AWAL := Vector2(2280, 645)
-const DIRMAN := Vector2(1812, 690)
-const LEHA := Vector2(1865, 392)
-const RATNA := Vector2(2085, 700)
-const BAHAN := Vector2(1732, 768)
-const ZEBRA := Rect2(2010, 440, 110, 530)
+const AWAL := Vector2(2280, 770)
+const DIRMAN := Vector2(1812, 815)
+const LEHA := Vector2(1865, 376)
+const RATNA := Vector2(2085, 825)
+const BAHAN := Vector2(1732, 893)
+const ZEBRA := Rect2(2010, 440, 110, 775)
 
 const JALUR: Array[Rect2] = [
-	Rect2(20, 380, 3960, 52), Rect2(2500, 352, 920, 80), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 200),
-	Rect2(1650, 614, 1910, 178), Rect2(2010, 788, 110, 200), Rect2(20, 975, 3960, 52), Rect2(2210, 1020, 180, 120)]
-const HALANGAN: Array[Rect2] = [Rect2(1632, 364, 208, 32), Rect2(1782, 678, 60, 22), Rect2(1677, 764, 112, 16)]
+	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
+	Rect2(1650, 742, 1910, 170), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 889, 112, 16)]
 
 static func ukuran() -> Vector2:
 	var t: Dictionary = DataGame.ambil("tahap")["tahap_1"]
 	return Vector2(float(t["panjang_m"]), float(t["lebar_m"])) * METER
+
+## Trotoar dan median 15 cm di atas aspal.
+static func tinggi(p: Vector2) -> float:
+	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) else 0.15
 
 static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r in HALANGAN + tambahan:
