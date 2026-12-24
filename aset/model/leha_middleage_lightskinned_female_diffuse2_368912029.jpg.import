@@ -2,18 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drnlowfgnia0i"
-path.s3tc="res://.godot/imported/showroom.png-0f4d6208391765a473fd95c45b8437da.s3tc.ctex"
-path.etc2="res://.godot/imported/showroom.png-0f4d6208391765a473fd95c45b8437da.etc2.ctex"
+uid="uid://kjovchesbqmx"
+path.s3tc="res://.godot/imported/leha_middleage_lightskinned_female_diffuse2_368912029.jpg-41290f494e2df2badbc2a9e320a848a3.s3tc.ctex"
+path.etc2="res://.godot/imported/leha_middleage_lightskinned_female_diffuse2_368912029.jpg-41290f494e2df2badbc2a9e320a848a3.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "a24bc156ebf17d33f208e6f932e6622a"
+}
 
 [deps]
 
-source_file="res://aset/gambar/showroom.png"
-dest_files=["res://.godot/imported/showroom.png-0f4d6208391765a473fd95c45b8437da.s3tc.ctex", "res://.godot/imported/showroom.png-0f4d6208391765a473fd95c45b8437da.etc2.ctex"]
+source_file="res://aset/model/leha_middleage_lightskinned_female_diffuse2_368912029.jpg"
+dest_files=["res://.godot/imported/leha_middleage_lightskinned_female_diffuse2_368912029.jpg-41290f494e2df2badbc2a9e320a848a3.s3tc.ctex", "res://.godot/imported/leha_middleage_lightskinned_female_diffuse2_368912029.jpg-41290f494e2df2badbc2a9e320a848a3.etc2.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -41,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

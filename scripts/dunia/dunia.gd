@@ -358,16 +358,18 @@ func _game_cp() -> void:
 	if hud.sibuk():
 		return
 	kerja.batal()
-	await hud.game_cp(keadaan, func(apa: String) -> void:
-		match apa:
-			"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
-			"semua": tamu.panggil(tamu.semua(), keadaan.menit)
-			"jam": keadaan.menit += 60)
+	await hud.game_cp(keadaan, _perintah_cp)
 	if tamu.hadir.is_empty() and tamu.jadwal.is_empty():
 		_susun_tamu()
 	else:
 		_tampilkan_tamu()
 	_simpan()
+
+func _perintah_cp(apa: String) -> void:
+	match apa:
+		"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
+		"semua": tamu.panggil(tamu.semua(), keadaan.menit)
+		"jam": keadaan.menit += 60
 
 # ---------- Hasil kerja ----------
 

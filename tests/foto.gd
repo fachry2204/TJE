@@ -3,8 +3,8 @@ extends SceneTree
 ## xvfb-run -a godot --path . --audio-driver Dummy -s tests/foto.gd -- FOLDER [nama nama ...]
 
 ## [nama, x, y, jam, putar kamera, miring kamera] dalam derajat
-const TEMPAT := [["warung", 1840, 420, 6.8, 0, 8], ["zebra", 2060, 640, 9, 40, 8], ["kantor", 3290, 425, 10, 0, -4], ["kantor_malam", 3290, 425, 19.5, 0, -4], ["halte", 1040, 425, 9, 150, 6],
-	["halte_selatan", 900, 1240, 9, 20, 8], ["kampus", 330, 420, 9, 0, 0], ["apartemen", 2300, 1240, 9, 200, -4], ["showroom", 950, 1240, 9, 180, 4], ["median", 2300, 830, 12, 70, 10], ["sore", 2060, 830, 17.3, -65, 7], ["malam", 1700, 420, 20, -70, 7]]
+const TEMPAT := [["warung", 1840, 420, 6.8, 0, 8], ["zebra", 2060, 640, 9, 40, 8], ["kantor", 3290, 760, 10, 0, 0], ["kantor_malam", 3290, 760, 19.5, 0, 0], ["halte", 1040, 425, 9, 150, 6],
+	["halte_selatan", 900, 1240, 9, 20, 8], ["kampus", 330, 420, 9, 0, 0], ["apartemen", 2300, 1240, 9, 200, -4], ["showroom", 950, 1240, 9, 180, 4], ["median", 2300, 830, 12, 70, 10], ["sore", 2060, 830, 17.3, -65, 7], ["mobil", 1500, 425, 9.5, 125, 3], ["malam", 1700, 420, 20, -70, 7]]
 
 func _initialize() -> void:
 	_main.call_deferred()

@@ -1,4 +1,4 @@
-// Menggambar semua aset game dari kode. Jalankan: node alat/gambar.mjs
+// Menggambar corak bus, rambu, seng, dan ikon dari kode. Jalankan: node alat/gambar.mjs
 import { createRequire } from 'module';
 import { readFileSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
@@ -33,151 +33,6 @@ const DEFS = `<defs>
 <pattern id="rolling" width="10" height="7" patternUnits="userSpaceOnUse"><rect width="10" height="7" fill="#8c979c"/><rect width="10" height="2" fill="#b1babd"/><rect y="6" width="10" height="1" fill="#5d676b"/></pattern>
 </defs>`;
 
-// ---------- Dunia ----------
-// Letak bangunan mengikuti peta OpenStreetMap di sekitar halte (lihat ASET.md). 1 m = 40 px.
-const W = 4000;
-let B = 372; // garis bawah deretan bangunan utara; ruko di seberang halte mundur sedikit karena punya lahan parkir
-// Papan nama merek tidak digambar di sini: letaknya ditulis ke data/papan.json, tulisannya dari data/merek.json.
-// Sisi depan tiap gedung digambar di sini, badan 3D-nya dibangun scripts/dunia/kota.gd dari daftar GEDUNG dan TONJOL (bagian yang menonjol keluar).
-const PAPAN = [], GEDUNG = [], TONJOL = [];
-const gedung = (x, w, atas, muka, d = 320) => { GEDUNG.push({ x, w, atas, bawah: B, muka, d }); return ''; };
-const tonjol = (x, y, w, h, d) => { TONJOL.push({ x, y, w, h, d }); return ''; };
-const papanNama = (kunci, x, y, w, h, ukuran, warna) => { tonjol(x, y, w, h, 10); PAPAN.push({ kunci, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), ukuran, warna }); return ''; };
-const noda = (x, y, w, h, k = .28, c = '#4a3a28') => kotak(x, y, w, h, c, 0, `filter="url(#noda)" opacity="${k}"`);
-const semak = (x, y, n) => ulang(n, i => bulat(x + i * 17, y + acak(-4, 4), acak(12, 19), ['#35653a', '#4b8446', '#2d5a34'][i % 3]));
-const jendelaMalam = [];
-const WARNA = ['#d9482b', '#e6b533', '#3d8fb8', '#f0ece1', '#5ba363', '#8c4fa0', '#e87f34'];
-const jendela = (x, y, w, h, bingkai = '#efe9dc') => { if (acak() > .4) jendelaMalam.push([x, y, w, h]); return kotak(x - 3, y - 3, w + 6, h + 6, bingkai, 1) + kotak(x, y, w, h, 'url(#kaca)') + garis(`M${x + w / 2} ${y}v${h}`, bingkai, 2.5) + isi(`M${x + 4} ${y + h * .4}l${h * .3} -${h * .3}h6l-${h * .4} ${h * .4}z`, '#fff', 'opacity=".25"'); };
-// Ruko: t = { lantai, cat, papan, teks | kunci, warnaTeks, isi }
-function ruko(x, w, t) {
-  const lantai = t.lantai || 2, atas = B - 138 - (lantai - 1) * 76;
-  gedung(x, w, atas - 8, 320); if (!t.kunci) tonjol(x + 5, B - 134, w - 10, 36, 10);
-  let o = kotak(x, atas, w, B - atas, t.cat) + kotak(x, atas, w, B - atas, 'url(#terang)') + kotak(x - 2, atas - 8, w + 4, 12, '#d8d1c3') + kotak(x - 2, atas + 4, w + 4, 3, '#000', 0, 'opacity=".28"');
-  for (let l = 0; l < lantai - 1; l++) {
-    const y = atas + 16 + l * 76, n = Math.floor(w / 70);
-    if (t.kacaPenuh) { o += kotak(x + 12, y - 4, w - 24, 62, '#1d2126') + ulang(n + 1, i => jendela(x + 17 + i * (w - 30) / (n + 1), y, (w - 30) / (n + 1) - 7, 54, '#34383d')); }
-    else o += ulang(n, i => jendela(x + (w / n) * (i + .5) - 20, y, 40, 46) + kotak(x + (w / n) * (i + .5) - 26, y + 51, 52, 4, '#c5bba9') + kotak(x + (w / n) * (i + .5) - 14, y + 55, 4, 20, '#4b4032', 0, 'opacity=".14"'));
-    if (l === 0 && w > 190 && !t.kacaPenuh) o += kotak(x + w - 40, y + 26, 34, 22, '#dcdedd', 3) + bulat(x + w - 28, y + 37, 8, '#8f9698');
-  }
-  const yp = B - 134;
-  o += kotak(x + 5, yp + 4, w - 10, 36, '#000', 2, 'opacity=".28"') + kotak(x + 5, yp, w - 10, 36, t.papan, 2) + (t.pita ? t.pita.map((c, i) => kotak(x + 5, yp + 27 + i * 3, w - 10, 3, c)).join('') : '') + kotak(x + 5, yp, w - 10, 36, 'url(#terang)', 2);
-  const uk = Math.min(24, (w - 26) / (t.panjang || t.teks.length) * 1.62);
-  o += t.kunci ? papanNama(t.kunci, x + 5, yp, w - 10, t.pita ? 28 : 36, Math.round(uk), t.warnaTeks) : teks(x + w / 2, yp + 26, uk, t.teks, t.warnaTeks);
-  const yb = B - 94, hb = 94;
-  o += kotak(x + 7, yb, w - 14, hb, '#2a2623');
-  if (t.isi === 'tutup') o += kotak(x + 9, yb, w - 18, hb, 'url(#rolling)') + kotak(x + 9, yb, w - 18, hb, 'url(#terang)') + (acak() > .3 ? `<g opacity=".75">${garis(`M${x + 30} ${yb + 60}q10 -30 20 -4t18 -8t16 12t20 -16`, WARNA[Math.floor(acak(0, 6))], 6)}</g>` : '') + kotak(x + w / 2 - 9, B - 13, 18, 4, '#3f4649');
-  else {
-    jendelaMalam.push([x + 12, yb + 6, w - 24, hb - 12]);
-    if (t.isi === 'rak') o += ulang(3, r => kotak(x + 16, yb + 29 + r * 26, w - 32, 4, '#93765a') + ulang(Math.floor((w - 40) / 13), i => { const h = acak(9, 19); return kotak(x + 20 + i * 13, yb + 29 + r * 26 - h, 10, h, WARNA[Math.floor(acak(0, 7))], 1); }));
-    if (t.isi === 'warteg') o += kotak(x + 12, yb + 4, w - 24, 44, '#e9dcbc') + kotak(x + 14, yb + 34, w - 28, 32, '#b9dbe0', 2) + ulang(Math.floor((w - 46) / 26), i => lonjong(x + 32 + i * 26, yb + 56, 11, 5, WARNA[i % 7]) + lonjong(x + 32 + i * 26, yb + 43, 9, 4, WARNA[(i + 3) % 7])) + kotak(x + 12, yb + 64, w - 24, 30, '#c4452f');
-    if (t.isi === 'laundry') o += kotak(x + 12, yb + 4, w - 24, hb - 4, '#d7e6ea') + ulang(3, i => kotak(x + 20 + i * 50, yb + 36, 42, 56, '#f7f8f8', 3) + bulat(x + 41 + i * 50, yb + 67, 14, '#6e8790') + bulat(x + 41 + i * 50, yb + 67, 10, '#2f4a56')) + ulang(7, i => kotak(x + 18 + i * 23, yb + 7, 15, 22, WARNA[(i * 3) % 7], 2));
-    if (t.isi === 'kaca' || t.isi === 'kantor') {
-      o += kotak(x + 12, yb + 4, w - 24, hb - 4, t.isi === 'kantor' ? '#4b4036' : '#efe7d6') + ulang(4, i => kotak(x + 24 + i * (w - 48) / 4, yb + 22, (w - 48) / 4 - 14, 26, WARNA[(i + (w % 5)) % 7], 2, 'opacity=".85"')) + kotak(x + 20, yb + 62, w * .4, 30, t.aksen || '#c9a46b', 2) + ulang(3, i => bulat(x + 34 + i * (w - 60) / 3, yb + 12, 3, '#fff1c0'));
-      if (t.isi === 'kantor') o += ulang(3, i => `<g transform="translate(${x + w * .58 + i * 26} ${yb + 78}) rotate(${-6 + i * 6})">${lonjong(0, 0, 9, 10, ['#c4632a', '#1d1a1a', '#a8281f'][i])}${lonjong(0, -11, 6.5, 7, ['#c4632a', '#1d1a1a', '#a8281f'][i])}${bulat(0, -5, 3, '#2a1a10')}${kotak(-1.4, -46, 2.8, 36, '#5a3a22')}${kotak(-3, -52, 6, 8, '#2a1a10', 1)}</g>`);
-      o += ulang(Math.floor(w / 62), i => garis(`M${x + 12 + i * 62} ${yb}V${B}`, '#c9cdd0', 3)) + isi(`M${x + 20} ${B - 8}l54 -80h20l-54 80z`, '#fff', 'opacity=".13"') + kotak(x + 7, yb, w - 14, 4, '#c9cdd0');
-    }
-  }
-  return o + kotak(x, B - 4, w, 4, '#6d665c') + noda(x, atas, w, B - atas, t.kacaPenuh ? .12 : .3) + garis(`M${x} ${atas}V${B}`, '#3a3128', 2, 'opacity=".5"');
-}
-function kampus() { // Gerbang kampus dan gedung 4 lantai di belakangnya
-  let o = '';
-  B = 330; gedung(20, 290, 30, -200, 480); gedung(330, 320, 52, -200, 480); B = 372;
-  for (const [x, w, y] of [[20, 290, 40], [330, 320, 62]]) {
-    o += kotak(x, y, w, 330 - y, '#e9e4d6') + kotak(x, y, w, 330 - y, 'url(#terang)') + kotak(x - 4, y - 10, w + 8, 14, '#7c3b2a') + kotak(x + w / 2 - 26, y, 52, 330 - y, '#b7503a');
-    o += ulang(4, l => ulang(Math.floor(w / 46), i => { const xx = x + 14 + i * 46; return Math.abs(xx + 14 - x - w / 2) < 34 ? '' : jendela(xx, y + 18 + l * 62, 30, 34, '#cfc8b6'); }) + kotak(x, y + 62 + l * 62, w, 5, '#cbbf9f')) + noda(x, y, w, 330 - y, .2);
-  }
-  papanNama('kampus', 356, 74, 268, 26, 20, '#1d3f7a');
-  return o;
-}
-function deretKantor() {
-  B = 344;
-  let o = gedung(2500, 200, 78, 220) + gedung(2700, 160, 74, 220) + gedung(2860, 170, 66, 220) + gedung(3030, 170, 70, 220) + gedung(3200, 180, 74, 220) + tonjol(3240, 158, 136, 78, 26) + tonjol(3204, 240, 172, 104, 50);
-  const kisi = (x, y, w, h, nx, ny) => { jendelaMalam.push([x, y, w, h]); return kotak(x - 3, y - 3, w + 6, h + 6, '#e4e6e6') + kotak(x, y, w, h, 'url(#kaca)') + ulang(nx - 1, i => garis(`M${x + (i + 1) * w / nx} ${y}v${h}`, '#e4e6e6', 3)) + ulang(ny - 1, i => garis(`M${x} ${y + (i + 1) * h / ny}h${w}`, '#e4e6e6', 3)); };
-  const badan = (x, w, atas, c) => kotak(x, atas, w, B - atas, c) + kotak(x, atas, w, B - atas, 'url(#terang)') + ulang(Math.floor((B - atas) / 34), i => garis(`M${x} ${atas + 34 + i * 34}h${w}`, '#000', 1, 'opacity=".22"')) + kotak(x, atas, w, 5, '#000', 0, 'opacity=".35"');
-  const toko = (x, w, c, aksen) => { jendelaMalam.push([x + 10, B - 80, w - 20, 72]); return kotak(x + 6, B - 86, w - 12, 86, '#1d1a19') + kotak(x + 11, B - 80, w - 22, 76, c) + ulang(3, i => kotak(x + 20 + i * (w - 40) / 3, B - 66, (w - 40) / 3 - 10, 24, WARNA[(i * 2 + w) % 7], 2)) + kotak(x + 20, B - 30, w * .45, 26, aksen, 2) + ulang(3, i => garis(`M${x + 11 + (i + 1) * (w - 22) / 4} ${B - 80}V${B - 2}`, '#c9cdd0', 2.5)); };
-  // gedung putih lis merah muda
-  o += badan(2500, 200, 78, '#e9e6e1') + ulang(5, i => kotak(2500 + i * 48.5, 78, 6, 178, '#dd8f98')) + ulang(2, l => kotak(2500, 140 + l * 62, 200, 6, '#dd8f98') + ulang(4, i => jendela(2513 + i * 48.5, 96 + l * 62, 28, 28, '#cfd2d2')));
-  o += kotak(2494, 262, 212, 10, '#3b3f42') + kotak(2502, 272, 196, 72, '#2a2d2f') + ulang(12, i => garis(`M${2508 + i * 17} 272V344`, '#4d5255', 2)) + kotak(2560, 300, 130, 44, '#e6e6e0') + kotak(2560, 300, 130, 7, '#2f9a66') + kotak(2560, 307, 130, 4, '#2f86c9');
-  // minimarket C: abu-abu
-  o += badan(2700, 160, 74, '#5b6164') + kisi(2724, 92, 92, 62, 3, 2) + kisi(2724, 166, 92, 54, 3, 2) + kotak(2716, 156, 108, 9, '#6fa39a') + toko(2700, 160, '#eef1ec', '#2f86c9') + kotak(2704, 230, 152, 26, '#ffffff') + kotak(2704, 230, 152, 6, '#2f9a66') + kotak(2704, 250, 152, 6, '#2f86c9');
-  papanNama('minimarket_c', 2704, 235, 152, 16, 15, '#1f5fa8');
-  // es krim: panel biru, papan merah
-  o += badan(2860, 170, 66, '#23468f') + kisi(2892, 84, 106, 122, 4, 4) + toko(2860, 170, '#f3e4da', '#d8232a') + kotak(2864, 216, 162, 42, '#d8232a', 2) + kotak(2874, 262, 142, 16, '#dfeaf5');
-  papanNama('es_krim', 2864, 216, 162, 42, 28, '#ffffff');
-  // kopi: hitam bersirip
-  o += badan(3030, 170, 70, '#232427') + kotak(3062, 88, 118, 70, '#14161a') + ulang(5, i => garis(`M${3062 + i * 29.5} 88v70`, '#33363b', 3)) + ulang(28, i => garis(`M${3034 + i * 6} 166V254`, '#3b3d41', 2.4)) + toko(3030, 170, '#3a322c', '#6b4a35') + kotak(3040, 262, 120, 24, '#c9313a', 1) + teks(3100, 279, 14, 'DISKON 15%', '#fff');
-  papanNama('kopi', 3032, 186, 166, 40, 27, '#ff9a92');
-  // kantor band dan studio jadi satu: ruko biru 3 lantai, kisi putih, kafe kaca
-  o += badan(3200, 180, 74, '#1f3f86') + kisi(3246, 90, 104, 66, 4, 3) + kotak(3354, 74, 26, 270, '#a7a59f') + noda(3354, 74, 26, 270, .5);
-  o += kotak(3240, 160, 136, 76, '#152c5e') + ulang(20, i => kotak(3240 + i * 7, 158, 3, 78, '#eceeed')) + kotak(3238, 156, 142, 5, '#ffffff') + kotak(3238, 233, 142, 5, '#dfe2e2');
-  o += kotak(3204, 240, 172, 104, '#cfc4ab') + kotak(3204, 240, 172, 5, '#efe8d6') + kotak(3210, 266, 160, 78, '#4d4033') + kotak(3210, 266, 160, 78, '#e5edee', 0, 'opacity=".28"') + ulang(5, i => garis(`M${3210 + i * 40} 266V344`, '#f1ede2', 4)) + garis('M3210 308H3370', '#f1ede2', 4) + kotak(3216, 270, 32, 74, '#2b221b');
-  o += kotak(3252, 312, 116, 32, '#c4452f') + kotak(3250, 308, 120, 5, '#efe8d6') + ulang(7, i => kotak(3256 + i * 16, 294, 10, 14, ['#e7d3a1', '#8a4b2a', '#f0f0ec', '#d9882a'][i % 4], 2) + kotak(3256 + i * 16, 291, 10, 3, '#b3261e')) + ulang(14, i => kotak(3252 + i * 8.4, 270, 7, 12, ['#d8232a', '#f2c21a', '#2f9a66'][i % 3], 1)) + garis('M3207 344V262', '#8d8f8f', 3) + isi('M3207 262q14 -5 22 4v10q-10 -7 -22 -2z', '#d8232a') + isi('M3207 274q12 -5 22 2v10q-10 -7 -22 -2z', '#f4f4f2');
-  jendelaMalam.push([3210, 266, 160, 78]);
-  // lantai dasar warkop: papan kuning, meja saji, stoples, mi instan gantung. Logo lantai 2 dan 3 dipasang di kota.gd sebagai neon box.
-  o += kotak(3204, 240, 172, 28, '#f2c21a') + kotak(3204, 265, 172, 3, '#b3261e'); papanNama('warkop', 3204, 240, 172, 26, 22, '#b3261e'); TONJOL.at(-1).d = 58;
-  // tembok pembatas, lalu es buah merah yang menjorok ke depan
-  B = 360; o += gedung(3426, 224, 48, 262);
-  o += badan(3426, 224, 48, '#cf1f33') + kotak(3448, 128, 182, 86, '#f2c21a', 26) + kotak(3456, 135, 166, 72, 'url(#kaca)', 20) + ulang(4, i => bulat(3484 + i * 36, 184, 15, ['#f6e3cf', '#e79a4f', '#f6e3cf', '#e79a4f'][i]) + bulat(3479 + i * 36, 181, 2, '#3a2418') + bulat(3489 + i * 36, 181, 2, '#3a2418') + lonjong(3484 + i * 36, 189, 4, 2.4, '#3a2418')) + kotak(3440, 232, 196, 38, '#f2c21a', 16) + kotak(3444, 236, 188, 30, '#7c1420', 12) + toko(3436, 204, '#f7dfe2', '#f07f9a') ;
-  papanNama('es_buah', 3440, 66, 196, 46, 38, '#ffffff'); papanNama('es_buah', 3444, 236, 188, 30, 20, '#ffffff');
-  // gedung kaca dan tembok mural
-  B = 344;
-  o += gedung(3650, 140, 96, 220) + gedung(3790, 210, 262, 262, 12) + badan(3650, 140, 96, '#8d9896') + kisi(3660, 110, 120, 130, 5, 4) + kotak(3650, 250, 140, 94, '#b9b3a5') + kotak(3668, 268, 104, 76, 'url(#rolling)') + noda(3650, 96, 140, 248, .25);
-  o += kotak(3790, 262, 210, 84, '#c8bfae') + noda(3790, 262, 210, 84, .4) + `<g transform="translate(3802 332)">${ulang(6, i => isi(`M${i * 32} 0l4 -50h22l6 50h-10l-2 -16h-8l-2 16z`, ['#e8862a', '#1c1c1e', '#e8862a', '#2f86c9', '#e8862a', '#1c1c1e'][i], 'stroke="#111" stroke-width="3"') + isi(`M${i * 32 + 4} -2q6 -18 10 -8t8 6z`, '#d8232a'))}</g>`;
-  B = 372;
-  return o;
-}
-// Apartemen 19 lantai: krem, kolom balkon tegak, garis salem dari bawah ke atas, puncak bertingkat
-function apartemen(x, w, y0, y1) { // sisi menghadap jalan
-  const lt = 19, h = (y1 - y0) / lt, n = Math.floor(w / 50);
-  let o = kotak(x, y0, w, y1 - y0, '#ece4d4');
-  o += kotak(x - 4, y0 - 6, w + 8, 9, '#c4b49c') + ulang(Math.ceil(w / 300), i => kotak(x + i * 300 + 250, y0, 50, y1 - y0, '#d89f86') + ulang(3, k => kotak(x + i * 300 + 256 + k * 16, y0, 5, y1 - y0, '#c07f66')));
-  for (let l = 0; l < lt - 1; l++) { o += garis(`M${x} ${y0 + l * h}h${w}`, '#b9ac96', 1, 'opacity=".5"');
-    for (let i = 0; i < n; i++) {
-      const a = x + 12 + i * 50, b = y0 + 6 + l * h, k = i % 6;
-      if (k === 5) continue;
-      if (acak() > .55) jendelaMalam.push([a, b + 2, 16, h * .46]);
-      o += kotak(a - 1, b + 1, 18, h * .46 + 2, '#fbf8f0') + kotak(a, b + 2, 16, h * .46, acak() > .85 ? '#8fa6ad' : '#4c6771') + garis(`M${a + 8} ${b + 2}v${h * .46}`, '#fbf8f0', 1.4);
-      if (k === 1 || k === 3) o += kotak(a + 21, b + 1, 17, h * .7, '#33454c') + kotak(a + 18, b + h * .66, 23, 3, '#8f8674') + garis(`M${a + 19} ${b + h * .36}h21` + ulang(6, q => `M${a + 20 + q * 3.8} ${b + h * .36}v${h * .32}`), '#23272a', 1.3) + (acak() > .55 ? kotak(a + 22 + acak(0, 8), b + h * .34, 6, 9, WARNA[Math.floor(acak(0, 7))]) : '');
-      else if (acak() > .5) o += kotak(a + 21, b + h * .3, 12, 8, '#d3d6d6', 1) + bulat(a + 26, b + h * .3 + 4, 2.8, '#8f9698');
-    } }
-  o += kotak(x, y1 - h, w, h, '#4a3a30') + ulang(Math.ceil(w / 60), i => kotak(x + i * 60, y1 - h, 14, h, '#d9692e')) + kotak(x, y0, w, y1 - y0, 'url(#samping)', 0, 'opacity=".4"') + noda(x, y0, w, y1 - y0, .22, '#6b5a48');
-  return o;
-}
-function fasad() {
-  let o = kampus();
-  for (const [x, w, t] of [
-    [660, 190, { cat: '#c9b48e', papan: '#1f6fa8', teks: 'FOTOKOPI &amp; ATK', warnaTeks: '#fff', isi: 'rak' }], [850, 200, { lantai: 3, cat: '#a9b7a4', papan: '#f0ead9', teks: 'KOST PUTRI', warnaTeks: '#a3322a', isi: 'tutup' }],
-    [1050, 260, { cat: '#dfe3e6', papan: '#ffffff', kunci: 'minimarket_a', panjang: 11, warnaTeks: '#1f4fa0', pita: ['#1f4fa0', '#f2c21a', '#d5281e'], isi: 'rak' }], [1310, 180, { cat: '#d3a184', papan: '#e8bd22', teks: 'PULSA TOKEN', warnaTeks: '#8b1f1a', isi: 'rak' }],
-    [1650, 220, { cat: '#bcc3c4', papan: '#b5281f', teks: 'WARTEG', warnaTeks: '#ffe9a6', isi: 'warteg' }], [1870, 190, { lantai: 3, cat: '#e0cfa4', papan: '#24a0a8', teks: 'LAUNDRY KILOAN', warnaTeks: '#fff', isi: 'laundry' }],
-    [2060, 200, { cat: '#ad8f7c', papan: '#24262b', teks: 'KERAMIK &amp; GRANIT', panjang: 16, warnaTeks: '#ff8c2e', isi: 'rak' }], [2260, 240, { cat: '#ece8e2', papan: '#ffffff', kunci: 'minimarket_b', panjang: 11, warnaTeks: '#c8231c', pita: ['#d5281e', '#f2c21a', '#1f4fa0'], isi: 'rak' }]]) o += ruko(x, w, t);
-  return o + deretKantor();
-}
-const showroom = () => kotak(0, 0, 1080, 330, '#c9cdce') + ulang(18, i => kotak(i * 60, 0, 2, 90, '#aeb3b5')) + kotak(0, 90, 1080, 96, '#eceeed') + kotak(0, 84, 1080, 8, '#8f9698') + kotak(0, 182, 1080, 8, '#d8322a') + kotak(0, 190, 1080, 140, '#23292d') + ulang(18, i => kotak(6 + i * 60, 196, 50, 128, 'url(#kaca)')) + noda(0, 0, 1080, 330, .16);
-const hotel = () => kotak(0, 0, 330, 574, '#ece5d4') + ulang(7, l => ulang(6, i => jendela(20 + i * 52, 20 + l * 74, 32, 42, '#c9b98f'))) + kotak(0, 0, 330, 12, '#8a5a2b') + noda(0, 0, 330, 574, .2);
-// Tanah: jalan utara y 450-730, median 730-925, jalan selatan 925-1205 (7 m per arah)
-const TINGGI_TANAH = 2080;
-function tanah() {
-  let o = kotak(0, 0, W, TINGGI_TANAH, '#8f8a80') + noda(0, 0, W, 460, .3) + kotak(0, 0, 660, 330, '#77835a') + noda(0, 0, 660, 330, .5, '#3d4a2c') + kotak(150, 0, 220, 340, '#9a958b');
-  const tepi = (y) => ulang(Math.ceil(W / 40), i => kotak(i * 40, y, 40, 10, i % 2 ? '#d8d2c4' : '#33322f'));
-  o += kotak(0, 320, W, 120, 'url(#paving)') + noda(0, 320, W, 120, .55) + kotak(2500, 200, 1500, 240, '#a39a8b') + noda(2500, 200, 1500, 240, .6, '#6b5334');
-  o += ulang(40, () => lonjong(acak(2510, 3980), acak(300, 436), acak(18, 70), acak(6, 16), '#8a7050', 'opacity=".45"')) + ulang(16, i => garis(`M${2520 + i * 92} ${acak(260, 420)}l22 9l18 -13l26 10l14 -8`, '#5a5147', 2)) + ulang(5, i => kotak(2590 + i * 290, 396, 30, 20, '#3a3835') + ulang(5, k => garis(`M${2594 + i * 290 + k * 5.6} 398v16`, '#77726a', 1.6)));
-  o += ulang(26, () => { const x = acak(0, 2450), y = acak(350, 425); return isi(`M${x} ${y}q${acak(14, 30)} -${acak(8, 16)} ${acak(50, 90)} -2q10 ${acak(8, 14)} -${acak(20, 40)} 13q-40 4 -${acak(30, 50)} -11z`, '#9a7f5f', 'opacity=".8"'); }) + tepi(440);
-  const aspal = y => { const h = 280; let a = kotak(0, y, W, h, '#626265') + kotak(0, y, W, h, '#111', 0, 'filter="url(#kasar)" opacity=".34"') + noda(0, y, W, h, .34, '#1b1a1a');
-    a += ulang(26, () => { const w = acak(80, 260), hh = acak(26, 70); return kotak(acak(0, W), y + acak(6, h - hh - 6), w, hh, acak() > .5 ? '#4b4c4f' : '#535150', 3); }) + ulang(4, i => kotak(0, y + 34 + i * 62, W, 20, '#2c2c2e', 0, 'opacity=".2"'));
-    a += ulang(Math.ceil(W / 160), i => kotak(i * 160 + 10, y + h / 2 - 3, 90, 6, '#e4e0d4', 0, `opacity="${acak(.45, .9)}"`)) + garis(`M0 ${y + 8}H${W}M0 ${y + h - 8}H${W}`, '#dcd8cc', 5, 'opacity=".55"');
-    a += ulang(50, () => { const x = acak(0, W), yy = y + acak(14, h - 14); return garis(`M${x} ${yy}l${acak(10, 40)} ${acak(-14, 14)}l${acak(8, 34)} ${acak(-12, 12)}l${acak(6, 26)} ${acak(-10, 14)}`, '#2a2b2d', 1.6); });
-    a += ulang(9, () => { const x = acak(0, W), yy = y + acak(20, h - 20), q = acak(12, 24); return lonjong(x, yy, q, q * .7, '#2b2a2a') + lonjong(x + 2, yy + 2, q * .8, q * .5, '#3a3530'); }) + ulang(5, () => lonjong(acak(0, W), y + acak(20, h - 20), acak(30, 64), acak(12, 24), '#8fa8b6', 'opacity=".5"'));
-    return a + ulang(60, () => lonjong(acak(0, W), acak() > .5 ? y + acak(2, 14) : y + h - acak(2, 14), acak(20, 60), acak(3, 9), '#a08a6a', 'opacity=".4"')); };
-  o += aspal(450) + aspal(925);
-  const zebra = y => ulang(11, i => kotak(2008, y + 10 + i * 24.6, 114, 14, '#ebe7da', 0, `opacity="${acak(.75, .96)}"`));
-  o += zebra(450) + zebra(925) + kotak(1978, 456, 8, 268, '#e4e0d4', 0, 'opacity=".85"') + kotak(2144, 931, 8, 268, '#e4e0d4', 0, 'opacity=".85"');
-  o += kotak(0, 730, W, 195, '#77835a') + noda(0, 730, W, 195, .6, '#3d4a2c') + kotak(200, 730, 1450, 195, '#8d8980') + noda(200, 730, 1450, 195, .4);
-  o += kotak(1650, 730, 1910, 195, '#a88d68') + noda(1650, 730, 1910, 195, .7, '#5f4a33') + kotak(1650, 730, 1910, 195, '#3a2c1c', 0, 'filter="url(#kasar)" opacity=".2"') + ulang(260, () => lonjong(acak(1660, 3550), acak(745, 912), acak(1.5, 4), acak(1.5, 3.4), acak() > .5 ? '#8a7252' : '#c6af88')) + ulang(7, i => kotak(2380 + i * 180, 790, 22, 22, '#8d877d', 1) + kotak(2380 + i * 180, 862, 22, 22, '#8d877d', 1));
-  o += kotak(1996, 730, 138, 195, '#7f8286') + noda(1996, 730, 138, 195, .4) + kotak(2059, 730, 14, 195, 'url(#pemandu)') + kotak(1650, 798, 350, 14, 'url(#pemandu)') + tepi(724) + tepi(922);
-  o += kotak(0, 1205, W, 85, 'url(#paving)') + noda(0, 1205, W, 85, .55) + tepi(1203) + kotak(0, 1300, W, 60, '#6d7a4c') + noda(0, 1300, W, 60, .5, '#3d4a2c') + kotak(2190, 1290, 220, 80, '#8f8a80') + kotak(860, 1290, 200, 80, '#8f8a80');
-  o += noda(0, 1360, W, 720, .4, '#4a4438') + ulang(28, i => kotak(1560 + i * 88, 1420, 4, 190, '#e6e2d5', 0, 'opacity=".6"'));
-  return o;
-}
 // ---------- Bus 12 m ----------
 // Satu lembar per bus: sisi kanan, sisi kiri, depan, belakang. 1 m = 40 px. Corak dan letak pintu dari foto armada.
 const BUS = {
@@ -220,7 +75,7 @@ function busLembar(j) {
   return potong(0, 0, 480, sisi(true)) + potong(0, 114, 480, sisi(false)) + potong(0, 228, 100, depan()) + potong(110, 228, 100, belakang()) + kotak(220, 228, 60, 112, t.listrik ? '#f4f6f7' : t.badan) + kotak(290, 228, 60, 112, t.c);
 }
 // ---------- Orang ----------
-// Hanya untuk potret dialog dan ikon; tokoh di dunia dibuat scripts/dunia/orang.gd.
+// Hanya untuk ikon. Tokoh di dunia dan potret dialog memakai model 3D.
 const RAKA = { kulit: '#b97f56', baju: '#26272b', lengan: '#26272b', rompi: '#f26a1b', celana: '#3e5878', sepatu: '#ece8df', helm: '#f5bd1f', rambut: '#1d1715', alis: 2 };
 const DIRMAN = { kulit: '#a56e48', baju: '#5d7f96', lengan: '#5d7f96', kotakkotak: 1, celana: '#6a5d4b', sepatu: '#3a2a20', helm: '#f0eee6', rambut: '#a9a59d', kumis: '#a9a59d', tua: 1, duduk: 1 };
 const LEHA = { kulit: '#c08a60', baju: '#a8325a', lengan: '#a8325a', kerudung: '#e9a03a', celemek: '#f1e8d2', celana: '#7d2445', rok: '#8b2a4d', sepatu: '#c9a04a', bibir: '#b13a3f', gemuk: 1.12 };
@@ -295,15 +150,8 @@ const papanRambu = (jenis) => {
 };
 const seng = (w, h) => { let o = kotak(0, 4, w, h - 4, '#2f7f9e') + ulang(Math.floor(w / 8), i => kotak(i * 8, 4, 3, h - 4, '#54a5c1') + kotak(i * 8 + 5, 4, 2, h - 4, '#1d5a73'));
   return o + kotak(0, 24, w, 13, '#f3efe3') + ulang(Math.ceil(w / 22), i => isi(`M${i * 22} 24h11l-8 13h-11z`, '#e2521f')) + kotak(0, 4, w, h - 4, '#3a2a18', 0, 'filter="url(#noda)" opacity=".4"') + kotak(0, 2, w, 5, '#8c6239', 1) + kotak(0, h - 5, w, 5, '#1b3b49', 0, 'opacity=".6"') + kotak(-1, 0, 7, h, '#8c6239', 1) + kotak(w - 6, 0, 7, h, '#6f4b2a', 1); };
-const potret = (p, vb) => `<svg width="240" height="240" viewBox="${vb}">${orang(p, 'depan', -1, false)}</svg>`;
-
-// Jendela menyala malam hari: digambar sesudah gambar siangnya, lalu daftarnya dikosongkan.
-const siangMalam = (nama, w, h, skala, svg) => [[nama, w, h, skala, svg], [nama + '_malam', w, h, .5, kotak(0, 0, w, h, '#000') + jendelaMalam.splice(0).map(([x, y, a, b]) => kotak(x, y, a, b, '#ffbe63', 0, `opacity="${acak(.5, .95)}"`)).join('')]];
 const HASIL = [
-  ...siangMalam('fasad', W, 372, 2, fasad()), ...siangMalam('apartemen', 1480, 620, 1.5, apartemen(0, 1480, 50, 620)), ...siangMalam('hotel', 330, 574, 1.5, hotel()),
-  ['showroom', 1080, 330, 1.5, showroom()], ['tanah', W, TINGGI_TANAH, 1.5, tanah()],
   ...Object.keys(BUS).map(j => [`bus_${j}`, 480, 340, 3, busLembar(j)]),
-  ['potret_raka', 240, 240, 1.5, potret(RAKA, '24 14 48 48')], ['potret_leha', 240, 240, 1.5, potret(LEHA, '24 18 48 48')], ['potret_ratna', 240, 240, 1.5, potret(RATNA, '24 14 48 48')], ['potret_dirman', 240, 240, 1.5, potret(DIRMAN, '24 14 48 48')],
   ['rambu_lambat', 80, 112, 2, papanRambu('lambat')], ['rambu_seberang', 80, 112, 2, papanRambu('seberang')], ['rambu_proyek', 80, 112, 2, papanRambu('proyek')],
   ['seng', 300, 66, 2, seng(300, 66)],
   ['ikon', 256, 256, 1, kotak(0, 0, 256, 256, '#e2562a', 52) + kotak(0, 176, 256, 80, '#4a4b4e', 0) + ulang(4, i => kotak(18 + i * 62, 208, 38, 12, '#ece8db')) + `<svg x="20" y="8" width="216" height="216" viewBox="22 12 52 52">${orang(RAKA, 'depan', -1, false)}</svg>`],
@@ -314,10 +162,7 @@ for (const [nama, w, h, skala, svg] of HASIL) {
   const pg = await br.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: skala });
   await pg.setContent(`<style>${huruf}body{margin:0;background:transparent}svg{display:block;font-family:B}</style><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${DEFS}${svg}</svg>`);
   await pg.evaluate(() => document.fonts.load('800 20px B')); await pg.waitForTimeout(80);
-  // Dipotong dua supaya tiap tekstur muat di batas 4096 px HP.
-  if (w === W) for (let i = 0; i < 2; i++) writeFileSync(join(AKAR, `aset/gambar/${nama}_${i}.png`), await pg.screenshot({ omitBackground: true, clip: { x: i * W / 2, y: 0, width: W / 2, height: h } }));
-  else writeFileSync(join(AKAR, `aset/gambar/${nama}.png`), await pg.screenshot({ omitBackground: true }));
+  writeFileSync(join(AKAR, `aset/gambar/${nama}.png`), await pg.screenshot({ omitBackground: true }));
   await pg.close();
 }
 await br.close();
-writeFileSync(join(AKAR, 'data/papan.json'), JSON.stringify({ papan: PAPAN, gedung: GEDUNG, tonjol: TONJOL }, null, 1) + '\n');

@@ -19,6 +19,13 @@ func _init() -> void:
 	DirAccess.remove_absolute(DataGame.jalur_cp)
 	var rata90 := {"meteran": 90.0, "patok": 90.0, "pagar": 90.0, "rambu": 90.0}
 
+	print("Skrip")
+	for f in ["dunia", "logika", "ui"]:
+		for n in DirAccess.get_files_at("res://scripts/" + f):
+			if n.ends_with(".gd"):
+				var skrip := load("res://scripts/%s/%s" % [f, n]) as GDScript
+				cek(skrip != null and skrip.can_instantiate(), "%s/%s terbaca" % [f, n])
+
 	print("Kualitas")
 	cek(Keadaan.hasil(59) == "gagal", "59 gagal")
 	cek(Keadaan.hasil(60) == "lulus", "60 lulus")

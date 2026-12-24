@@ -199,11 +199,12 @@ def mobil(nama):
         sm = [(b + (a - b) * t, l * (1 - .06 * abs(2 * t - 1) ** 3), z) for t in tiang]
         bel = [(a - .05 * (1 - (k / 2) ** 2), l * .93 * k / 2, z) for k in (1, 0, -1)]
         return depan + sm + bel + [(x, -y, zz) for x, y, zz in sm[::-1]]
-    lv = [(-.03, 1), (.06, 1), (.12, 1), (.5, 1), (.83, 1), (.9, .995), (.975, .95), (1.0, .72), (1.005, .3)]
+    lv = [(-.03, 1), (.03, 1), (.07, 1), (.5, 1), (.87, 1), (.92, .995), (.975, .95), (1.0, .72), (1.005, .3)]
     cc = [cincin(min(max(f, 0), .97), zs - .02 + (H + .02) * (f + .02), c) for f, c in lv]; n = len(cc[0]); m = len(tiang)
     jendela = [i for i, (p, q) in enumerate(zip(tiang, tiang[1:])) if q - p > .1]
     kaca_kol = {0, 1, 2, n - 1, 2 + m, 3 + m, 4 + m, 5 + m} | {3 + i for i in jendela} | {2 * m + 4 - i for i in jendela}
-    kabin = loft("kabin", cc, lambda i, j: "kaca" if i in (2, 3) and j in kaca_kol else "cat", 2)
+    tengah = [i for i in range(1, m - 2) if i - 1 in jendela and i + 1 in jendela]; hitam_kol = {3 + i for i in tengah} | {2 * m + 4 - i for i in tengah}  # tiang di antara jendela dibuat hitam, seperti mobil sungguhan
+    kabin = loft("kabin", cc, lambda i, j: "cat" if i not in (2, 3) else "kaca" if j in kaca_kol else "plastik" if j in hitam_kol else "cat", 2)
     # lubang roda
     for x in d["poros"]:
         for s in (-1, 1):
@@ -225,8 +226,12 @@ def mobil(nama):
         t.garis([(kb + .12, zs + .02), (kd - .3, zs + .02)], s, .022, "krom" if nama in ("suv", "sedan") else "plastik", .006)
         # lampu depan membungkus sudut
         zl = d["hidung"] - .1; e = x1
-        t.tempel([(e, s * w * .42, zl - .07), (e - .42, s * w * 1.0, zl - .02), (e - .5, s * w * 1.0, zl + .08), (e, s * w * .42, zl + .03)], (-1, -s * .55, 0), "lampu", .012, 14)
-        t.tempel([(e, s * w * .55, zd + .12), (e - .1, s * w * .78, zd + .12), (e - .1, s * w * .78, zd + .24), (e, s * w * .55, zd + .24)], (-1, -s * .3, 0), "lampu", .008, 8)
+        rumah = [(e, s * w * .44, zl - .07), (e - .4, s * w * 1.0, zl - .035), (e - .46, s * w * 1.0, zl + .05), (e, s * w * .44, zl + .03)]
+        t.tempel(rumah, (-1, -s * .55, 0), "plastik", .006, 14)
+        t.tempel([(e, s * w * .5, zl - .045), (e - .24, s * w * .9, zl - .03), (e - .24, s * w * .9, zl + .02), (e, s * w * .5, zl + .015)], (-1, -s * .55, 0), "lampu", .016, 10)
+        t.tempel([(e, s * w * .46, zl + .022), (e - .42, s * w * 1.0, zl + .04), (e - .43, s * w * 1.0, zl + .052), (e, s * w * .46, zl + .034)], (-1, -s * .55, 0), "krom", .018, 12)
+        t.tempel([(e, s * w * .58, zd + .1), (e - .1, s * w * .84, zd + .1), (e - .1, s * w * .8, zd + .26), (e, s * w * .62, zd + .22)], (-1, -s * .3, 0), "plastik", .006, 8)
+        t.tempel([(e, s * w * .66, zd + .14), (e - .06, s * w * .75, zd + .14), (e - .06, s * w * .75, zd + .2), (e, s * w * .66, zd + .2)], (-1, -s * .3, 0), "lampu", .014, 6)
         # lampu belakang
         zr = d["buntut"]; tinggi = nama in ("mpv", "suv", "angkot")
         t.tempel([(x0, s * w * (.7 if tinggi else .5), zr - .34), (x0 + .16, s * w, zr - .34), (x0 + .2, s * w, zr - .05), (x0, s * w * (.7 if tinggi else .5), zr - .08)], (1, -s * .5, 0), "lampu_rem", .012, 12)
@@ -235,8 +240,8 @@ def mobil(nama):
         c = loft("spion", [bulat(kd - .33 + a, s * (w + .1), zs + .1, 0, .105 * k, .075 * k, "x", 10) for a, k in ((-.045, .9), (-.02, 1), (.05, .85), (.09, .45))], "cat", 1); t.hasil.append(c)
         t.hasil.append(kotak("kaca_spion", (kd - .379, s * (w + .1), zs + .1), (.006, .16, .1), "krom", .002)); t.hasil.append(kotak("tangkai", (kd - .3, s * (w - .02), zs + .04), (.06, .14, .035), "plastik"))
     e = x1; zl = d["hidung"] - .1
-    t.tempel([(e, -w * .4, zl - .06), (e, w * .4, zl - .06), (e, w * .4, zl + .05), (e, -w * .4, zl + .05)], (-1, 0, 0), "plastik", .004, 12)  # kisi atas
-    for k in range(3): t.tempel([(e, -w * .38, zl - .045 + k * .035), (e, w * .38, zl - .045 + k * .035), (e, w * .38, zl - .033 + k * .035), (e, -w * .38, zl - .033 + k * .035)], (-1, 0, 0), "krom", .012, 6)
+    t.tempel([(e, -w * .36, zl - .15), (e, w * .36, zl - .15), (e, w * .43, zl + .035), (e, -w * .43, zl + .035)], (-1, 0, 0), "plastik", .004, 12)  # kisi atas
+    for k in range(4): t.tempel([(e, -w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .12 + k * .045), (e, -w * (.35 + k * .02), zl - .12 + k * .045)], (-1, 0, 0), "krom", .012, 6)
     t.tempel([(e, -w * .5, zd + .1), (e, w * .5, zd + .1), (e, w * .46, zd + .27), (e, -w * .46, zd + .27)], (-1, 0, 0), "plastik", .004, 12)
     t.tempel([(e, -.23, zd + .2), (e, .23, zd + .2), (e, .23, zd + .32), (e, -.23, zd + .32)], (-1, 0, 0), "pelat", .02, 4)
     zp = d["buntut"] - .42; t.tempel([(x0, -.23, zp), (x0, .23, zp), (x0, .23, zp + .12), (x0, -.23, zp + .12)], (1, 0, 0), "pelat", .012, 4)

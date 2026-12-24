@@ -17,7 +17,7 @@ A, F, M, O = "asian", "female", "male", "old"
 TOKOH = {
     "raka": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(.84, .74, .64), rambut="short04", baju="male_casualsuit06", kaus=(.16, .2, .27), sepatu="shoes04", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0)),
     "dirman": dict(g=1, u=.82, w=.6, m=.45, t=.42, kulit="old_asian_male", tan=(.78, .68, .57), rambut="short01", uban=1, baju="male_casualsuit03", sepatu="shoes03"),
-    "leha": dict(g=0, u=.68, w=.68, m=.45, t=.42, kulit="middleage_asian_female", tan=(.86, .76, .66), rambut="bob01", baju="female_casualsuit01", kaus=(.72, .16, .2), celana=(.4, .34, .3), sepatu="shoes03"),
+    "leha": dict(g=0, u=.68, w=.68, m=.45, t=.42, kulit="middleage_asian_female", tan=(.86, .76, .66), rambut="ponytail01", baju="female_casualsuit01", kaus=(.72, .16, .2), celana=(.4, .34, .3), sepatu="shoes03"),
     "ratna": dict(g=0, u=.42, w=.44, m=.5, t=.52, kulit="young_asian_female", tan=(.92, .83, .74), rambut="ponytail01", baju="female_casualsuit01", kaus=(.93, .92, .88), celana=(.2, .2, .23), sepatu="shoes03"),
     "warga1": dict(g=1, u=.4, w=.42, m=.5, t=.5, kulit="young_asian_male", tan=(.8, .7, .6), rambut="short02", baju="male_casualsuit06", kaus=(.62, .14, .12), sepatu="shoes05"),
     "warga2": dict(g=1, u=.6, w=.66, m=.45, t=.46, kulit="middleage_asian_male", tan=(.8, .69, .58), rambut="short01", baju="male_casualsuit01", sepatu="shoes01"),
@@ -273,6 +273,8 @@ def pelengkap(h, rig, t, pakai):
         bm.to_mesh(o.data); bm.free()
         o.modifiers.new("tebal", "SOLIDIFY").thickness = .09
         bpy.ops.object.modifier_apply(modifier="tebal")
+        if not penuh:  # buang sisa di bawah pet supaya mata tidak tertutup
+            bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, -1), clear_outer=True); bm.to_mesh(o.data); bm.free()
         tempel(rig, "Head", "helm", warna, .28)
         if not penuh:
             bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=10, radius=1, location=(tengah.x, cy - .022, dasar + .004), scale=(rx + .012, ry + .036, .012)); tempel(rig, "Head", "pet", warna, .28)

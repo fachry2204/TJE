@@ -2,18 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bka4miubdibn5"
-path.s3tc="res://.godot/imported/tanah_1.png-6a12d88794b2294b036910cc31086561.s3tc.ctex"
-path.etc2="res://.godot/imported/tanah_1.png-6a12d88794b2294b036910cc31086561.etc2.ctex"
+uid="uid://cujla4wq1cild"
+path.s3tc="res://.godot/imported/raka_male_casualsuit06_diffuse_311367609.jpg-3ceaa902e8ac73c62b3ebcb87ad37420.s3tc.ctex"
+path.etc2="res://.godot/imported/raka_male_casualsuit06_diffuse_311367609.jpg-3ceaa902e8ac73c62b3ebcb87ad37420.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "d35cd31ac8f279747ef5dd64ddd6e2bc"
+}
 
 [deps]
 
-source_file="res://aset/gambar/tanah_1.png"
-dest_files=["res://.godot/imported/tanah_1.png-6a12d88794b2294b036910cc31086561.s3tc.ctex", "res://.godot/imported/tanah_1.png-6a12d88794b2294b036910cc31086561.etc2.ctex"]
+source_file="res://aset/model/raka_male_casualsuit06_diffuse_311367609.jpg"
+dest_files=["res://.godot/imported/raka_male_casualsuit06_diffuse_311367609.jpg-3ceaa902e8ac73c62b3ebcb87ad37420.s3tc.ctex", "res://.godot/imported/raka_male_casualsuit06_diffuse_311367609.jpg-3ceaa902e8ac73c62b3ebcb87ad37420.etc2.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -41,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

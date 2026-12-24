@@ -1,7 +1,7 @@
 class_name Kota
 extends Node3D
 ## Lingkungan 3D sekitar halte: tanah, gedung, halte barat, pohon, kabel, langit, dan lampu.
-## Letak dalam piksel peta (1 m = 40 px). Daftar gedung dan papan dari data/papan.json, nama dari data/merek.json.
+## Letak dalam piksel peta (1 m = 40 px). Daftar gedung dari data/gedung.json, nama dari data/merek.json.
 
 const M := 1.0 / Lahan.METER
 const LANTAI := 1.0  ## tinggi lantai peron
@@ -147,9 +147,9 @@ func _cahaya() -> void:
 	_matahari.shadow_enabled = true
 	_matahari.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_matahari.directional_shadow_max_distance = 90
-	_matahari.shadow_bias = 0.04
-	_matahari.shadow_blur = 1.4
-	_matahari.light_angular_distance = 0.5
+	_matahari.shadow_bias = 0.03
+	_matahari.shadow_normal_bias = 1.0
+	_matahari.shadow_blur = 1.0
 	add_child(_matahari)
 
 func set_jam(jam: float) -> void:
@@ -651,9 +651,11 @@ func _tanam(nama: String, letak: Array[Transform3D]) -> void:
 		if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			b.alpha_scissor_threshold = 0.4
-			b.cull_mode = BaseMaterial3D.CULL_DISABLED
+			b.cull_mode = BaseMaterial3D.CULL_BACK
 			b.backlight_enabled = true
-			b.backlight = Color(0.28, 0.34, 0.1)
+			b.backlight = Color(0.2, 0.26, 0.06)
+			b.roughness = 1.0
+			b.metallic_specular = 0.1
 		mesh.surface_set_material(i, b)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D

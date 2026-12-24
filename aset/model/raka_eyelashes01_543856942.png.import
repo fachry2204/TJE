@@ -2,18 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drvkwt620gnn7"
-path.s3tc="res://.godot/imported/fasad_0.png-5f291db14c5f6cec4436908543326d8e.s3tc.ctex"
-path.etc2="res://.godot/imported/fasad_0.png-5f291db14c5f6cec4436908543326d8e.etc2.ctex"
+uid="uid://bh7xitiaaeixg"
+path.s3tc="res://.godot/imported/raka_eyelashes01_543856942.png-d33282a714c07a1b26903023d6d78190.s3tc.ctex"
+path.etc2="res://.godot/imported/raka_eyelashes01_543856942.png-d33282a714c07a1b26903023d6d78190.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "5e8d47844e63be019f6c03caca976f9d"
+}
 
 [deps]
 
-source_file="res://aset/gambar/fasad_0.png"
-dest_files=["res://.godot/imported/fasad_0.png-5f291db14c5f6cec4436908543326d8e.s3tc.ctex", "res://.godot/imported/fasad_0.png-5f291db14c5f6cec4436908543326d8e.etc2.ctex"]
+source_file="res://aset/model/raka_eyelashes01_543856942.png"
+dest_files=["res://.godot/imported/raka_eyelashes01_543856942.png-d33282a714c07a1b26903023d6d78190.s3tc.ctex", "res://.godot/imported/raka_eyelashes01_543856942.png-d33282a714c07a1b26903023d6d78190.etc2.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -41,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

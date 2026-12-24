@@ -52,6 +52,9 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 	alat = BoneAttachment3D.new()
 	alat.bone_name = "RightHand"
 	_tulang.add_child(alat)
+	# Rekaman dibuat untuk pinggul Raka; tokoh lain menyesuaikan tinggi, lalu telapak diturunkan sampai menapak.
+	_tulang.motion_scale = _tulang.get_bone_global_rest(0).origin.y / 0.831
+	model.position.y = -0.08 * SKALA * _tulang.motion_scale
 	_main.add_animation_library("", _ambil_gerak())
 	model.add_child(_main)
 	_main.play(santai)

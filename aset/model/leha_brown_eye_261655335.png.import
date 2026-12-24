@@ -2,18 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://7r3jk7b0ljhk"
-path.s3tc="res://.godot/imported/fasad_1.png-59ae592179bcfcdb62e2c84dc5f289ac.s3tc.ctex"
-path.etc2="res://.godot/imported/fasad_1.png-59ae592179bcfcdb62e2c84dc5f289ac.etc2.ctex"
+uid="uid://bfh4dpgtcm2ic"
+path.s3tc="res://.godot/imported/leha_brown_eye_261655335.png-1ceb1f44b38f7af4add73ab40fdabec0.s3tc.ctex"
+path.etc2="res://.godot/imported/leha_brown_eye_261655335.png-1ceb1f44b38f7af4add73ab40fdabec0.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
+generator_parameters={
+"md5": "ebf0811679a597ee0d5e51867f641d6a"
+}
 
 [deps]
 
-source_file="res://aset/gambar/fasad_1.png"
-dest_files=["res://.godot/imported/fasad_1.png-59ae592179bcfcdb62e2c84dc5f289ac.s3tc.ctex", "res://.godot/imported/fasad_1.png-59ae592179bcfcdb62e2c84dc5f289ac.etc2.ctex"]
+source_file="res://aset/model/leha_brown_eye_261655335.png"
+dest_files=["res://.godot/imported/leha_brown_eye_261655335.png-1ceb1f44b38f7af4add73ab40fdabec0.s3tc.ctex", "res://.godot/imported/leha_brown_eye_261655335.png-1ceb1f44b38f7af4add73ab40fdabec0.etc2.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -41,5 +44,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
-detect_3d/compress_to=1
+process/size_limit=1024
+detect_3d/compress_to=0

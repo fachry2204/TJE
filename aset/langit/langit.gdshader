@@ -7,8 +7,8 @@ uniform float terang = 1.0;
 uniform vec3 malam = vec3(0.02, 0.03, 0.07);
 
 void sky() {
-	vec3 a = min(textureLod(siang, SKY_COORDS, 0.0).rgb * 0.95, vec3(6.0));
-	vec3 b = min(textureLod(senja, SKY_COORDS, 0.0).rgb * 0.62, vec3(6.0));
+	vec3 a = min(textureLod(siang, SKY_COORDS, 0.0).rgb * 0.95, vec3(2.6));
+	vec3 b = min(textureLod(senja, SKY_COORDS, 0.0).rgb * 0.62, vec3(2.6));
 	float bawah = smoothstep(0.35, -0.1, EYEDIR.y);
 	COLOR = mix(a, b, sore) * terang + malam * (0.6 + bawah * vec3(1.6, 1.2, 0.9)) * (1.0 - terang);
 }
