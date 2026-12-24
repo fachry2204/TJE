@@ -1,0 +1,288 @@
+{
+  "tokoh": {
+    "raka": "Raka",
+    "dirman": "Pak Dirman",
+    "leha": "Mpok Leha",
+    "ratna": "Bu Ratna"
+  },
+  "dirman_awal": [
+    {
+      "siapa": "dirman",
+      "teks": "Telat sepuluh menit. Semen nggak nungguin orang, Ka."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Macet, Pak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Rumah kita di seberang."
+    },
+    {
+      "siapa": "raka",
+      "teks": "...Macet di kasur, Pak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Tangan Bapak begini, jadi lu yang megang. Halte {halte} kita bangun ulang dari nol."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Uang muka udah masuk. Bahannya udah Bapak pesen, tuh numpuk di samping Bapak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Ambil meteran dulu. Lahannya tiga puluh meter kali tiga. Jangan dikira-kira."
+    }
+  ],
+  "dirman_meteran": [
+    {
+      "siapa": "dirman",
+      "teks": "Ambil meteran di tumpukan bahan. Tahan ujungnya, jalan, lepas pas angkanya cocok."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Jalannya pelan aja. Meteran nggak lari."
+    }
+  ],
+  "dirman_patok": [
+    {
+      "siapa": "dirman",
+      "teks": "Pukul pas patoknya tegak. Tiga kali cukup."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Miring dikit di patok, miring banyak di atap."
+    }
+  ],
+  "dirman_pagar": [
+    {
+      "siapa": "dirman",
+      "teks": "Tahan buat ngangkat sengnya. Lepas pas di garis hijau."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Kekencengan melengkung. Kekendoran terbang."
+    }
+  ],
+  "dirman_rambu": [
+    {
+      "siapa": "dirman",
+      "teks": "Rambu ada tiga. Yang nyeberang, yang masuk proyek, yang bawa mobil."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Pikirin siapa yang lewat situ. Baru lu pasang."
+    }
+  ],
+  "dirman_lapor": [
+    {
+      "siapa": "dirman",
+      "teks": "Bu Ratna udah dateng, tuh di deket zebra cross. Samperin. Jangan nyengir."
+    }
+  ],
+  "dirman_selesai": [
+    {
+      "siapa": "dirman",
+      "teks": "Udah. Istirahat sana. Besok kita gali pondasi."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Bagus nggak, Pak?"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Nggak roboh."
+    }
+  ],
+  "usai_meteran_bagus": [
+    {
+      "siapa": "dirman",
+      "teks": "Hm. Pas."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Itu pujian, Pak?"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Itu angka. Sekarang ambil patok sama palu."
+    }
+  ],
+  "usai_meteran_jelek": [
+    {
+      "siapa": "dirman",
+      "teks": "Lu ngukur apa nebak togel?"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Ya udah, lanjut. Ambil patok sama palu. Yang ini jangan ngawur."
+    }
+  ],
+  "usai_patok_bagus": [
+    {
+      "siapa": "dirman",
+      "teks": "Tegak. Bapak dulu butuh seminggu buat bisa begitu."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Serius?"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Lima hari. Ambil sengnya, pagerin."
+    }
+  ],
+  "usai_patok_jelek": [
+    {
+      "siapa": "dirman",
+      "teks": "Itu patok apa lagi joget?"
+    },
+    {
+      "siapa": "raka",
+      "teks": "Kena angin, Pak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Nggak ada angin. Ambil sengnya, pagerin."
+    }
+  ],
+  "usai_pagar_bagus": [
+    {
+      "siapa": "dirman",
+      "teks": "Rapet. Kucing aja mikir mau masuk."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Tinggal rambu. Ambil di tumpukan."
+    }
+  ],
+  "usai_pagar_jelek": [
+    {
+      "siapa": "dirman",
+      "teks": "Pagernya napas, Ka. Kembang kempis."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Tinggal rambu. Yang ini pake otak, bukan otot."
+    }
+  ],
+  "usai_rambu_bagus": [
+    {
+      "siapa": "dirman",
+      "teks": "Bener semua. Orang selamet, proyek selamet."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Tuh, Bu Ratna dateng. Pengawas proyek. Samperin."
+    }
+  ],
+  "usai_rambu_jelek": [
+    {
+      "siapa": "dirman",
+      "teks": "Yang baca rambu lu bisa nyasar ke Bekasi."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Bu Ratna udah dateng. Samperin. Tarik napas dulu."
+    }
+  ],
+  "ratna_periksa": [
+    {
+      "siapa": "ratna",
+      "teks": "Mas Raka? Saya Ratna, pengawas proyek. Bapak mana?"
+    },
+    {
+      "siapa": "raka",
+      "teks": "Itu, Bu. Yang duduk sambil merhatiin saya."
+    },
+    {
+      "siapa": "ratna",
+      "teks": "Kalau gitu saya periksa dulu ya. Ukuran, patok, pagar, rambu."
+    }
+  ],
+  "ratna_bagus": [
+    {
+      "siapa": "ratna",
+      "teks": "Lurus. Rapet. Rambunya jelas."
+    },
+    {
+      "siapa": "ratna",
+      "teks": "Saya jarang tanda tangan secepat ini. Sisa dananya cair hari ini."
+    }
+  ],
+  "ratna_lulus": [
+    {
+      "siapa": "ratna",
+      "teks": "Lulus. Tapi ada yang miring, saya lihat lho."
+    },
+    {
+      "siapa": "ratna",
+      "teks": "Tahap berikutnya jangan mepet begini. Sisa dana saya cairkan."
+    }
+  ],
+  "ratna_gagal": [
+    {
+      "siapa": "ratna",
+      "teks": "Saya nggak bisa tanda tangan. Penumpang yang berdiri di sini, bukan kita."
+    },
+    {
+      "siapa": "ratna",
+      "teks": "Bongkar bagian ini, kerjakan ulang: {ulang}. Saya tunggu."
+    }
+  ],
+  "dirman_gagal": [
+    {
+      "siapa": "dirman",
+      "teks": "Bongkar. Kita ulang."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Bapak nggak marah?"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Marah nggak bikin lurus."
+    }
+  ],
+  "ratna_selesai": [
+    {
+      "siapa": "ratna",
+      "teks": "Berkasnya sudah beres. Sampai ketemu di pondasi, Mas Raka."
+    }
+  ],
+  "leha_awal": [
+    {
+      "siapa": "leha",
+      "teks": "Kopi dulu, Mandor. Muka lu udah kayak semen belum diaduk."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Ngutang ya, Mpok?"
+    },
+    {
+      "siapa": "leha",
+      "teks": "Hari pertama gratis. Besok baru gue catet."
+    }
+  ],
+  "leha_lagi": [
+    {
+      "siapa": "leha",
+      "teks": "Bapak lu dari subuh udah nangkring di situ. Kursinya dia bawa sendiri dari rumah."
+    }
+  ],
+  "leha_selesai": [
+    {
+      "siapa": "leha",
+      "teks": "Pagernya udah berdiri! Warga pada nanya, itu halte apa kandang bebek."
+    },
+    {
+      "siapa": "raka",
+      "teks": "Halte, Mpok."
+    },
+    {
+      "siapa": "leha",
+      "teks": "Gue bilang juga gitu. Pada nggak percaya."
+    }
+  ]
+}

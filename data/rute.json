@@ -1,0 +1,24 @@
+{
+  "rute": [
+    {
+      "kode": "13",
+      "tujuan": "Ciledug / Puri Beta 2 – Tegal Mampang",
+      "area": "A"
+    },
+    {
+      "kode": "13B",
+      "tujuan": "Puri Beta – Pancoran",
+      "area": "A"
+    },
+    {
+      "kode": "13E",
+      "tujuan": "Puri Beta – Flyover Kuningan",
+      "area": "B"
+    },
+    {
+      "kode": "L13E",
+      "tujuan": "Puri Beta – Flyover Kuningan (ekspres)",
+      "area": "B"
+    }
+  ]
+}

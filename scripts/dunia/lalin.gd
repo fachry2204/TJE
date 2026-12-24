@@ -1,0 +1,95 @@
+class_name Lalin
+extends Node
+## Lalu lintas Jl. Ciledug Raya. Jumlah kendaraan tetap; yang keluar layar dipakai lagi dari ujung lain.
+## Jalur kiri: sisi utara ke timur, sisi selatan ke barat. Bus memakai lajur di samping median.
+
+const LAJUR := [
+	{"y": 524.0, "arah": 1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0},
+	{"y": 561.0, "arah": 1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
+	{"y": 598.0, "arah": 1, "isi": ["bus", "mobil", "mobil", "bus", "mobil"], "laju": 140.0},
+	{"y": 878.0, "arah": -1, "isi": ["bus", "mobil", "bus", "mobil", "mobil"], "laju": 140.0},
+	{"y": 914.0, "arah": -1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
+	{"y": 951.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
+const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
+const BUS := ["biru", "listrik_merah", "listrik_biru", "lama"]
+const HALTE_X := 760.0
+const LAMA_BERHENTI := 5.0
+
+class Kendaraan:
+	var jenis: String
+	var s: float  ## jarak titik tengah dari ujung masuk
+	var laju := 0.0
+	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
+	var gambar: Sprite2D
+
+## Tiap lajur terurut dari yang paling depan.
+var lajur: Array[Array] = []
+
+func siapkan(induk: Node2D = null) -> void:
+	var bus_ke := 0
+	for l: Dictionary in LAJUR:
+		var isi: Array[Kendaraan] = []
+		var s := Lahan.LEBAR_DUNIA - randf_range(100, 500)
+		for jenis: String in l["isi"]:
+			var k := Kendaraan.new()
+			k.jenis = jenis
+			k.s = s
+			k.laju = l["laju"]
+			s -= PANJANG[jenis] + randf_range(330, 640)
+			if induk:
+				k.gambar = _gambar(k, bus_ke, l)
+				induk.add_child(k.gambar)
+			bus_ke += int(jenis == "bus")
+			isi.append(k)
+		lajur.append(isi)
+
+func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Sprite2D:
+	var g := Sprite2D.new()
+	var nama: String = {"bus": "bus_" + str(BUS[bus_ke % BUS.size()]), "mobil": "mobil_%d" % randi_range(0, 11), "motor": "motor_%d" % randi_range(0, 5)}[k.jenis]
+	g.texture = load("res://aset/gambar/%s.png" % nama)
+	g.scale = Vector2.ONE / 1.5
+	g.offset.y = -g.texture.get_height() / 2.0
+	g.position.y = l["y"]
+	g.flip_h = l["arah"] < 0
+	if k.jenis == "bus":
+		var warna := {"bus_listrik_merah": Color("d8232a"), "bus_lama": Color("7c1f2b")}.get(nama, Color("1c5fb0")) as Color
+		var t := Latar.tulisan(DataGame.teks("{operator}").to_lower(), 170, 36, 25, warna)
+		t.position = Vector2(-62, -78)
+		g.add_child(t)
+	return g
+
+static func x_dari(s: float, arah: int) -> float:
+	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
+
+func maju(delta: float, raka: Vector2) -> void:
+	for i in LAJUR.size():
+		var arah: int = LAJUR[i]["arah"]
+		var isi := lajur[i]
+		# Raka di zebra cross menghentikan sisi jalan yang sedang ia lewati, sejak selangkah sebelum turun.
+		var menyeberang := Lahan.ZEBRA.has_point(raka) and (raka.y < 625 if arah > 0 else raka.y > 780)
+		var garis := x_dari(Lahan.ZEBRA.position.x if arah > 0 else Lahan.ZEBRA.end.x, arah) - 24
+		var halte := x_dari(HALTE_X, arah)
+		for n in isi.size():
+			var k: Kendaraan = isi[n]
+			var depan: float = k.s + PANJANG[k.jenis] / 2
+			var ruang := INF
+			if n > 0:
+				ruang = isi[n - 1].s - PANJANG[isi[n - 1].jenis] / 2 - depan - 26
+			if menyeberang and depan <= garis + 6:
+				ruang = minf(ruang, garis - depan)
+			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
+				ruang = minf(ruang, halte - k.s)
+				if halte - k.s < 6:
+					k.henti = LAMA_BERHENTI if k.henti < 0 else maxf(k.henti - delta, 0.0)
+			# Kecepatan yang masih bisa direm sebelum ruang habis.
+			var aman := sqrt(2.0 * 260.0 * maxf(ruang, 0.0))
+			k.laju = minf(move_toward(k.laju, LAJUR[i]["laju"], 110 * delta), aman)
+			k.s += minf(k.laju * delta, maxf(ruang, 0.0))
+		if isi[0].s > Lahan.LEBAR_DUNIA + 400:
+			var k: Kendaraan = isi.pop_front()
+			k.s = minf(-400.0, isi[-1].s - PANJANG[isi[-1].jenis] / 2 - PANJANG[k.jenis] / 2 - randf_range(120, 420))
+			k.henti = -1.0
+			isi.append(k)
+		for k: Kendaraan in isi:
+			if k.gambar:
+				k.gambar.position.x = x_dari(k.s, arah)

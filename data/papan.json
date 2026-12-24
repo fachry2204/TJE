@@ -1,0 +1,197 @@
+{
+ "papan": [
+  {
+   "kunci": "kampus",
+   "x": 356,
+   "y": 74,
+   "w": 268,
+   "h": 26,
+   "ukuran": 20,
+   "warna": "#1d3f7a"
+  },
+  {
+   "kunci": "kampus",
+   "x": 222,
+   "y": 250,
+   "w": 216,
+   "h": 34,
+   "ukuran": 18,
+   "warna": "#ffffff"
+  },
+  {
+   "kunci": "minimarket_a",
+   "x": 1055,
+   "y": 238,
+   "w": 250,
+   "h": 28,
+   "ukuran": 24,
+   "warna": "#1f4fa0"
+  },
+  {
+   "kunci": "minimarket_b",
+   "x": 2265,
+   "y": 238,
+   "w": 230,
+   "h": 28,
+   "ukuran": 24,
+   "warna": "#c8231c"
+  },
+  {
+   "kunci": "minimarket_c",
+   "x": 2704,
+   "y": 235,
+   "w": 152,
+   "h": 16,
+   "ukuran": 15,
+   "warna": "#1f5fa8"
+  },
+  {
+   "kunci": "es_krim",
+   "x": 2864,
+   "y": 216,
+   "w": 162,
+   "h": 42,
+   "ukuran": 28,
+   "warna": "#ffffff"
+  },
+  {
+   "kunci": "kopi",
+   "x": 3032,
+   "y": 186,
+   "w": 166,
+   "h": 40,
+   "ukuran": 27,
+   "warna": "#ff9a92"
+  },
+  {
+   "kunci": "kantor",
+   "x": 3206,
+   "y": 164,
+   "w": 172,
+   "h": 30,
+   "ukuran": 18,
+   "warna": "#ffffff"
+  },
+  {
+   "kunci": "studio",
+   "x": 3222,
+   "y": 242,
+   "w": 140,
+   "h": 22,
+   "ukuran": 15,
+   "warna": "#1f3f86"
+  },
+  {
+   "kunci": "es_buah",
+   "x": 3440,
+   "y": 66,
+   "w": 196,
+   "h": 46,
+   "ukuran": 38,
+   "warna": "#ffffff"
+  },
+  {
+   "kunci": "es_buah",
+   "x": 3444,
+   "y": 236,
+   "w": 188,
+   "h": 30,
+   "ukuran": 20,
+   "warna": "#ffffff"
+  },
+  {
+   "kunci": "dealer",
+   "x": 760,
+   "y": 1226,
+   "w": 360,
+   "h": 80,
+   "ukuran": 62,
+   "warna": "#d8232a"
+  },
+  {
+   "kunci": "dealer",
+   "x": 1005,
+   "y": 1054,
+   "w": 150,
+   "h": 46,
+   "ukuran": 28,
+   "warna": "#c8102e"
+  },
+  {
+   "kunci": "apartemen",
+   "x": 2370,
+   "y": 1050,
+   "w": 200,
+   "h": 50,
+   "ukuran": 22,
+   "warna": "#fff3dc"
+  },
+  {
+   "kunci": "minimarket_a",
+   "x": 2825,
+   "y": 1050,
+   "w": 150,
+   "h": 41,
+   "ukuran": 25,
+   "warna": "#1f4fa0"
+  },
+  {
+   "kunci": "hotel",
+   "x": 90,
+   "y": 1054,
+   "w": 180,
+   "h": 46,
+   "ukuran": 25,
+   "warna": "#f0c96b"
+  },
+  {
+   "kunci": "minimarket_c",
+   "x": 2472,
+   "y": 228,
+   "w": 96,
+   "h": 65,
+   "ukuran": 16,
+   "warna": "#1f5fa8"
+  },
+  {
+   "kunci": "es_krim",
+   "x": 3644,
+   "y": 236,
+   "w": 92,
+   "h": 66,
+   "ukuran": 22,
+   "warna": "#ffffff"
+  }
+ ],
+ "halte": [
+  {
+   "kunci": "halte",
+   "x": 718.1111111111111,
+   "y": 174,
+   "w": 64.22222222222223,
+   "h": 36,
+   "ukuran": 13,
+   "warna": "#ffffff",
+   "dua": true
+  },
+  {
+   "kunci": "halte",
+   "x": 418,
+   "y": 14,
+   "w": 610,
+   "h": 64,
+   "ukuran": 58,
+   "warna": "#ffffff",
+   "huruf": true
+  },
+  {
+   "kunci": "halte",
+   "x": 122,
+   "y": 68,
+   "w": 102,
+   "h": 38,
+   "ukuran": 12,
+   "warna": "#ffffff"
+  }
+ ]
+}

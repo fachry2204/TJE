@@ -1,0 +1,132 @@
+{
+  "tahap": [
+    {
+      "nomor": 1,
+      "nama": "Ukur lahan dan pagar proyek",
+      "bahan": 5000000,
+      "hari": 1
+    },
+    {
+      "nomor": 2,
+      "nama": "Pondasi",
+      "bahan": 20000000,
+      "hari": 2
+    },
+    {
+      "nomor": 3,
+      "nama": "Lantai peron",
+      "bahan": 25000000,
+      "hari": 2
+    },
+    {
+      "nomor": 4,
+      "nama": "Rangka baja",
+      "bahan": 35000000,
+      "hari": 3
+    },
+    {
+      "nomor": 5,
+      "nama": "Atap",
+      "bahan": 25000000,
+      "hari": 2
+    },
+    {
+      "nomor": 6,
+      "nama": "Pintu peron dan gate tap",
+      "bahan": 30000000,
+      "hari": 2
+    },
+    {
+      "nomor": 7,
+      "nama": "Listrik, lampu, layar jadwal",
+      "bahan": 20000000,
+      "hari": 2
+    },
+    {
+      "nomor": 8,
+      "nama": "Papan nama, cat, jalur pemandu",
+      "bahan": 15000000,
+      "hari": 1
+    }
+  ],
+  "tahap_1": {
+    "catatan": "Panjang dari denah OpenStreetMap (sekitar 31 m), dibulatkan. PERLU FOTO: lebar",
+    "panjang_m": 30,
+    "lebar_m": 3,
+    "langkah": [
+      {
+        "id": "meteran",
+        "nama": "Ukur lahan",
+        "alat": "Meteran",
+        "jumlah": 2,
+        "target": "Tarik meteran dari titik oranye"
+      },
+      {
+        "id": "patok",
+        "nama": "Pasang patok",
+        "alat": "Palu dan patok",
+        "jumlah": 6,
+        "target": "Pukul patok di titik oranye"
+      },
+      {
+        "id": "pagar",
+        "nama": "Pasang pagar",
+        "alat": "Pagar seng",
+        "jumlah": 9,
+        "target": "Dirikan pagar seng"
+      },
+      {
+        "id": "rambu",
+        "nama": "Pasang rambu",
+        "alat": "Rambu",
+        "jumlah": 3,
+        "target": "Pasang rambu yang cocok"
+      }
+    ],
+    "meteran": {
+      "kecepatan_tarik": 150,
+      "toleransi_m": 0.08,
+      "batas_m": 1.2
+    },
+    "patok": {
+      "pukulan": 3,
+      "kecepatan_jarum": [
+        2.6,
+        3.3,
+        4.0
+      ],
+      "zona": 0.14
+    },
+    "pagar": {
+      "detik_penuh": 1.25,
+      "sasaran": 0.74,
+      "zona": 0.05
+    },
+    "rambu": [
+      {
+        "x": 2200,
+        "y": 640,
+        "tempat": "Samping zebra cross",
+        "benar": "seberang"
+      },
+      {
+        "x": 2360,
+        "y": 786,
+        "tempat": "Depan pagar proyek",
+        "benar": "proyek"
+      },
+      {
+        "x": 3530,
+        "y": 664,
+        "tempat": "Ujung median, arah mobil datang",
+        "benar": "lambat"
+      }
+    ],
+    "jenis_rambu": {
+      "seberang": "Penyeberang lewat sini",
+      "proyek": "Awas area proyek",
+      "lambat": "Kurangi kecepatan"
+    },
+    "nilai_rambu_salah": 25
+  }
+}

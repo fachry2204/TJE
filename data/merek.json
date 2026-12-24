@@ -1,0 +1,37 @@
+{
+  "aktif": "asli",
+  "profil": {
+    "asli": {
+      "operator": "Transjakarta",
+      "halte": "Petukangan D'MASIV",
+      "kampus": "UNIVERSITAS BUDI LUHUR",
+      "apartemen": "GATEWAY",
+      "kantor": "KANTOR D'MASIV",
+      "studio": "SOUNDFRESH.ID",
+      "minimarket_a": "Indomaret",
+      "minimarket_b": "Alfamart",
+      "minimarket_c": "FamilyMart",
+      "es_krim": "MIXUE",
+      "kopi": "janji jiwa",
+      "es_buah": "MOMOYO",
+      "dealer": "TOYOTA",
+      "hotel": "HOTEL HORISON"
+    },
+    "aman": {
+      "operator": "TransKota",
+      "halte": "Petukangan Musik",
+      "kampus": "UNIVERSITAS CIPTA RAYA",
+      "apartemen": "GERBANG KOTA",
+      "kantor": "KANTOR BAND",
+      "studio": "SUARASEGAR.ID",
+      "minimarket_a": "Toko Kita",
+      "minimarket_b": "Serba Ada",
+      "minimarket_c": "Warga Mart",
+      "es_krim": "ES SALJU",
+      "kopi": "kopi senja",
+      "es_buah": "BUAHKU",
+      "dealer": "MOBILINDO",
+      "hotel": "HOTEL MELATI"
+    }
+  }
+}

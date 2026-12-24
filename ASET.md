@@ -1,0 +1,12 @@
+# Sumber dan lisensi aset
+
+| Aset | Sumber | Lisensi |
+|---|---|---|
+| `aset/gambar/*` | Buatan sendiri, dihasilkan `alat/gambar.mjs` | Milik proyek |
+| `aset/suara/latar.ogg` | Buatan sendiri, dihasilkan `alat/musik.py`. Bukan lagu D'MASIV | Milik proyek |
+| Efek suara | Dibuat saat game berjalan, `scripts/dunia/suara.gd` | Milik proyek |
+| `aset/font/Barlow-*.ttf` | Barlow, The Barlow Project Authors | SIL OFL 1.1 (`aset/font/OFL.txt`) |
+
+Letak dan ukuran bangunan mengacu ke OpenStreetMap (ODbL, © kontributor OpenStreetMap).
+
+Foto Google Street View dan berita hanya dilihat sebagai acuan bentuk. Tidak ada foto yang disalin ke proyek atau ke game. Nama toko, kampus, apartemen, dan operator hanya teks biasa, tanpa logo asli, dan semuanya dari `data/merek.json`.

@@ -1,0 +1,136 @@
+extends SceneTree
+## godot --headless --path . -s tests/jalankan.gd
+
+var gagal := 0
+
+func cek(syarat: bool, nama: String) -> void:
+	print(("  ok     " if syarat else "  GAGAL  ") + nama)
+	if not syarat:
+		gagal += 1
+
+func isi_semua(k: Keadaan, skor: Dictionary) -> void:
+	for l in Keadaan.LANGKAH:
+		for i in k.nilai[l].size():
+			k.catat(l, i, skor[l])
+
+func _init() -> void:
+	Simpanan.jalur = "user://tes_simpanan.json"
+	var rata90 := {"meteran": 90.0, "patok": 90.0, "pagar": 90.0, "rambu": 90.0}
+
+	print("Kualitas")
+	cek(Keadaan.hasil(59) == "gagal", "59 gagal")
+	cek(Keadaan.hasil(60) == "lulus", "60 lulus")
+	cek(Keadaan.hasil(79) == "lulus", "79 lulus tanpa bonus")
+	cek(Keadaan.hasil(80) == "bagus", "80 dapat bonus")
+	cek(Keadaan.hitung_kualitas(100, 100, 100) == 100, "semua sempurna = 100")
+	cek(Keadaan.hitung_kualitas(50, 80, 70) == 61, "bobot 60/25/15")
+
+	print("Alur Tahap 1")
+	var k := Keadaan.new()
+	cek(k.langkah() == "temui" and k.kas == 15000000, "awal: temui Pak Dirman, kas 15 juta")
+	k.mulai_proyek(); k.mulai_proyek()
+	cek(k.kas == 13000000, "uang muka 3 juta masuk, bahan 5 juta keluar, sekali saja")
+	cek(not k.catat("pagar", 0, 90), "langkah tidak bisa dilompati")
+	cek(k.inspeksi().is_empty(), "inspeksi belum bisa sebelum selesai")
+	isi_semua(k, rata90)
+	cek(k.langkah() == "lapor", "semua langkah selesai: lapor")
+	var h := k.inspeksi()
+	cek(h["hasil"] == "bagus" and k.kas == 16000000 and k.reputasi == 5, "lulus bagus: sisa dana cair dan reputasi naik")
+	cek(k.inspeksi().is_empty() and k.kas == 16000000, "dana tidak cair dua kali")
+
+	print("Gagal inspeksi")
+	k = Keadaan.new(); k.mulai_proyek()
+	isi_semua(k, {"meteran": 50.0, "patok": 10.0, "pagar": 40.0, "rambu": 25.0})
+	h = k.inspeksi()
+	cek(h["hasil"] == "gagal" and h["ulang"] == "patok" and k.kas == 13000000, "bagian terburuk dibongkar, dana ditahan")
+	cek(k.langkah() == "patok", "kembali ke langkah patok")
+	isi_semua(k, {"meteran": 0.0, "patok": 100.0, "pagar": 0.0, "rambu": 0.0})
+	cek(k.langkah() == "lapor" and k.inspeksi()["hasil"] == "lulus", "setelah diulang bisa lulus")
+
+	print("Waktu")
+	k = Keadaan.new()
+	cek(k.jam_teks() == "05.10", "hari pertama mulai 05.10")
+	k.maju_waktu(45)
+	cek(k.jam_teks() == "06.10", "45 detik = 1 jam")
+	k.menit = 21 * 60 + 59
+	cek(not k.maju_waktu(0.1) and k.maju_waktu(1.0), "22.00 tutup buku")
+	k.ganti_hari()
+	cek(k.hari == 2 and k.jam_teks() == "05.00", "hari baru mulai 05.00")
+
+	print("Simpanan")
+	k = Keadaan.new(); k.mulai_proyek(); k.catat("meteran", 0, 87.5); k.maju_waktu(100); k.posisi = Vector2(1200, 700); k.pernah_ngopi = true
+	cek(Simpanan.simpan(k), "tersimpan")
+	cek(JSON.stringify(Simpanan.muat().ke_kamus()) == JSON.stringify(k.ke_kamus()), "simpan lalu muat = sama")
+	cek(not FileAccess.file_exists(Simpanan.jalur + ".tmp"), "file sementara tidak tertinggal")
+	for isi: String in ["{rusak", "[]", "{\"versi\":99,\"keadaan\":{}}"]:
+		var f := FileAccess.open(Simpanan.jalur, FileAccess.WRITE); f.store_string(isi); f.close()
+		cek(Simpanan.muat() == null, "simpanan tidak sah ditolak: " + isi)
+	var g := FileAccess.open(Simpanan.jalur, FileAccess.WRITE); g.store_string("{\"versi\":1,\"keadaan\":{\"kas\":7}}"); g.close()
+	cek(Simpanan.muat().kas == 7 and Simpanan.muat().hari == 1, "kunci yang hilang memakai nilai awal")
+	DirAccess.remove_absolute(Simpanan.jalur)
+
+	print("Jalan kaki")
+	cek(Lahan.bisa_diinjak(Vector2(2060, 520), []), "zebra cross bisa dilewati")
+	cek(not Lahan.bisa_diinjak(Vector2(2600, 520), []), "aspal di luar zebra tidak bisa")
+	cek(not Lahan.bisa_diinjak(Vector2(1735, 380), []), "warung tidak bisa ditembus")
+
+	print("Lalu lintas")
+	seed(7)
+	var lalin := Lalin.new()
+	lalin.siapkan()
+	var tabrak := false
+	var lewat := false
+	var berhenti := 0
+	for n in 60 * 120:
+		var di_zebra := n > 60 * 60 and n < 60 * 80
+		var dulu := lalin.lajur.map(func(l: Array) -> Array: return l.map(func(v: Lalin.Kendaraan) -> float: return v.s)) if di_zebra else []
+		lalin.maju(1 / 60.0, Vector2(2060, 520) if di_zebra else Vector2.ZERO)
+		for i in 6:
+			for j in range(1, lalin.lajur[i].size()):
+				var a: Lalin.Kendaraan = lalin.lajur[i][j - 1]
+				var b: Lalin.Kendaraan = lalin.lajur[i][j]
+				tabrak = tabrak or a.s - b.s < (Lalin.PANJANG[a.jenis] + Lalin.PANJANG[b.jenis]) / 2
+			if di_zebra and i < 3:
+				for j in lalin.lajur[i].size():
+					var v: Lalin.Kendaraan = lalin.lajur[i][j]
+					var moncong: float = v.s + Lalin.PANJANG[v.jenis] / 2
+					if moncong > Lahan.ZEBRA.position.x and dulu[i].any(func(s: float) -> bool: return s + Lalin.PANJANG[v.jenis] / 2 <= Lahan.ZEBRA.position.x - 24 and absf(s - v.s) < 6):
+						lewat = true
+			berhenti += lalin.lajur[i].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus" and v.henti > 0).size()
+	cek(not tabrak, "kendaraan tidak saling tembus")
+	cek(not lewat, "kendaraan menunggu saat Raka di zebra cross")
+	cek(berhenti > 0, "bus berhenti di halte")
+	lalin.free()
+
+	print("Merek dan dialog")
+	var semua := ""
+	var bab: Dictionary = DataGame.ambil("dialog/bab1")
+	for id: String in bab:
+		if id == "tokoh":
+			continue
+		for b: Dictionary in bab[id]:
+			semua += DataGame.teks(b["teks"], {"ulang": "x"})
+			cek(bab["tokoh"].has(b["siapa"]), "tokoh dikenal di " + id) if not bab["tokoh"].has(b["siapa"]) else null
+	cek(not semua.contains("{"), "tidak ada penanda yang belum terisi")
+	var profil: Dictionary = DataGame.ambil("merek")["profil"]
+	var asli: Dictionary = profil["asli"]
+	cek(asli.keys() == profil["aman"].keys(), "dua profil punya kunci yang sama")
+	for p: Dictionary in DataGame.ambil("papan")["papan"] + DataGame.ambil("papan")["halte"]:
+		if not asli.has(p["kunci"]):
+			cek(false, "papan tanpa nama: " + str(p["kunci"]))
+	DataGame.ambil("merek")["aktif"] = "aman"
+	var bocor := JSON.stringify(profil["aman"])
+	for id: String in bab:
+		if id != "tokoh":
+			for b: Dictionary in bab[id]:
+				bocor += DataGame.teks(b["teks"])
+	for folder: String in ["scripts/logika", "scripts/dunia", "scripts/ui", "scenes/ui", "scenes/dunia", "data", "data/dialog"]:
+		for nama in DirAccess.get_files_at("res://" + folder):
+			if nama != "merek.json":
+				bocor += FileAccess.get_file_as_string("res://%s/%s" % [folder, nama])
+	for kata: String in asli.values() + ["masiv", "soundfresh"]:
+		cek(not bocor.to_lower().contains(kata.to_lower()), "nama asli tidak bocor: " + kata)
+	cek(DataGame.rupiah(15000000) == "Rp15.000.000" and DataGame.rupiah(-500) == "-Rp500", "format rupiah")
+
+	print("\n%s" % ("SEMUA LULUS" if gagal == 0 else "%d TES GAGAL" % gagal))
+	quit(1 if gagal else 0)
