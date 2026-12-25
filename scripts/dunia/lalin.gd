@@ -6,12 +6,13 @@ extends Node
 const LAJUR := [
 	{"y": 510.0, "arah": 1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0},
 	{"y": 582.0, "arah": 1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
-	{"y": 665.0, "arah": 1, "isi": ["bus", "mobil", "mobil", "bus", "mobil", "bus", "mobil", "mobil"], "laju": 140.0},
-	{"y": 990.0, "arah": -1, "isi": ["bus", "mobil", "bus", "mobil", "mobil", "bus", "mobil", "mobil"], "laju": 140.0},
+	{"y": 665.0, "arah": 1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 140.0},
+	{"y": 990.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 140.0},
 	{"y": 1072.0, "arah": -1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
 	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
 ## Kendaraan muncul dan hilang sejauh ini di luar batas main; di timur lebih jauh supaya bus sempat naik jalan layang.
 const LUAR := {-1: 2000.0, 1: 3500.0}
+const BUS_KECIL := 300.0
 const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
 const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
 const BADAN := 10.0  ## setengah lebar orang
@@ -28,6 +29,8 @@ signal menabrak(k: Kendaraan)
 
 class Kendaraan:
 	var jenis: String
+	var model := ""  ## bus: id di data/halte.json
+	var panjang := 0.0
 	var s: float  ## jarak titik tengah dari ujung masuk
 	var laju := 0.0
 	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
@@ -39,29 +42,65 @@ var _tahu_bulat := true  ## satu mobil Tahu Bulat selalu ada di jalan
 ## Tiap lajur terurut dari yang paling depan.
 var lajur: Array[Array] = []
 
-func siapkan(induk: Node3D = null) -> void:
-	var bus_ke := 0
-	for l: Dictionary in LAJUR:
+var _induk: Node3D
+
+## `armada` = id bus yang dimiliki; giliran ke timur dan ke barat.
+func siapkan(induk: Node3D = null, armada: Array = []) -> void:
+	_induk = induk
+	for i in LAJUR.size():
+		var l: Dictionary = LAJUR[i]
 		var isi: Array[Kendaraan] = []
+		var bus := _jatah(i, armada)
+		var semua: Array = l["isi"].duplicate()
+		for n in bus.size():
+			semua.insert(mini(n * 3, semua.size()), "bus:" + str(bus[n]))
 		var s: float = Lahan.LEBAR_DUNIA + LUAR[l["arah"]] - randf_range(100, 500)
-		var jarak: float = (Lahan.LEBAR_DUNIA + LUAR[1] + LUAR[-1]) / l["isi"].size()  # merata, supaya jalan tidak kosong lama
-		for jenis: String in l["isi"]:
-			var k := Kendaraan.new()
-			k.jenis = jenis
+		var jarak: float = (Lahan.LEBAR_DUNIA + LUAR[1] + LUAR[-1]) / semua.size()  # merata, supaya jalan tidak kosong lama
+		for jenis: String in semua:
+			var k := _kendaraan(jenis, l)
 			k.s = s
-			k.laju = l["laju"]
 			s -= jarak * randf_range(0.7, 1.3)
-			if induk:
-				k.gambar = _gambar(k, bus_ke, l)
-				induk.add_child(k.gambar)
-			bus_ke += int(jenis == "bus")
 			isi.append(k)
 		lajur.append(isi)
 
-func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Armada:
+static func _jatah(i: int, armada: Array) -> Array:
+	return range(armada.size()).filter(func(n: int) -> bool: return i == 2 + n % 2).map(func(n: int) -> String: return armada[n])
+
+## Bus yang dijual hilang, bus baru masuk dari belakang antrean.
+func atur_bus(armada: Array) -> void:
+	for i: int in [2, 3]:
+		var perlu := _jatah(i, armada)
+		for k: Kendaraan in lajur[i].duplicate():
+			if k.jenis == "bus":
+				if k.model in perlu:
+					perlu.erase(k.model)
+				else:
+					lajur[i].erase(k)
+					k.gambar.queue_free()
+		for id: String in perlu:
+			var k := _kendaraan("bus:" + id, LAJUR[i])
+			_ke_belakang(k, lajur[i], LUAR[-LAJUR[i]["arah"]])
+			lajur[i].append(k)
+
+func _ke_belakang(k: Kendaraan, isi: Array, luar: float) -> void:
+	k.s = minf(-luar, isi[-1].s - isi[-1].panjang / 2 - k.panjang / 2 - randf_range(120, 420))
+	k.henti = -1.0
+
+func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
+	var k := Kendaraan.new()
+	k.jenis = jenis.get_slice(":", 0)
+	k.model = jenis.get_slice(":", 1)
+	k.panjang = BUS_KECIL if k.model == "kecil" else PANJANG[k.jenis]
+	k.laju = l["laju"]
+	if _induk:
+		k.gambar = _gambar(k, l)
+		_induk.add_child(k.gambar)
+	return k
+
+func _gambar(k: Kendaraan, l: Dictionary) -> Armada:
 	var g: Armada
 	match k.jenis:
-		"bus": g = Armada.bus(Armada.BUS[bus_ke % Armada.BUS.size()])
+		"bus": g = Armada.bus(k.model)
 		"mobil" when _tahu_bulat:
 			g = Armada.tahu_bulat()
 			_tahu_bulat = false
@@ -79,7 +118,7 @@ func _letakkan(k: Kendaraan, i: int, x: float) -> void:
 		g.position = Vector3(x, 0, LAJUR[i]["y"]) / Lahan.METER
 		g.rotation = Vector3(0, 0.0 if LAJUR[i]["arah"] > 0 else PI, 0)
 		return
-	var p: float = PANJANG[k.jenis] * 0.35
+	var p: float = k.panjang * 0.35
 	var titik := func(px: float) -> Vector3:
 		return Vector3(px / Lahan.METER, Lahan.tinggi_layang(px) if k.jenis == "bus" else 0.0, y_di(k.jenis, i, px) / Lahan.METER)
 	var a: Vector3 = titik.call(x - p)
@@ -113,7 +152,7 @@ func buka_pandangan(kamera: Vector3) -> void:
 			k.gambar.visible = not _kotak(k).grow(0.1).has_point(kamera)
 
 static func _kotak(k: Kendaraan) -> AABB:
-	var u := Vector3(PANJANG[k.jenis] / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.jenis] / Lahan.METER)
+	var u := Vector3(k.panjang / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.jenis] / Lahan.METER)
 	return AABB(k.gambar.position - Vector3(u.x / 2, 0, u.z / 2), u)
 
 ## Badan kendaraan yang menempati titik ini.
@@ -125,7 +164,7 @@ func di_titik(p: Vector2) -> Kendaraan:
 	return null
 
 func _kena(k: Kendaraan, i: int, p: Vector2) -> bool:
-	return absf(p.y - y_di(k.jenis, i, p.x)) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < PANJANG[k.jenis] / 2 + BADAN
+	return absf(p.y - y_di(k.jenis, i, p.x)) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < k.panjang / 2 + BADAN
 
 static func y_di(jenis: String, i: int, x: float) -> float:
 	var y: float = LAJUR[i]["y"]
@@ -149,10 +188,10 @@ func maju(delta: float, raka: Vector2) -> void:
 		var halte := x_dari(HALTE_X, arah)
 		for n in isi.size():
 			var k: Kendaraan = isi[n]
-			var depan: float = k.s + PANJANG[k.jenis] / 2
+			var depan: float = k.s + k.panjang / 2
 			var ruang := INF
 			if n > 0:
-				ruang = isi[n - 1].s - PANJANG[isi[n - 1].jenis] / 2 - depan - 26
+				ruang = isi[n - 1].s - isi[n - 1].panjang / 2 - depan - 26
 			if menyeberang and depan <= garis + 6:
 				ruang = minf(ruang, garis - depan)
 			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
@@ -162,7 +201,7 @@ func maju(delta: float, raka: Vector2) -> void:
 			var tuju: float = LAJUR[i]["laju"]
 			var ke_raka := x_dari(raka.x, arah) - BADAN - depan
 			k.jeda_marah -= delta
-			if di_aspal and ke_raka > -PANJANG[k.jenis] - BADAN * 2:
+			if di_aspal and ke_raka > -k.panjang - BADAN * 2:
 				if liar and ke_raka > 0 and ke_raka < 420 and (raka.y < 800) == (arah > 0) and k.jeda_marah <= 0:
 					k.jeda_marah = randf_range(3.0, 5.0)
 					marah.emit(k)
@@ -182,8 +221,7 @@ func maju(delta: float, raka: Vector2) -> void:
 				k.gambar.jalan(maju_s / Lahan.METER, k.laju / Lahan.METER, delta)
 		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR[arah]:
 			var k: Kendaraan = isi.pop_front()
-			k.s = minf(-LUAR[-arah], isi[-1].s - PANJANG[isi[-1].jenis] / 2 - PANJANG[k.jenis] / 2 - randf_range(120, 420))
-			k.henti = -1.0
+			_ke_belakang(k, isi, LUAR[-arah])
 			isi.append(k)
 		for k: Kendaraan in isi:
 			if k.gambar:

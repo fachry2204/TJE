@@ -2,7 +2,6 @@ class_name Armada
 extends Node3D
 ## Satu kendaraan dari aset/model, menghadap +x. Roda berputar; badan mengangguk saat gas dan rem.
 
-const BUS := ["sag_biru", "diesel", "sag_merah", "byd"]
 const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "5a5e62"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["pikap", "1f2124"], ["angkot", "2a78c4", "angkot"], ["angkot", "2a78c4", "angkot"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"], ["pikap", "eeeeea"]]
 const MOTOR := [["matic", "b3261e"], ["matic_boks", "26282c", "ojol"], ["bebek", "1d3f7a"], ["matic", "e6e2d8"], ["matic", "26282c", "ojol", "warga3"], ["bebek", "26282c"], ["matic", "8a8f94", "ojol"], ["matic", "2b6c9b"], ["bebek", "8a1f1a"], ["matic", "e6e2d8", "ojol", "warga2"]]
 
@@ -67,8 +66,16 @@ static func _bahan_cat(warna: String) -> StandardMaterial3D:
 	return _cat[warna]
 
 static func bus(jenis: String) -> Armada:
-	var n := Armada.new("bus_" + jenis)
+	var n := Armada.new("bus_" + jenis, "f3f3ef" if jenis == "kecil" else "")
 	n._lentur = 0.45
+	if jenis == "kecil":
+		for sisi: float in [1.0, -1.0]:
+			var nama := Perakit.tulis(DataGame.teks("{operator}").to_lower(), 1.5, 0.26, Color("16489c"))
+			nama.shaded = true
+			nama.position = Vector3(-0.3, 0.72, 1.09 * sisi)
+			nama.rotation.y = 0.0 if sisi > 0 else PI
+			n._badan.add_child(nama)
+		return n
 	# Nama operator ditulis dari merek.json, di bawah kaca dekat roda depan.
 	for s: float in [1.0, -1.0]:
 		for t: Array in [["operator", 1.55, 0.36, 1.42, Color("16489c")], ["slogan", 1.5, 0.13, 1.17, Color("6d7780")]]:

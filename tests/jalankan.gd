@@ -8,16 +8,15 @@ func cek(syarat: bool, nama: String) -> void:
 	if not syarat:
 		gagal += 1
 
-func isi_semua(k: Keadaan, skor: Dictionary) -> void:
-	for l in Keadaan.LANGKAH:
-		for i in k.nilai[l].size():
-			k.catat(l, i, skor[l])
+func lewat(k: Keadaan, jam: float) -> void:
+	for i in int(jam * 6):
+		k.jalankan(10)
+		k.cek_proyek()
 
 func _init() -> void:
 	Simpanan.jalur = "user://tes_simpanan.json"
 	DataGame.jalur_cp = "user://tes_cp.json"
 	DirAccess.remove_absolute(DataGame.jalur_cp)
-	var rata90 := {"meteran": 90.0, "patok": 90.0, "pagar": 90.0, "rambu": 90.0}
 
 	print("Skrip")
 	for f in ["dunia", "logika", "ui"]:
@@ -25,14 +24,6 @@ func _init() -> void:
 			if n.ends_with(".gd"):
 				var skrip := load("res://scripts/%s/%s" % [f, n]) as GDScript
 				cek(skrip != null and skrip.can_instantiate(), "%s/%s terbaca" % [f, n])
-
-	print("Kualitas")
-	cek(Keadaan.hasil(59) == "gagal", "59 gagal")
-	cek(Keadaan.hasil(60) == "lulus", "60 lulus")
-	cek(Keadaan.hasil(79) == "lulus", "79 lulus tanpa bonus")
-	cek(Keadaan.hasil(80) == "bagus", "80 dapat bonus")
-	cek(Keadaan.hitung_kualitas(100, 100, 100) == 100, "semua sempurna = 100")
-	cek(Keadaan.hitung_kualitas(50, 80, 70) == 61, "bobot 60/25/15")
 
 	print("Tokoh")
 	var tk := Tokoh.rapikan({"nama": "  {judul}<Sari>  panjang sekali ", "kelamin": 9, "rambut": -4, "baju": 99, "kulit": 99})
@@ -47,22 +38,90 @@ func _init() -> void:
 	cek(Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(k_tokoh.ke_kamus()))).tokoh == tk, "dandanan ikut tersimpan")
 	cek(Keadaan.dari_kamus({"tokoh": 5}).tokoh == Tokoh.bawaan(), "simpanan lama memakai Raka")
 
-	print("Alur Tahap 1")
+	print("Bangunan")
 	var k := Keadaan.new()
-	cek(k.langkah() == "temui" and k.kas == 15000000, "awal: temui Pak Dirman, kas 15 juta")
-	k.mulai_proyek(); k.mulai_proyek()
-	cek(k.kas == 13000000, "uang muka 3 juta masuk, bahan 5 juta keluar, sekali saja")
-	cek(not k.catat("pagar", 0, 90), "langkah tidak bisa dilompati")
-	cek(k.inspeksi().is_empty(), "inspeksi belum bisa sebelum selesai")
-	isi_semua(k, rata90)
-	cek(k.langkah() == "lapor", "semua langkah selesai: lapor")
-	var h := k.inspeksi()
-	cek(h["hasil"] == "bagus" and k.kas == 16000000 and k.reputasi == 5, "lulus bagus: sisa dana cair dan reputasi naik")
-	cek(k.inspeksi().is_empty() and k.kas == 16000000, "dana tidak cair dua kali")
+	cek(k.level_halte == 1 and k.kas == 15000000 and k.armada == ["kecil", "kecil"], "awal: konter biasa, 15 juta, dua bus kecil gratis")
+	lewat(k, 3)
+	cek(k.kas == 15000000 and k.penumpang_hari == 0, "sebelum serah terima halte belum jalan")
+	k.sudah_mulai = true
+	cek(not k.bangun("kipas") and not k.bangun("ngawur"), "dekorasi yang belum waktunya ditolak")
+	cek(k.bangun("tingkat") and k.kas == 10000000 and k.level_halte == 1, "peron dipesan: uang keluar, belum jadi")
+	cek(not k.bangun("sampah"), "Pak Dirman satu pekerjaan dulu")
+	lewat(k, 7.5)
+	cek(k.level_halte == 1 and k.porsi_jadi() > 0.9, "7,5 jam: belum jadi")
+	lewat(k, 1)
+	cek(k.level_halte == 2 and k.proyek.is_empty(), "8 jam: peron jadi")
+	k.kas = 0
+	cek(not k.bangun("tingkat") and not k.beli_bus("diesel") and k.kas == 0, "uang kurang: tidak bisa bangun atau beli bus")
+	k.kas = 500000000
+	var malam := 0
+	while not k.tingkat_berikut().is_empty() and malam < 30:
+		k.bangun("tingkat"); k.tidur(); k.cek_proyek(); malam += 1
+	cek(k.level_halte == 7 and malam < 14, "waktu tidur ikut dihitung: lengkap dalam %d malam" % malam)
+	cek(not k.bangun("tingkat"), "halte lengkap tidak bisa dibangun lagi")
+	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
+		k.bangun(d["id"]); lewat(k, d["jam"] + 0.5)
+	cek(k.dekor.size() == 8 and k.dekor_tersedia().is_empty(), "semua dekorasi terpasang")
+
+	print("Bus")
+	k = Keadaan.new(); k.sudah_mulai = true; k.kas = 200000000
+	cek(not k.beli_bus("diesel") and k.beli_bus("kecil") and k.kapasitas() == 180, "halte belum tinggi: hanya bus kecil")
+	k.level_halte = 6; k.menit = 7 * 60
+	cek(k.permintaan() > k.kapasitas() and k.per_jam() == k.kapasitas(), "penumpang yang terangkut dibatasi bus")
+	var kering := k.sasaran_puas()
+	cek(k.beli_bus("diesel") and k.beli_bus("byd") and k.sasaran_puas() == kering + 8, "bus besar setelah ada peron, bus tidak penuh lagi")
+	for n in 10:
+		k.beli_bus("kecil")
+	cek(k.armada.size() == 8, "armada paling banyak 8")
+	var kas_bus := k.kas
+	cek(k.jual_bus("byd") and k.kas == kas_bus + 14000000 and not k.jual_bus("byd"), "bus dijual separuh harga")
+	while k.jual_bus(k.armada[0]): pass
+	cek(k.armada.size() == 1, "bus terakhir tidak bisa dijual")
+
+	print("Pegawai")
+	k = Keadaan.new(); k.sudah_mulai = true; k.menit = 8 * 60
+	var jab: Array = DataGame.ambil("halte")["pegawai"]["jabatan"]
+	cek(jab.map(func(x: Dictionary) -> String: return x["nama"]) == ["Pramusapa", "Petugas Loket", "Security", "Cleaning Service"], "empat jabatan")
+	cek(jab.all(func(x: Dictionary) -> bool: return x["model"].all(func(m: String) -> bool: return ResourceLoader.exists("res://aset/model/%s.glb" % m))), "model pegawai ada")
+	var calon := k.pelamar(jab[1])
+	cek(calon.size() == 3 and calon == k.pelamar(jab[1]), "tiga pelamar, tetap sepanjang hari")
+	var ramai_tanpa := k.per_jam(); var puas_tanpa := k.sasaran_puas()
+	cek(k.rekrut(calon[0]) and k.per_jam() > ramai_tanpa and k.pelamar(jab[1]).size() == 2, "petugas loket: penumpang terlayani lebih banyak")
+	cek(k.rekrut(k.pelamar(jab[0])[0]) and k.sasaran_puas() > puas_tanpa, "pramusapa: kepuasan naik")
+	k.rekrut(k.pelamar(jab[1])[0])
+	cek(not k.rekrut(k.pelamar(jab[1])[0]), "paling banyak dua per jabatan")
+	var kas_pegawai := k.kas; var gaji := int(k.pegawai[0]["gaji"])
+	k.pecat(k.pegawai[0])
+	cek(k.pegawai.size() == 2 and k.kas == kas_pegawai - gaji, "dipecat: gaji hari ini dibayar")
+	k.pegawai.clear(); k.kebersihan = 80; lewat(k, 6); var kotor := k.kebersihan
+	k.kebersihan = 80; k.rekrut(k.pelamar(jab[3]).reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a["bintang"] >= b["bintang"] else b)); lewat(k, 6)
+	cek(kotor < 60 and k.kebersihan > kotor, "cleaning service menjaga kebersihan")
+
+	print("Kontrakan dan hari")
+	k = Keadaan.new()
+	cek(k.jam_teks() == "05.10", "hari pertama mulai 05.10")
+	k.maju_waktu(45)
+	cek(k.jam_teks() == "06.10", "45 detik = 1 jam")
+	k.menit = 21 * 60 + 59
+	cek(not k.maju_waktu(0.1) and k.maju_waktu(1.0), "22.00 tutup buku")
+	k.menit = 15 * 60; k.sudah_mulai = true; k.energi = 10
+	k.rebahan()
+	cek(k.jam_teks() == "17.00" and k.energi == 50, "rebahan 2 jam")
+	k.rekrut(k.pelamar(jab[2])[0])
+	var kas_malam := k.kas
+	var lap := k.tidur()
+	cek(k.hari == 2 and k.jam_teks() == "05.00" and k.energi == 100, "tidur: bangun jam 05.00, energi penuh")
+	cek(lap["penumpang"] > 0 and lap["gaji"] == k.gaji_harian() and k.kas < kas_malam + lap["masuk"] and k.penumpang_hari == 0, "laporan malam: penumpang, pemasukan, gaji")
+	k.hari = 8
+	cek(k.nunggak() and k.tidur()["hari"] == 8 and k.energi == 60, "sewa habis hari 7: tidur di tenda, bangun capek")
+	var kas_sewa := k.kas
+	cek(k.bayar_sewa() and not k.nunggak() and k.kas == kas_sewa - 350000 and k.sewa_sampai == 14, "sewa seminggu dibayar")
+	for d: Dictionary in DataGame.ambil("halte")["masalah"]["daftar"]:
+		if not jab.any(func(x: Dictionary) -> bool: return x["id"] == d["jabatan"]) or d["opsi"].any(func(o: Array) -> bool: return o.size() != 4):
+			cek(false, "masalah tidak lengkap: " + d["judul"])
 
 	print("Energi")
-	k = Keadaan.new(); k.mulai_proyek(); k.catat("meteran", 0, 90)
-	cek(k.energi == 97, "tiap pekerjaan mengurangi energi")
+	k = Keadaan.new()
 	k.pakai_energi(500)
 	cek(k.energi == 0, "energi tidak minus")
 	var kas_awal := k.kas
@@ -70,38 +129,21 @@ func _init() -> void:
 	k.kas = 1000
 	cek(not k.beli(["Nasi goreng", 20000.0, 50.0]) and k.kas == 1000, "uang kurang tidak bisa beli")
 	cek(Keadaan.dari_kamus(k.ke_kamus()).energi == 50 and Keadaan.dari_kamus({}).energi == 100, "energi tersimpan, simpanan lama penuh")
-	k.ganti_hari()
-	cek(k.energi == 100, "tidur mengisi energi")
-
-	print("Gagal inspeksi")
-	k = Keadaan.new(); k.mulai_proyek()
-	isi_semua(k, {"meteran": 50.0, "patok": 10.0, "pagar": 40.0, "rambu": 25.0})
-	h = k.inspeksi()
-	cek(h["hasil"] == "gagal" and h["ulang"] == "patok" and k.kas == 13000000, "bagian terburuk dibongkar, dana ditahan")
-	cek(k.langkah() == "patok", "kembali ke langkah patok")
-	isi_semua(k, {"meteran": 0.0, "patok": 100.0, "pagar": 0.0, "rambu": 0.0})
-	cek(k.langkah() == "lapor" and k.inspeksi()["hasil"] == "lulus", "setelah diulang bisa lulus")
-
-	print("Waktu")
-	k = Keadaan.new()
-	cek(k.jam_teks() == "05.10", "hari pertama mulai 05.10")
-	k.maju_waktu(45)
-	cek(k.jam_teks() == "06.10", "45 detik = 1 jam")
-	k.menit = 21 * 60 + 59
-	cek(not k.maju_waktu(0.1) and k.maju_waktu(1.0), "22.00 tutup buku")
-	k.ganti_hari()
-	cek(k.hari == 2 and k.jam_teks() == "05.00", "hari baru mulai 05.00")
 
 	print("Simpanan")
-	k = Keadaan.new(); k.mulai_proyek(); k.catat("meteran", 0, 87.5); k.maju_waktu(100); k.posisi = Vector2(1200, 700); k.pernah_ngopi = true
+	k = Keadaan.new(); k.sudah_mulai = true; k.bangun("tingkat"); k.rekrut(k.pelamar(jab[0])[0]); k.beli_bus("kecil"); k.dekor = ["sampah"]; k.maju_waktu(100); k.posisi = Vector2(1200, 700); k.pernah_ngopi = true
 	cek(Simpanan.simpan(k), "tersimpan")
-	cek(JSON.stringify(Simpanan.muat().ke_kamus()) == JSON.stringify(k.ke_kamus()), "simpan lalu muat = sama")
+	cek(JSON.parse_string(JSON.stringify(Simpanan.muat().ke_kamus())) == JSON.parse_string(JSON.stringify(k.ke_kamus())), "simpan lalu muat = sama")
 	cek(not FileAccess.file_exists(Simpanan.jalur + ".tmp"), "file sementara tidak tertinggal")
 	for isi: String in ["{rusak", "[]", "{\"versi\":99,\"keadaan\":{}}"]:
 		var f := FileAccess.open(Simpanan.jalur, FileAccess.WRITE); f.store_string(isi); f.close()
 		cek(Simpanan.muat() == null, "simpanan tidak sah ditolak: " + isi)
 	var g := FileAccess.open(Simpanan.jalur, FileAccess.WRITE); g.store_string("{\"versi\":1,\"keadaan\":{\"kas\":7}}"); g.close()
 	cek(Simpanan.muat().kas == 7 and Simpanan.muat().hari == 1, "kunci yang hilang memakai nilai awal")
+	var tua := Keadaan.dari_kamus({"kas": 16000000, "hari": 3, "level_halte": 1, "lulus": true, "nilai": {"patok": [90]}, "posisi": [2250, 825], "tokoh": tk})
+	cek(tua.kas == 16000000 and tua.hari == 3 and tua.tokoh == tk and not tua.sudah_mulai and not tua.nunggak(), "simpanan cerita lama tetap bisa dipakai")
+	var rusak := Keadaan.dari_kamus({"sudah_mulai": true, "level_halte": 99, "dekor": ["x", 5, "sampah"], "armada": ["x"], "proyek": {"apa": "tingkat"}})
+	cek(rusak.level_halte == 7 and rusak.dekor == ["sampah"] and rusak.armada == ["kecil", "kecil"] and rusak.proyek.is_empty(), "isi simpanan yang aneh dibuang")
 	DirAccess.remove_absolute(Simpanan.jalur)
 
 	print("Tamu Istimewa")
@@ -122,12 +164,12 @@ func _init() -> void:
 	cek(ada > 300 and bersama > 15 and bersama < 100, "biasanya sendiri-sendiri, sesekali bersamaan")
 	cek(not bentrok, "tamu yang datang sendiri tidak saling bertemu")
 	tm.panggil([1], 600)
-	cek(tm.menunggu_bus(600) == [1] and tm.penumpang() == 4, "sebelum bus datang penumpang tetap")
+	cek(tm.menunggu_bus(600) == [1] and tm.penumpang(4) == 4, "sebelum bus datang penumpang tetap")
 	tm.turun(600)
-	cek(tm.pengali() == 2 and tm.penumpang() == 8, "satu tamu: penumpang 2x")
+	cek(tm.pengali() == 2 and tm.penumpang(4) == 8, "satu tamu: penumpang 2x")
 	cek(not tm.waktunya_pulang(689) and tm.waktunya_pulang(690), "pulang setelah 90 menit")
 	tm.panggil(tm.semua(), 700); tm.turun(700)
-	cek(tm.pengali() == 10 and tm.penumpang() == 40, "bersamaan: penumpang 10x")
+	cek(tm.pengali() == 10 and tm.penumpang(4) == 40, "bersamaan: penumpang 10x")
 
 	print("Game CP")
 	for b: Dictionary in DataGame.ambil("cp")["bagian"]:
@@ -152,10 +194,24 @@ func _init() -> void:
 	cek(Lahan.JAJAN.values().all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p, [])) and Lahan.MEJA.all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p + Lahan.KURSI, [])), "semua penjual dan kursi warkop bisa didatangi")
 	cek(not Lahan.bisa_diinjak(Lahan.PARKIR[0], []), "mobil parkir tidak bisa ditembus")
 
+	for t in range(1, 8):
+		Lahan.tingkat = t
+		var titik := [Vector2(1650, 780)]
+		var sudah := {}
+		while not titik.is_empty():  # telusuri dari ujung ramp
+			var p: Vector2 = titik.pop_back()
+			for arah: Vector2 in [Vector2(8, 0), Vector2(-8, 0), Vector2(0, 8), Vector2(0, -8)]:
+				if not sudah.has(p + arah) and p.x + arah.x < 1700 and absf(Lahan.tinggi(p + arah) - Lahan.tinggi(p)) < 0.2 and Lahan.bisa_diinjak(p + arah, []):
+					sudah[p + arah] = true
+					titik.append(p + arah)
+		cek(sudah.keys().any(func(p: Vector2) -> bool: return p.x < 420) and (t == 1 or Lahan.tinggi(Vector2(800, 830)) == Halte.LANTAI), "tingkat %d: manager bisa masuk sampai ujung halte" % t)
+	Lahan.tingkat = 1
+	cek(Lahan.bisa_diinjak(Lahan.KONTRAKAN, []) and Lahan.bisa_diinjak(Lahan.RATNA, []) and Lahan.bisa_diinjak(Keadaan.new().posisi, []), "kontrakan dan Bu Ratna bisa didatangi")
+
 	print("Lalu lintas")
 	seed(7)
 	var lalin := Lalin.new()
-	lalin.siapkan()
+	lalin.siapkan(null, ["kecil", "diesel", "byd", "kecil"])
 	var tabrak := false
 	var lewat := false
 	var berhenti := 0
@@ -167,12 +223,12 @@ func _init() -> void:
 			for j in range(1, lalin.lajur[i].size()):
 				var a: Lalin.Kendaraan = lalin.lajur[i][j - 1]
 				var b: Lalin.Kendaraan = lalin.lajur[i][j]
-				tabrak = tabrak or a.s - b.s < (Lalin.PANJANG[a.jenis] + Lalin.PANJANG[b.jenis]) / 2
+				tabrak = tabrak or a.s - b.s < (a.panjang + b.panjang) / 2
 			if di_zebra and i < 3:
 				for j in lalin.lajur[i].size():
 					var v: Lalin.Kendaraan = lalin.lajur[i][j]
-					var moncong: float = v.s + Lalin.PANJANG[v.jenis] / 2
-					if moncong > Lahan.ZEBRA.position.x and dulu[i].any(func(s: float) -> bool: return s + Lalin.PANJANG[v.jenis] / 2 <= Lahan.ZEBRA.position.x - 24 and absf(s - v.s) < 6):
+					var moncong: float = v.s + v.panjang / 2
+					if moncong > Lahan.ZEBRA.position.x and dulu[i].any(func(s: float) -> bool: return s + v.panjang / 2 <= Lahan.ZEBRA.position.x - 24 and absf(s - v.s) < 6):
 						lewat = true
 			berhenti += lalin.lajur[i].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus" and v.henti > 0).size()
 	cek(not tabrak, "kendaraan tidak saling tembus")
@@ -203,6 +259,7 @@ func _init() -> void:
 	cek(not rapat and not nyangkut, "bus masuk jalan layang, mobil menepi, tidak saling serempet")
 	var bus := Lalin.Kendaraan.new()
 	bus.jenis = "bus"
+	bus.panjang = 480
 	bus.gambar = Armada.bus("byd")
 	lalin._letakkan(bus, 2, Lahan.LAYANG + 1500)
 	var di_atas := bus.gambar.position.y
@@ -210,6 +267,12 @@ func _init() -> void:
 	cek(di_atas > 1.5 and bus.gambar.position.y == 0 and is_equal_approx(bus.gambar.position.z, 665 / Lahan.METER) and bus.gambar.rotation == Vector3.ZERO, "bus dari jalan layang turun lagi saat dipakai ulang")
 	cek(Lalin._kotak(bus).has_point(bus.gambar.position + Vector3(5, 2, 1)) and not Lalin._kotak(bus).has_point(bus.gambar.position + Vector3(0, 2, 2)), "kamera mengenali badan bus")
 	bus.gambar.free()
+	var induk := Node3D.new()
+	var lb := Lalin.new()
+	lb.siapkan(induk, ["kecil", "kecil"])
+	lb.atur_bus(["kecil", "byd", "diesel"])
+	cek(lb.lajur[2].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["kecil", "diesel"] and lb.lajur[3].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["byd"], "bus di jalan sama dengan armada")
+	lb.free(); induk.free()
 	lalin.free()
 	cek(Lahan.tinggi_layang(Lahan.LAYANG - 100) == 0 and Lahan.tinggi_layang(Lahan.LAYANG + 1200) > 1.5 and Lahan.tinggi(Vector2(Lahan.LAYANG - 200, 830)) == 0, "jalan layang menanjak setelah ruko")
 
@@ -236,7 +299,7 @@ func _init() -> void:
 		if id == "tokoh":
 			continue
 		for b: Dictionary in bab[id]:
-			semua += DataGame.teks(b["teks"], {"ulang": "x", "biaya": "x", "penabrak": "x"})
+			semua += DataGame.teks(b["teks"], {"proyek": "x", "kapan": "x", "puas": "x", "modal": "x", "sewa": "x", "biaya": "x", "penabrak": "x"})
 			cek(bab["tokoh"].has(b["siapa"]), "tokoh dikenal di " + id) if not bab["tokoh"].has(b["siapa"]) else null
 	cek(not semua.contains("{"), "tidak ada penanda yang belum terisi")
 	var profil: Dictionary = DataGame.ambil("merek")["profil"]

@@ -4,6 +4,8 @@ class_name Gaya
 const HITAM := Color("1b1917")
 const ORANYE := Color("f26a1b")
 const KREM := Color("fbf3e2")
+const HIJAU := Color("4fb05a")
+const MERAH := Color("d8432e")
 const TEBAL: Font = preload("res://aset/font/Barlow-ExtraBold.ttf")
 const SEDANG: Font = preload("res://aset/font/Barlow-SemiBold.ttf")
 

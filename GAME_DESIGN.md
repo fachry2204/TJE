@@ -10,6 +10,19 @@ Judul kerja, boleh diganti. Game simulasi 2D: pemain menjadi **pengelola halte**
 
 ---
 
+## Arah terbaru: SIM Manager Halte (menang atas semua bagian di bawah)
+
+Permintaan pemilik proyek, dikerjakan di versi 0.5. Bagian lama yang bertentangan sudah tidak berlaku.
+
+- Pemain adalah **manager** halte, bukan tukang. Bu Ratna (kantor pusat) menyerahkan halte, Pak Dirman kepala tukang yang disuruh membangun.
+- Halte mulai dari **konter biasa**: meja dan payung. Tujuh tingkat berurutan sampai papan nama; tiap pembangunan makan waktu, tidur ikut dihitung.
+- Manager bisa masuk halte, bertanya ke penumpang apa yang kurang, lalu menambah dekorasi.
+- Pegawai bisa direkrut dan diberhentikan: Pramusapa, Petugas Loket, Security, Cleaning Service.
+- Bus dibeli sendiri. Mulai dengan 2 bus kecil gratis (lantai rendah, tanpa pintu tengah). Bus besar terbuka setelah halte berperon.
+- Masalah kecil di halte dibereskan pegawai atau dipilih penyelesaiannya oleh manager.
+- Tinggal di kontrakan Mpok Leha, sewa per minggu. Nunggak = tidur di tenda.
+- Semua angka di `data/halte.json`, bisa dicoba lewat Game CP. Harga dan level masih dibahas bersama pemilik proyek.
+
 ## 1. Cerita
 
 > **Status: usulan, menunggu persetujuan Bang Fahri.** Cerita diubah pada 25 Des 2026 karena pemain sekarang menjadi pengelola halte.

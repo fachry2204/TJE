@@ -1,17 +1,5 @@
 {
   "modal_awal": 15000000,
-  "pengali_kontrak": 1.2,
-  "porsi_uang_muka": 0.5,
-  "bobot_kualitas": {
-    "ketelitian": 0.6,
-    "bahan": 0.25,
-    "tukang": 0.15
-  },
-  "mutu_bahan_standar": 80,
-  "keahlian_tukang_awal": 70,
-  "batas_lulus": 60,
-  "batas_bonus": 80,
-  "bonus_reputasi": 5,
   "waktu": {
     "jam_buka": 5,
     "jam_tutup": 22,

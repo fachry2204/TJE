@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/dunia/dunia.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/dunia/pekerjaan.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/dunia/suara.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/dunia/kota.gd" id="5"]
@@ -15,9 +14,6 @@ script = ExtResource("5")
 
 [node name="Lalin" type="Node" parent="."]
 script = ExtResource("7")
-
-[node name="Pekerjaan" type="MeshInstance3D" parent="."]
-script = ExtResource("2")
 
 [node name="Benda" type="Node3D" parent="."]
 

@@ -52,8 +52,8 @@ func pengali() -> int:
 		return 1
 	return int(_data["pengali_sendiri"] if hadir.size() == 1 else _data["pengali_bersamaan"])
 
-func penumpang() -> int:
-	return mini(int(_data["penumpang_dasar"]) * pengali(), int(_data["penumpang_maksimal"]))
+func penumpang(dasar: int) -> int:
+	return mini(dasar * pengali(), int(_data["penumpang_maksimal"]))
 
 func nama(siapa: Array) -> String:
 	return ", ".join(siapa.map(func(i: int) -> String: return DataGame.teks(_data["tokoh"][i]["nama"])))

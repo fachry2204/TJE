@@ -3,11 +3,12 @@ class_name Lahan
 
 const METER := 40.0
 const LEBAR_DUNIA := 4000.0
-const AWAL := Vector2(2280, 770)
 const DIRMAN := Vector2(1812, 815)
+const KONTRAKAN := Vector2(1570, 222)  ## depan pintu, di ujung gang
 const LEHA := Vector2(1865, 376)
-const RATNA := Vector2(2085, 825)
-const BAHAN := Vector2(1732, 893)
+const RATNA := Vector2(1530, 862)
+## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
+static var tingkat := 1
 const ZEBRA := Rect2(2010, 440, 110, 775)
 
 ## Jalan layang khusus busway, sekitar 60 m di timur deret ruko: median habis di MEDIAN_HABIS, tanjakan mulai di LAYANG.
@@ -19,19 +20,20 @@ const JALUR: Array[Rect2] = [
 	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
 	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
 	Rect2(1650, 725, 2330, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+## Bagian halte yang bisa diinjak: masih rata tanah, atau sudah berperon dengan ramp.
+const HALTE_BAWAH: Array[Rect2] = [Rect2(375, 742, 1300, 170)]
+const HALTE_PERON: Array[Rect2] = [Rect2(378, 750, 952, 154), Rect2(1320, 748, 340, 52), Rect2(1340, 818, 335, 94), Rect2(1632, 742, 40, 170)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
 const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
 const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]
 const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
 const JAJAN := {"warkop": Vector2(3290, 82), "bubur": Vector2(960, 385), "esteh": Vector2(1290, 385), "gorengan": Vector2(1410, 385)}
-const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 889, 112, 16)]
-
-static func ukuran() -> Vector2:
-	var t: Dictionary = DataGame.ambil("tahap")["tahap_1"]
-	return Vector2(float(t["panjang_m"]), float(t["lebar_m"])) * METER
+const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 880, 112, 24)]
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
+	if tingkat >= 2 and p.y > 736 and p.y < 920 and p.x > Halte.X0 * METER and p.x < Halte.RAMP * METER and (p.x < Halte.X1 * METER or p.y < 809):
+		return lerpf(Halte.LANTAI, 0.17, clampf((p.x / METER - Halte.X1 - 1.4) / (Halte.RAMP - Halte.X1 - 1.4), 0, 1))
 	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) or (p.x > MEDIAN_HABIS and p.y > 450 and p.y < 1205) else 0.15
 
 ## Tinggi jalan layang dalam meter: melengkung halus 20 m, lalu menanjak tetap 8 persen.
@@ -53,34 +55,7 @@ static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for m in MEJA:
 		if absf(p.x - m.x) < 18 and absf(p.y - m.y) < 14:
 			return false
-	for r in JALUR:
+	for r: Rect2 in JALUR + (HALTE_BAWAH if tingkat < 2 else HALTE_PERON):
 		if r.has_point(p):
 			return true
 	return false
-
-static func titik(langkah: String) -> Array[Vector2]:
-	var u := ukuran()
-	var hasil: Array[Vector2] = []
-	match langkah:
-		"meteran":
-			hasil = [AWAL + Vector2(0, u.y), AWAL + u]
-		"patok":
-			for y: float in [0.0, u.y]:
-				for x: float in [0.0, u.x / 2, u.x]:
-					hasil.append(AWAL + Vector2(x, y))
-		"pagar":
-			for y: float in [0.0, u.y]:
-				for i in 4:
-					hasil.append(AWAL + Vector2(u.x / 8 * (2 * i + 1), y))
-			hasil.append(AWAL + Vector2(0, u.y / 2))
-		"rambu":
-			for r: Dictionary in DataGame.ambil("tahap")["tahap_1"]["rambu"]:
-				hasil.append(Vector2(r["x"], r["y"]))
-	return hasil
-
-static func kotak_pagar(indeks: int) -> Rect2:
-	var u := ukuran()
-	var p: Vector2 = titik("pagar")[indeks]
-	if indeks == 8:
-		return Rect2(p.x - 7, p.y - u.y / 2, 14, u.y)
-	return Rect2(p.x - u.x / 8, p.y - 8, u.x / 4, 14)

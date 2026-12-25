@@ -4,7 +4,6 @@ extends Node3D
 ## Letak dalam piksel peta (1 m = 40 px). Daftar gedung dari data/gedung.json, nama dari data/merek.json.
 
 const M := 1.0 / Lahan.METER
-const LANTAI := 1.0  ## tinggi lantai peron
 ## [jam, terang langit, campuran langit senja, warna matahari, kuat matahari, cahaya sekitar, lampu]
 const LANGIT := [
 	[5.0, 0.03, 1.0, Color("8fa3d8"), 0.12, 0.55, 1.0], [5.8, 0.4, 1.0, Color("ffc79c"), 0.7, 0.8, 0.6], [6.6, 0.8, 0.75, Color("ffd9ae"), 1.7, 0.95, 0.0],
@@ -21,8 +20,8 @@ var _menyala: Array[StandardMaterial3D] = []
 var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
-var _huruf := Node3D.new()
-var _penumpang: Array[Orang] = []
+var halte := Halte.new(self)
+var _bahan_huruf: StandardMaterial3D
 var _jam_langit := -9.0
 var _acak := RandomNumberGenerator.new()
 
@@ -32,19 +31,10 @@ func _ready() -> void:
 	_siapkan_bahan()
 	_tanah()
 	_gedung()
-	_halte()
-	_lorong()
+	add_child(halte)
 	_warung()
 	_jalanan()
-	_padat.append(PackedFloat32Array([9.0, 33.2, 18.2, 23.2, 6.0]))
-	_padat.append(PackedFloat32Array([33.0, 50.2, 18.2, 20.5, 4.0]))
 	set_jam(8.0)
-
-## Huruf di atap selalu terbaca dari sisi kamera, seperti dua muka papan aslinya.
-func _process(_delta: float) -> void:
-	var k := get_viewport().get_camera_3d()
-	if k:
-		_huruf.rotation.y = 0.0 if k.global_position.z > _huruf.position.z else PI
 
 ## Browser dan HP memakai renderer ringan: bayangan lebih dekat dan benda jauh tidak digambar.
 static func ringan() -> bool:
@@ -97,11 +87,11 @@ static func _gambar(nama: String) -> StandardMaterial3D:
 	return m
 
 ## Dipakai kamera supaya tidak masuk ke dalam gedung atau halte.
-static func tertutup(p: Vector3) -> bool:
+static func tertutup(p: Vector3, dari: Vector3) -> bool:
 	for k in _padat:
 		if p.x > k[0] and p.x < k[1] and p.z > k[2] and p.z < k[3] and p.y < k[4]:
 			return true
-	return p.y < 0.3
+	return p.y < 0.3 or Halte.menutup(p, dari)
 
 func _siapkan_bahan() -> void:
 	var naik := func(m: ORMMaterial3D, kali: float) -> ORMMaterial3D:
@@ -139,14 +129,29 @@ func _tulis(isi: String, p: Vector3, w: float, h: float, warna: Color, putar := 
 	add_child(l)
 	return l
 
-func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987")) -> void:
+func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987"), induk: Node3D = self) -> void:
 	var l := OmniLight3D.new()
 	l.position = p
 	l.omni_range = jarak
 	l.light_color = warna
 	l.set_meta("kuat", kuat)
 	_lampu.append(l)
-	add_child(l)
+	induk.add_child(l)
+	_jam_langit = -9.0  # lampu baru ikut terang langit pada giliran berikutnya
+
+## Lampu halte lama dibuang sebelum halte dibangun ulang.
+func lupakan_lampu() -> void:
+	_lampu.assign(_lampu.filter(func(l: OmniLight3D) -> bool: return l.get_parent() == self))
+
+func bahan_huruf() -> StandardMaterial3D:
+	if _bahan_huruf == null:
+		_bahan_huruf = StandardMaterial3D.new()
+		_bahan_huruf.albedo_color = Color.WHITE
+		_bahan_huruf.emission_enabled = true
+		_bahan_huruf.emission = Color("dfe8ff")
+		_menyala.append(_bahan_huruf)
+	_jam_langit = -9.0
+	return _bahan_huruf
 
 # ---------- Langit ----------
 
@@ -549,159 +554,6 @@ func _kendaraan(n: Node3D, x: float, y: float, putar: float) -> void:
 	n.rotation.y = putar
 	add_child(n)
 
-# ---------- Halte barat ----------
-
-func _halte() -> void:
-	const ABU := Color("6f7178")
-	const TUA := Color("4c4e55")
-	const PUTIH := Color("e3e6e6")
-	const BIRU := Color("1f78d1")
-	const RUAS := 2.175  ## pintu halte pas dengan pintu bus yang berhenti di Lalin.HALTE_X
-	var x0 := Lalin.HALTE_X * M - RUAS * 4.5
-	var x1 := x0 + RUAS * 11
-	var z0 := 18.4
-	var z1 := 22.98
-	var tengah := (x0 + x1) / 2
-	var zt := (z0 + z1) / 2
-	var p := Perakit.new()
-	var kaca := Perakit.new()
-	p.kotak(Vector3(tengah, 0.1, zt), Vector3(x1 - x0, LANTAI - 0.1, z1 - z0), Color("6a6c71"))
-	p.kotak(Vector3(tengah, LANTAI - 0.06, zt), Vector3(x1 - x0 + 0.1, 0.08, z1 - z0 + 0.1), Color("a9a59a"))
-	p.kotak(Vector3(tengah, LANTAI + 0.02, zt), Vector3(x1 - x0 - 1, 0.012, 0.3), Color("d9a92c"))
-	for sisi: float in [-1.0, 1.0]:
-		var z := z0 if sisi < 0 else z1
-		for i in 12:
-			p.kotak(Vector3(x0 + i * RUAS, 0.2, z), Vector3(0.2, 4.2, 0.2), ABU)
-		for i in 11:
-			var a := x0 + i * RUAS + 0.1
-			var c := a + RUAS / 2 - 0.1
-			var w := RUAS - 0.2
-			# jalusi di atas semua ruas
-			p.kotak(Vector3(c, LANTAI + 2.45, z), Vector3(w, 0.75, 0.06), Color("3f4146"))
-			for k in 4:
-				p.kotak(Vector3(c, LANTAI + 2.5 + k * 0.18, z + 0.05 * sisi), Vector3(w, 0.09, 0.06), PUTIH)
-			if i in [2, 4, 6]:
-				for s: float in [-1.0, 1.0]:
-					p.kotak(Vector3(c + s * (w / 2 - 0.06), LANTAI, z), Vector3(0.12, 2.45, 0.14), PUTIH)
-					kaca.kotak(Vector3(c + s * (w / 2 - 0.22), LANTAI + 0.1, z - 0.1 * sisi), Vector3(0.34, 2.2, 0.03), Color(0.55, 0.72, 0.78, 0.45))
-				p.kotak(Vector3(c, LANTAI + 2.2, z), Vector3(w, 0.24, 0.16), Color("4a4fa8"))
-				p.kotak(Vector3(c, LANTAI - 0.04, z + 0.12 * sisi), Vector3(w, 0.06, 0.42), Color("e3b52c"))
-				p.kotak(Vector3(c, LANTAI + 2.52, z + 0.35 * sisi), Vector3(RUAS + 0.1, 0.07, 0.75), Color("d0573a"), Basis(Vector3.RIGHT, 0.32 * sisi))
-				var l := Perakit.tulis("HATI-HATI MELANGKAH", w * 0.9, 0.14, Color("2a2418"))
-				l.position = Vector3(c, LANTAI + 0.025, z + 0.13 * sisi)
-				l.rotation = Vector3(-PI / 2, 0.0 if sisi > 0 else PI, 0)
-				add_child(l)
-				continue
-			if i in [0, 10]:
-				p.kotak(Vector3(c, LANTAI, z), Vector3(w, 2.45, 0.08), Color("c9cac5"))
-				p.kotak(Vector3(c, LANTAI, z), Vector3(0.05, 2.45, 0.11), ABU)
-				continue
-			if i == 8:
-				for k in 17:
-					p.kotak(Vector3(c, LANTAI + 0.05 + k * 0.14, z), Vector3(w, 0.07, 0.09), PUTIH)
-				continue
-			kaca.kotak(Vector3(c, LANTAI, z), Vector3(w, 2.45, 0.02), Color(0.55, 0.72, 0.78, 0.33))
-			for k in 4:
-				p.kotak(Vector3(a + k * (w - 0.05) / 3 + 0.02, LANTAI, z), Vector3(0.05, 2.45, 0.07), PUTIH)
-			for k in 5:
-				p.kotak(Vector3(c, LANTAI + k * 0.6, z), Vector3(w, 0.05, 0.07), PUTIH)
-			if i in [3, 5]:
-				p.kotak(Vector3(c, LANTAI + 1.1, z + 0.03 * sisi), Vector3(w, 0.75, 0.06), BIRU)
-				if i == 5:
-					_tulis("{halte}", Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), w * 0.86, 0.4, Color.WHITE, 0.0 if sisi > 0 else PI)
-				else:
-					_lencana(Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), 0.32, 0.0 if sisi > 0 else PI)
-	for x: float in [x0, x1]:
-		if x == x0:
-			p.kotak(Vector3(x, LANTAI, zt), Vector3(0.1, 2.9, z1 - z0), Color("c9cac5"))
-	# bangku panjang dan mesin tap di dalam
-	for x: float in [x0 + 3.5, x0 + 12.2, x0 + 17]:
-		p.kotak(Vector3(x, LANTAI + 0.42, zt), Vector3(2.2, 0.06, 0.4), Color("b9bdc0"))
-		for s: float in [-0.9, 0.9]:
-			p.kotak(Vector3(x + s, LANTAI, zt), Vector3(0.06, 0.42, 0.3), ABU)
-	for i in 4:
-		var z := z0 + 0.75 + i * 1.03
-		p.kotak(Vector3(x1 - 2.2, LANTAI, z), Vector3(1.1, 0.95, 0.24), Color("d9dcdd"))
-		p.kotak(Vector3(x1 - 1.85, LANTAI + 0.95, z), Vector3(0.24, 0.14, 0.2), Color("1b4f9a"))
-		if i < 3:
-			p.batang(Vector3(x1 - 2.2, LANTAI + 0.65, z + 0.1), Vector3(x1 - 2.2, LANTAI + 0.65, z + 0.75), 0.05, Color("c8261c"))
-	# lis atap merah bata yang miring keluar
-	var ya := LANTAI + 3.3
-	p.limas(Vector3(x0 - 0.1, ya, z0 - 0.1), Vector3(x1 + 0.1, ya + 0.95, z1 + 0.1), 0.38, Color("b9452f"), Color("a3a29c"))
-	p.kotak(Vector3(tengah, ya + 0.95, zt), Vector3(x1 - x0 + 0.3, 0.07, z1 - z0 + 0.3), Color("d9694d"))
-	p.kotak(Vector3(tengah, ya + 1.02, zt), Vector3(x1 - x0 - 0.3, 0.03, z1 - z0 - 0.3), Color("9d9c96"))
-	# rangka huruf di atap, menghadap dua arah
-	_huruf.position = Vector3(tengah, ya + 1.95, zt)
-	add_child(_huruf)
-	for sisi: float in [1.0]:
-		var z := zt
-		p.kotak(Vector3(tengah, ya + 1.2, z), Vector3(17.5, 0.08, 0.08), Color("3a3c40"))
-		for i in 12:
-			p.kotak(Vector3(tengah - 8.5 + i * 1.545, ya + 1.0, z), Vector3(0.07, 0.25, 0.07), Color("3a3c40"))
-		var h := TextMesh.new()
-		h.font = Gaya.TEBAL
-		h.text = DataGame.teks("{halte}")
-		h.font_size = 100
-		h.depth = 0.16
-		h.pixel_size = minf(14.2 / Gaya.TEBAL.get_string_size(h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x, 0.0165)
-		var bahan := StandardMaterial3D.new()
-		bahan.albedo_color = Color.WHITE
-		bahan.emission_enabled = true
-		bahan.emission = Color("dfe8ff")
-		_menyala.append(bahan)
-		h.material = bahan
-		var m := MeshInstance3D.new()
-		m.mesh = h
-		m.position = Vector3(1.5, 0, 0)
-		_huruf.add_child(m)
-		_lencana(Vector3(-7.2, 0, 0), 0.62, 0, _huruf)
-	# tiang ujung timur yang miring
-	for z: float in [z0 - 0.05, z1 + 0.05]:
-		p.batang(Vector3(x1 - 0.4, LANTAI, z), Vector3(x1 + 0.6, ya, z), 0.32, TUA)
-	# ujung barat: papan nama gelap, toren biru, pot bunga
-	p.kotak(Vector3(x0 - 0.1, ya - 1.0, zt), Vector3(0.14, 0.95, 3.6), Color("2b2d31"))
-	_tulis("{halte}", Vector3(x0 - 0.19, ya - 0.52, zt), 3.3, 0.6, Color.WHITE, -PI / 2)
-	for x: float in [x0 - 2.5, x0 - 1.1]:
-		for z: float in [zt - 0.7, zt + 0.7]:
-			p.batang(Vector3(x, 0.15, z), Vector3(x, 2.7, z), 0.1, Color("26282b"))
-		p.batang(Vector3(x, 0.4, zt - 0.7), Vector3(x, 2.5, zt + 0.7), 0.06, Color("26282b"))
-	p.batang(Vector3(x0 - 2.5, 0.4, zt + 0.7), Vector3(x0 - 1.1, 2.5, zt + 0.7), 0.06, Color("26282b"))
-	p.kotak(Vector3(x0 - 1.8, 2.7, zt), Vector3(1.8, 0.1, 1.8), Color("26282b"))
-	p.silinder(Vector3(x0 - 1.8, 2.8, zt), Vector3(x0 - 1.8, 4.3, zt), 0.78, 0.78, Color("2348b8"), 18)
-	p.silinder(Vector3(x0 - 1.8, 4.3, zt), Vector3(x0 - 1.8, 4.55, zt), 0.78, 0.3, Color("3a62d0"), 18)
-	for i in 3:
-		p.silinder(Vector3(x0 - 1.8, 3.1 + i * 0.4, zt), Vector3(x0 - 1.8, 3.15 + i * 0.4, zt), 0.8, 0.8, Color("17348c"), 18)
-		p.silinder(Vector3(x0 - 4.2, 0.15, 19.4 + i * 1.3), Vector3(x0 - 4.2, 0.75, 19.4 + i * 1.3), 0.32, 0.42, Color("bdb7ab"), 10)
-		p.bola(Vector3(x0 - 4.2, 1.0, 19.4 + i * 1.3), Vector3(0.5, 0.42, 0.5), Color("3f7a42"))
-		p.bola(Vector3(x0 - 4.1, 1.3, 19.6 + i * 1.3), Vector3(0.12, 0.12, 0.12), Color("e0457b"), 4, 6)
-	pasang(p)
-	var mk := Perakit.bahan(0.1)
-	mk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mk.vertex_color_is_srgb = true
-	mk.metallic_specular = 0.7
-	pasang(kaca, mk, false)
-	for x: float in [x0 + 6, x0 + 17]:
-		lampu_di(Vector3(x, LANTAI + 2.9, zt), 11, 1.5, Color("dfeaff"))
-
-## Titik berdiri ke-`i` di dalam halte, tersebar tapi tetap.
-static func titik_halte(i: int) -> Vector3:
-	var x0 := Lalin.HALTE_X * M - 2.175 * 4.5
-	var baris := i % 4
-	var kolom := (i * 7 / 4) % 10
-	return Vector3(x0 + 1.5 + kolom * 1.95 + sin(i * 12.9) * 0.45 + baris * 0.3, LANTAI + 0.02, 18.4 + [0.85, 3.7, 1.75, 2.85][baris] + sin(i * 7.3) * 0.12)
-
-## Jumlah penumpang yang menunggu di halte. Yang datang karena tamu kebanyakan penggemar.
-func atur_penumpang(jumlah: int, dasar: int) -> void:
-	while _penumpang.size() > jumlah:
-		(_penumpang.pop_back() as Orang).queue_free()
-	while _penumpang.size() < jumlah:
-		var i := _penumpang.size()
-		var o := Orang.new(Orang.sembarang(_acak, i >= dasar), ["diam", "tunggu", "ngobrol"][i % 3])
-		o.position = titik_halte(i + 5)
-		o.rotation.y = _acak.randf_range(-0.7, 0.7) + (PI if i % 4 in [0, 2] else 0.0)
-		add_child(o)
-		_penumpang.append(o)
-
 ## Tanda BRT dan bulatan nomor koridor.
 func _lencana(p: Vector3, r: float, putar: float, induk: Node3D = self) -> void:
 	var n := Node3D.new()
@@ -719,44 +571,6 @@ func _lencana(p: Vector3, r: float, putar: float, induk: Node3D = self) -> void:
 	l.position = Vector3(r * 0.95, 0, 0.045)
 	n.add_child(l)
 	induk.add_child(n)
-
-## Ramp turun ke timur, lalu lorong beratap sampai zebra cross.
-func _lorong() -> void:
-	const TUA := Color("4c4e55")
-	const KREM := Color("e6dfc6")
-	var x0 := Lalin.HALTE_X * M + 2.175 * 6.5
-	var x1 := 40.6
-	var z := 19.35
-	var p := Perakit.new()
-	var bidang := PackedVector2Array([Vector2(x0, 0.1), Vector2(x1, 0.1), Vector2(x1, 0.17), Vector2(x0 + 1.4, LANTAI), Vector2(x0, LANTAI)])
-	var r := Perakit.new()
-	r.prisma(bidang, [0.85], Color("8b8d90"))
-	var m := pasang(r)
-	m.position.z = z
-	for s: float in [-0.85, 0.85]:
-		for t: float in [0.45, 0.9]:
-			p.batang(Vector3(x0, LANTAI + t, z + s), Vector3(x0 + 1.4, LANTAI + t, z + s), 0.06, KREM)
-			p.batang(Vector3(x0 + 1.4, LANTAI + t, z + s), Vector3(x1, 0.17 + t, z + s), 0.06, KREM)
-		for i in 17:
-			var x := lerpf(x0, x1, i / 16.0)
-			var y := lerpf(LANTAI, 0.17, clampf((x - x0 - 1.4) / (x1 - x0 - 1.4), 0, 1))
-			p.batang(Vector3(x, y, z + s), Vector3(x, y + 0.9, z + s), 0.045, KREM)
-	p.kotak(Vector3((x0 + x1) / 2, 3.6, z), Vector3(x1 - x0 + 0.4, 0.22, 2.3), TUA)
-	for i in 3:
-		for s: float in [-1.0, 1.0]:
-			p.kotak(Vector3(lerpf(x0 + 0.4, x1 - 0.2, i / 2.0), 0.15, z + s), Vector3(0.18, 3.5, 0.18), Color("6f7178"))
-	var a := x1 + 0.4
-	var b := 50.0
-	p.limas(Vector3(a, 2.75, z - 0.9), Vector3(b, 3.05, z + 0.9), 0.2, Color("8a8272"), Color("c9c2ae"))
-	for i in 5:
-		p.kotak(Vector3(lerpf(a + 0.3, b - 0.3, i / 4.0), 0.15, z - 0.8), Vector3(0.14, 2.65, 0.14), TUA)
-	p.kotak(Vector3(46, 2.05, z), Vector3(1.9, 0.62, 0.08), Color("1d2430"))
-	pasang(p)
-	for putar: float in [0.0, PI]:
-		var l := Perakit.tulis("Rute Tujuan\n13  Tegal Mampang", 1.7, 0.52, Color.WHITE)
-		l.position = Vector3(46, 2.36, z + (0.05 if putar == 0 else -0.05))
-		l.rotation.y = putar
-		add_child(l)
 
 # ---------- Warung, tenda, jalanan ----------
 
@@ -787,6 +601,23 @@ func _warung() -> void:
 		p.silinder(c + Vector3(-1.7 + i * 0.36, 1.3, 0.2), c + Vector3(-1.7 + i * 0.36, 1.35, 0.2), 0.14, 0.14, Color("b3261e"), 10)
 	p.silinder(c + Vector3(1.2, 1.0, 0), c + Vector3(1.2, 1.35, 0), 0.24, 0.24, Color("b9bdc0"), 14)
 	_garis_atap(p, c.x, c.z + 1.25, 4.9, 2.1, 2.4, 3.0, [Color("d43d2a"), Color("f6eedc")])
+	# kontrakan di ujung gang
+	var rumah := di(Lahan.KONTRAKAN.x, Lahan.KONTRAKAN.y - 90, 0.13)
+	p.kotak(rumah, Vector3(4.6, 3.0, 3.6), Color("9fc4b7"))
+	p.kotak(rumah + Vector3(0, 0, 0.02), Vector3(4.64, 0.7, 3.62), Color("5f8f86"))
+	p.kotak(rumah + Vector3(0, 3.0, 0.35), Vector3(5.0, 0.12, 4.6), Color("9b4a35"))
+	var muka := rumah + Vector3(0, 0, 1.81)
+	p.kotak(muka + Vector3(0, 0, 0), Vector3(1.0, 2.1, 0.08), Color("e8e2d2"))
+	p.kotak(muka + Vector3(0, 0, 0.03), Vector3(0.84, 2.02, 0.08), Color("6f4b2a"))
+	p.bola(muka + Vector3(0.32, 1.0, 0.09), Vector3(0.04, 0.04, 0.04), Color("d9a92c"), 4, 6)
+	for s: float in [-0.95, 0.95]:
+		p.kotak(muka + Vector3(s, 1.1, 0), Vector3(0.6, 0.8, 0.08), Color("e8e2d2"))
+		p.kotak(muka + Vector3(s, 1.16, 0.03), Vector3(0.48, 0.68, 0.06), Color("ffd98a"))
+	p.kotak(muka + Vector3(0, 0, 0.45), Vector3(1.1, 0.03, 0.6), Color("a33b32"))
+	p.kotak(muka + Vector3(0, 2.3, 0.03), Vector3(1.9, 0.42, 0.06), Color("f4f1e6"))
+	_tulis("KONTRAKAN MPOK LEHA", muka + Vector3(0, 2.51, 0.07), 1.75, 0.26, Color("9a1b22"))
+	lampu_di(muka + Vector3(0, 2.85, 0.5), 5, 1.4)
+	_padat.append(PackedFloat32Array([rumah.x - 2.4, rumah.x + 2.4, rumah.z - 2, rumah.z + 1.9, 3.4]))
 	# tenda Pak Dirman di median
 	var t := di(1812, 812, 0.15)
 	for x: float in [-1.5, 1.5]:
@@ -795,6 +626,7 @@ func _warung() -> void:
 	p.limas(t + Vector3(-0.2, 2.25, -0.1), t + Vector3(0.2, 2.95, 0.1), 1.6, Color("2b6cb3"), Color("4a8ad0"))
 	p.kotak(t + Vector3(0.95, 0, 0.1), Vector3(0.7, 0.65, 0.5), Color("8a6236"))
 	p.kotak(t + Vector3(0.95, 0.66, 0.1), Vector3(0.6, 0.02, 0.42), Color("eceadf"))
+	_perabot("plastic_monobloc_chair_01", di(Lahan.DIRMAN.x, Lahan.DIRMAN.y, 0.15), 0.0)
 	# tumpukan bahan
 	var b := di(1732, 893, 0.15)
 	for i in 6:

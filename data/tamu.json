@@ -7,7 +7,6 @@
   "lama_menit": 90,
   "jam_mulai": 7,
   "jam_akhir": 20,
-  "penumpang_dasar": 4,
   "penumpang_maksimal": 40,
   "tokoh": [
     {"nama": "{tamu_1}", "model": "tamu1"},

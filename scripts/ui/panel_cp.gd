@@ -17,7 +17,7 @@ func _init(k: Keadaan) -> void:
 	gulung.add_child(kolom)
 	add_child(gulung)
 	kolom.add_child(Gaya.tulisan("Permainan ini", 22, Gaya.ORANYE, true))
-	_atur(level, 1, 20, 1, k.level_halte)
+	_atur(level, 1, DataGame.ambil("halte")["tingkat"].size(), 1, k.level_halte)
 	level.value_changed.connect(func(v: float) -> void: k.level_halte = int(v))
 	kolom.add_child(_baris("Level halte", level))
 	_atur(kas, -1000000000, 1000000000, 500000, k.kas)

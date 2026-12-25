@@ -7,17 +7,16 @@
       ["peluang_bersamaan", "Peluang datang bersamaan", 0, 1, 0.01],
       ["pengali_sendiri", "Pengali penumpang, datang sendiri", 1, 10, 1],
       ["pengali_bersamaan", "Pengali penumpang, datang bersamaan", 1, 20, 1],
-      ["lama_menit", "Lama di halte (menit game)", 10, 150, 5],
-      ["penumpang_dasar", "Penumpang biasa di halte", 0, 20, 1]]},
+      ["lama_menit", "Lama di halte (menit game)", 10, 150, 5]]},
     {"judul": "Ekonomi", "berkas": "ekonomi", "isi": [
-      ["modal_awal", "Modal awal (main baru)", 0, 1000000000, 1000000],
-      ["pengali_kontrak", "Pengali nilai kontrak", 1, 5, 0.05],
-      ["porsi_uang_muka", "Porsi uang muka", 0, 1, 0.05],
-      ["batas_lulus", "Nilai lulus inspeksi", 0, 100, 1],
-      ["batas_bonus", "Nilai dapat bonus", 0, 100, 1],
-      ["bonus_reputasi", "Bonus reputasi", 0, 100, 1]]},
+      ["modal_awal", "Modal awal (main baru)", 0, 1000000000, 1000000]]},
+    {"judul": "Halte", "berkas": "halte", "isi": [
+      ["per_penumpang", "Pemasukan per penumpang (Rp)", 0, 100000, 500],
+      ["sewa_mingguan", "Sewa kontrakan per minggu (Rp)", 0, 10000000, 50000],
+      ["pegawai/maksimal", "Pegawai paling banyak per jabatan", 1, 2, 1],
+      ["armada/maksimal", "Bus paling banyak", 1, 12, 1],
+      ["masalah/batas_menit", "Batas waktu masalah (menit game)", 10, 300, 5]]},
     {"judul": "Energi", "berkas": "makanan", "isi": [
-      ["energi/per_kerja", "Energi per pekerjaan", 0, 50, 1],
       ["energi/per_detik_lari", "Energi per detik lari", 0, 20, 0.1],
       ["energi/batas_duduk", "Batas pulih dengan duduk", 0, 100, 5]]},
     {"judul": "Waktu", "berkas": "ekonomi", "isi": [

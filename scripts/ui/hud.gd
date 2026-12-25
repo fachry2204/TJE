@@ -5,16 +5,18 @@ extends CanvasLayer
 signal bicara
 signal keluar
 signal minta_cp
+signal minta_kelola
 signal _lanjut
 signal _dipilih(kunci: String)
 
 var _potret: PanggungTokoh
-var _jam := Gaya.tulisan("", 34, Gaya.KREM, true)
-var _hari := Gaya.tulisan("", 15, Color("cfc3ae"))
-var _kas := Gaya.tulisan("", 20, Gaya.KREM, true)
+var _jam := Gaya.tulisan("", 20, Gaya.KREM, true)
+var _hari := Gaya.tulisan("", 12, Color("cfc3ae"))
+var _kas := Gaya.tulisan("", 15, Gaya.KREM, true)
+var _orang := Gaya.tulisan("", 15, Gaya.KREM, true)
 var _energi := ProgressBar.new()
-var _puas := Gaya.tulisan("", 20, Gaya.KREM, true)
-var _target := Gaya.tulisan("", 20, Gaya.HITAM, true)
+var _puas := Gaya.tulisan("", 15, Gaya.KREM, true)
+var _target := Gaya.tulisan("", 17, Gaya.HITAM, true)
 var _petunjuk := Gaya.tulisan("", 19)
 var _petunjuk_kotak := PanelContainer.new()
 var _toast := PanelContainer.new()
@@ -34,8 +36,6 @@ var _lapis := ColorRect.new()
 
 var _dialog_aktif := false
 var _jendela: Control
-var _teks_alat := ""
-var _tikus := false
 var _interaksi_baru := false
 var _waktu := 0.0
 
@@ -54,18 +54,18 @@ func _ready() -> void:
 
 func _buat_atas() -> void:
 	_energi.show_percentage = false
-	_energi.custom_minimum_size = Vector2(120, 14)
+	_energi.custom_minimum_size = Vector2(70, 8)
 	_energi.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	_energi.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_energi.add_theme_stylebox_override("background", Gaya.kotak(Color("4a443f"), 5, 0))
 	_energi.add_theme_stylebox_override("fill", Gaya.kotak(Color.WHITE, 5, 0))
 	var kiri := PanelContainer.new()
-	kiri.position = Vector2(20, 18)
-	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 10, 12))
+	kiri.position = Vector2(14, 12)
+	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.8), 8, 7))
 	kiri.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var baris := HBoxContainer.new()
-	baris.add_theme_constant_override("separation", 22)
-	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Kas", 15, Color("cfc3ae")), _kas], [Gaya.tulisan("Kepuasan", 15, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 15, Color("cfc3ae")), _energi]]:
+	baris.add_theme_constant_override("separation", 16)
+	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -96,6 +96,17 @@ func _buat_atas() -> void:
 	j.offset_bottom = 69
 	j.pressed.connect(jeda)
 	_akar.add_child(j)
+	var m := Gaya.tombol("Kelola")
+	m.custom_minimum_size = Vector2(130, 48)
+	m.focus_mode = Control.FOCUS_NONE
+	m.tooltip_text = "Bangun, dekorasi, pegawai, laporan (M)"
+	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	m.offset_left = -150
+	m.offset_right = -20
+	m.offset_top = 80
+	m.offset_bottom = 128
+	m.pressed.connect(func() -> void: minta_kelola.emit())
+	_akar.add_child(m)
 
 func _buat_bawah() -> void:
 	for k: PanelContainer in [_petunjuk_kotak, _toast]:
@@ -163,9 +174,6 @@ func arah_jalan() -> Vector2:
 	# Tombol: jalan, Shift lari. Joystik: makin jauh digeser makin cepat.
 	return v.normalized() * (1.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 0.55) if v != Vector2.ZERO else _sentuh.arah
 
-func alat_ditahan() -> bool:
-	return _tikus or _sentuh.alat or Input.is_physical_key_pressed(KEY_SPACE)
-
 func interaksi_ditekan() -> bool:
 	var ya := _interaksi_baru or _sentuh.interaksi_baru
 	_interaksi_baru = false
@@ -179,8 +187,8 @@ func ambil_geser() -> Vector2:
 	g.x += (float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))) * 420 * get_process_delta_time()
 	return g
 
-func atur_tombol(interaksi: bool, alat: bool) -> void:
-	_sentuh.atur(interaksi, alat)
+func atur_tombol(interaksi: bool) -> void:
+	_sentuh.atur(interaksi)
 	if not interaksi:
 		interaksi_ditekan()
 
@@ -194,8 +202,6 @@ func _input(e: InputEvent) -> void:
 			else:
 				_lanjut.emit()
 		return
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
-		_tikus = false
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
@@ -206,18 +212,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		_sentuh.sentuhan(e)
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
-		_tikus = e.pressed
-	elif e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_RIGHT and e.device != InputEvent.DEVICE_ID_EMULATION:
+	elif e is InputEventMouseMotion and e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT) and e.device != InputEvent.DEVICE_ID_EMULATION:
 		_sentuh.geser += e.relative
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.ambil("cp")["aktif"]:
 		minta_cp.emit()
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
+		minta_kelola.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F:
 		_interaksi_baru = true
 
 func _mulai_sibuk() -> void:
 	_sentuh.lepas()
-	_tikus = false
 	_interaksi_baru = false
 	_akar.modulate.a = 0.0 if _dialog_aktif else 0.35
 
@@ -234,14 +239,13 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_jam.text = k.jam_teks()
 	_hari.text = "Hari %d" % k.hari
 	_kas.text = DataGame.rupiah(k.kas)
-	_puas.text = "Belum buka"
+	_orang.text = str(int(k.penumpang_hari))
+	_puas.text = "%d%%" % roundi(k.kepuasan)
 	_energi.value = k.energi
-	(_energi.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Pekerjaan.HIJAU if k.energi > 50 else (Color("ffc93c") if k.energi > DataGame.nilai("makanan", "energi/peringatan") else Pekerjaan.MERAH)
+	(_energi.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Gaya.HIJAU if k.energi > 50 else (Color("ffc93c") if k.energi > DataGame.nilai("makanan", "energi/peringatan") else Gaya.MERAH)
 	var teks := ""
 	if petunjuk != "":
 		teks = petunjuk if _sentuh.visible else "[F]  " + petunjuk
-	elif _teks_alat != "" and _sentuh.ada_alat:
-		teks = _teks_alat if _sentuh.visible else "[Klik kiri / Spasi]  " + _teks_alat
 	_petunjuk.text = teks
 	_petunjuk_kotak.visible = teks != ""
 	_petunjuk_kotak.reset_size()
@@ -256,9 +260,8 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 		_panah_titik = p.clamp(aman.position, aman.end)
 		_panah.set_meta("arah", (p - _panah_titik).angle() if _panah_tepi else PI / 2)
 
-func atur_target(teks: String, teks_alat: String) -> void:
+func atur_target(teks: String) -> void:
 	_target.text = teks
-	_teks_alat = teks_alat
 
 func _gambar_panah() -> void:
 	if not _panah_titik.is_finite() or sibuk():
@@ -330,7 +333,7 @@ func laporan(judul: String, baris: Array, tombol: String) -> void:
 		var kiri := Gaya.tulisan(b[0], 22, Color("cfc3ae"))
 		kiri.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(kiri)
-		h.add_child(Gaya.tulisan(b[1], 24, Pekerjaan.MERAH if b[1] == "Bongkar" else Gaya.KREM, true))
+		h.add_child(Gaya.tulisan(b[1], 24, Gaya.KREM, true))
 		kolom.add_child(h)
 	var t := Gaya.tombol(tombol)
 	kolom.add_child(t)
@@ -338,29 +341,32 @@ func laporan(judul: String, baris: Array, tombol: String) -> void:
 	await t.pressed
 	_tutup()
 
-## Mengembalikan kunci pilihan, atau "" kalau batal.
-func pilih(judul: String, opsi: Dictionary) -> String:
+## Mengembalikan nomor tombol yang dipilih.
+func pilih(judul: String, cerita: String, opsi: Array) -> int:
 	var kolom := _buka(judul, 560)
-	var baris := HBoxContainer.new()
-	baris.add_theme_constant_override("separation", 14)
-	for kunci: String in opsi:
-		var b := Gaya.tombol(opsi[kunci], false)
-		b.icon = load("res://aset/gambar/rambu_%s.png" % kunci)
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.add_theme_font_size_override("font_size", 17)
-		b.custom_minimum_size = Vector2(212, 190)
-		b.pressed.connect(func() -> void: _dipilih.emit(kunci))
-		baris.add_child(b)
-	kolom.add_child(baris)
-	var batal := Gaya.tombol("Nanti dulu", false)
-	batal.pressed.connect(func() -> void: _dipilih.emit(""))
-	kolom.add_child(batal)
-	(baris.get_child(0) as Button).grab_focus.call_deferred()
+	var c := Gaya.tulisan(cerita, 20, Color("cfc3ae"))
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	kolom.add_child(c)
+	for i in opsi.size():
+		var b := Gaya.tombol(opsi[i], i == 0)
+		b.pressed.connect(func() -> void: _dipilih.emit(str(i)))
+		kolom.add_child(b)
+		if i == 0:
+			b.grab_focus.call_deferred()
 	var hasil: String = await _dipilih
 	_tutup()
-	return hasil
+	return int(hasil)
+
+## Panel manager. Selesai saat ditutup.
+func kelola(k: Keadaan, tab: int) -> void:
+	var kolom := _buka("Kelola halte", 900)
+	kolom.add_child(PanelKelola.new(k, tab))
+	var tutup := Gaya.tombol("Tutup")
+	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
+	kolom.add_child(tutup)
+	tutup.grab_focus.call_deferred()
+	await _dipilih
+	_tutup()
 
 ## Daftar jajanan. Mengembalikan nomor pilihan, atau -1 kalau selesai.
 func jajan(judul: String, menu: Array, k: Keadaan) -> int:
@@ -386,7 +392,7 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 420)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / ambil barang: F\nPakai alat: klik kiri atau spasi\nPutar kamera: Q dan E, tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 18, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)

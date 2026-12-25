@@ -1,0 +1,58 @@
+{
+  "catatan": "Semua angka di sini angka permainan, bukan data asli.",
+  "per_penumpang": 5000,
+  "sewa_mingguan": 350000,
+  "jam_ramai": [[5, 0.5], [6, 1.0], [7, 1.4], [9, 0.8], [11, 0.5], [15, 0.7], [16, 1.2], [17, 1.5], [19, 0.8], [21, 0.3], [22, 0.2]],
+  "tingkat": [
+    {"nama": "Konter biasa", "per_jam": 60, "penumpang": 2, "puas": 25},
+    {"nama": "Peron dan ramp", "per_jam": 110, "penumpang": 3, "puas": 31, "biaya": 5000000, "jam": 8, "kurang": "Penumpang masih nunggu di tanah, sejajar aspal."},
+    {"nama": "Rangka dan atap", "per_jam": 190, "penumpang": 4, "puas": 39, "biaya": 8000000, "jam": 12, "kurang": "Nggak ada atap. Panas kepanasan, hujan kehujanan."},
+    {"nama": "Dinding kaca dan pintu peron", "per_jam": 280, "penumpang": 5, "puas": 46, "biaya": 12000000, "jam": 18, "kurang": "Belum ada dinding dan pintu. Bus lewat, debunya masuk."},
+    {"nama": "Gate tap dan loket", "per_jam": 400, "penumpang": 6, "puas": 53, "biaya": 18000000, "jam": 24, "kurang": "Bayar masih di satu meja. Antreannya mengular."},
+    {"nama": "Listrik, lampu, layar jadwal", "per_jam": 520, "penumpang": 7, "puas": 60, "biaya": 25000000, "jam": 24, "kurang": "Malam gelap, dan nggak ada yang tahu bus kapan datang."},
+    {"nama": "Papan nama dan cat baru", "per_jam": 680, "penumpang": 8, "puas": 66, "biaya": 30000000, "jam": 18, "kurang": "Haltenya sudah bagus, tapi catnya polos dan namanya belum ada."}
+  ],
+  "bus": [
+    {"id": "kecil", "nama": "Bus kecil", "ket": "Lantai rendah, tanpa pintu tengah. Bisa jalan walau halte masih konter.", "tingkat": 1, "kapasitas": 60, "biaya": 4000000},
+    {"id": "diesel", "nama": "Bus besar diesel", "ket": "Pintu tengah tinggi, butuh peron.", "tingkat": 2, "kapasitas": 150, "biaya": 10000000},
+    {"id": "sag_merah", "nama": "Bus besar baru", "ket": "Pintu tengah pas dengan pintu peron.", "tingkat": 4, "kapasitas": 250, "biaya": 18000000},
+    {"id": "byd", "nama": "Bus listrik", "ket": "Paling lega dan senyap. Butuh halte berlistrik.", "tingkat": 6, "kapasitas": 400, "biaya": 28000000}
+  ],
+  "armada": {"maksimal": 8, "harga_jual": 0.5},
+  "dekor": [
+    {"id": "sampah", "nama": "Tempat sampah", "tingkat": 1, "biaya": 500000, "jam": 2, "puas": 2, "kurang": "Nggak ada tempat sampah."},
+    {"id": "bangku", "nama": "Bangku tunggu", "tingkat": 2, "biaya": 3000000, "jam": 4, "puas": 5, "kurang": "Kaki pegel, nggak ada bangku."},
+    {"id": "tanaman", "nama": "Pot bunga", "tingkat": 2, "biaya": 1000000, "jam": 3, "puas": 3, "kurang": "Gersang, nggak ada hijau-hijaunya."},
+    {"id": "pemandu", "nama": "Jalur pemandu tunanetra", "tingkat": 2, "biaya": 2000000, "jam": 4, "puas": 3, "kurang": "Belum ada jalur pemandu buat tunanetra."},
+    {"id": "poster", "nama": "Poster dan peta rute", "tingkat": 4, "biaya": 2000000, "jam": 3, "puas": 4, "kurang": "Dindingnya kosong, peta rute juga nggak ada."},
+    {"id": "kipas", "nama": "Kipas angin", "tingkat": 6, "biaya": 4000000, "jam": 4, "puas": 5, "kurang": "Gerah, nggak ada kipas."},
+    {"id": "mesin", "nama": "Mesin minuman", "tingkat": 6, "biaya": 8000000, "jam": 4, "puas": 3, "tambah_hasil": 0.1, "kurang": "Haus, nggak ada yang jual minum."},
+    {"id": "cctv", "nama": "CCTV", "tingkat": 6, "biaya": 4000000, "jam": 4, "puas": 3, "kurang": "Nggak ada CCTV, rawan copet."}
+  ],
+  "pegawai": {
+    "maksimal": 2,
+    "calon_per_hari": 3,
+    "tanpa_loket": 0.6,
+    "jabatan": [
+      {"id": "pramusapa", "nama": "Pramusapa", "tugas": "Menyapa dan mengarahkan penumpang. Kepuasan naik.", "gaji": 100000, "model": ["kantor1", "kantor2"], "calon": ["Dewi", "Bagas", "Putri", "Yoga", "Ayu", "Reza"]},
+      {"id": "loket", "nama": "Petugas Loket", "tugas": "Melayani kartu dan bayar. Penumpang terlayani lebih banyak.", "gaji": 110000, "model": ["mahasiswa2", "mahasiswa1"], "calon": ["Sinta", "Fajar", "Mega", "Dimas", "Lilis", "Andri"]},
+      {"id": "security", "nama": "Security", "tugas": "Menjaga halte tetap aman dan tertib.", "gaji": 120000, "model": ["satpam", "satpam"], "calon": ["Pak Joko", "Pak Slamet", "Bang Ucok", "Pak Made", "Bang Rojali", "Pak Tarno"]},
+      {"id": "cleaning", "nama": "Cleaning Service", "tugas": "Menjaga halte tetap bersih.", "gaji": 90000, "model": ["warga4", "warga2"], "calon": ["Bu Yati", "Mas Agus", "Bu Tini", "Mas Parno", "Bu Sri", "Mas Udin"]}
+    ]
+  },
+  "masalah": {
+    "jeda_menit": [100, 190],
+    "batas_menit": 75,
+    "puas_dibiarkan": -6,
+    "daftar": [
+      {"jabatan": "cleaning", "judul": "Sampah berserakan", "cerita": "Bungkus gorengan di mana-mana. Ada yang kepeleset.", "opsi": [["Pungut sendiri", 4, 0, "Bersih. Penumpang angkat jempol."], ["Bayar pemulung", 3, 20000, "Beres cepat, botolnya sekalian diangkut."], ["Pura-pura nggak lihat", -5, 0, "Difoto orang, masuk grup RT."]]},
+      {"jabatan": "cleaning", "judul": "Lantai becek", "cerita": "Ada yang numpahin es teh. Semut udah pada absen.", "opsi": [["Pel sampai kering", 4, 0, "Kesat lagi."], ["Kasih kardus", 1, 0, "Lumayan, walau kardusnya ikut becek."]]},
+      {"jabatan": "loket", "judul": "Antrean mengular", "cerita": "Satu orang saldonya kurang, yang belakang mulai nyanyi.", "opsi": [["Bantu layani di loket", 5, 0, "Antrean cair lagi."], ["Bayarin dulu saldonya", 4, 10000, "Orangnya malu, antreannya jalan."], ["Suruh sabar", -4, 0, "Disuruh sabar malah makin nyanyi."]]},
+      {"jabatan": "loket", "judul": "Kartu ketelan", "cerita": "Kartu bapak ini nyangkut. Bapaknya mau ikut masuk.", "opsi": [["Ambilkan pelan-pelan", 4, 0, "Kartu selamat, bapaknya juga."], ["Ganti kartu baru", 3, 20000, "Dapat kartu baru, senyumnya lebar."]]},
+      {"jabatan": "pramusapa", "judul": "Penumpang nyasar", "cerita": "Ibu ini mau ke Pancoran, tapi nunggunya dari tadi di sisi Ciledug.", "opsi": [["Antar ke sisi yang benar", 5, 0, "Didoain dapat jodoh."], ["Tunjuk arah", 2, 0, "Nyampe juga, walau muter dulu."]]},
+      {"jabatan": "pramusapa", "judul": "Kakek bawa barang berat", "cerita": "Kakek bawa karung beras. Katanya oleh-oleh.", "opsi": [["Angkatin karungnya", 5, 0, "Dikasih segenggam beras."], ["Panggil orang buat bantu", 3, 10000, "Karung sampai, punggung selamat."]]},
+      {"jabatan": "security", "judul": "Ribut rebutan tempat", "cerita": "Dua orang rebutan berdiri paling depan. Busnya belum ada.", "opsi": [["Lerai baik-baik", 4, 0, "Ternyata tetangga."], ["Suit batu gunting kertas", 5, 0, "Yang kalah minta best of three."], ["Biarin aja", -5, 0, "Penumpang lain pada pindah halte."]]},
+      {"jabatan": "security", "judul": "Dompet hilang", "cerita": "Mbak ini kehilangan dompet. Satu halte saling lirik.", "opsi": [["Bantu cari", 4, 0, "Ketemu di tasnya sendiri."], ["Kasih ongkos pulang", 4, 20000, "Besoknya balik, uangnya diganti."]]}
+    ]
+  }
+}

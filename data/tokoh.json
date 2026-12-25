@@ -1,5 +1,5 @@
 {
-  "bawaan": {"nama": "Raka", "kelamin": 0, "rambut": 3, "warna_rambut": 0, "kulit": 2, "baju": 0, "warna_baju": 0, "warna_celana": 0, "rompi": 1, "helm": 1, "kacamata": 0},
+  "bawaan": {"nama": "Raka", "kelamin": 0, "rambut": 3, "warna_rambut": 0, "kulit": 2, "baju": 1, "warna_baju": 0, "warna_celana": 0, "rompi": 0, "helm": 0, "kacamata": 0},
   "kelamin": [["Laki-laki", "pria", "Mas"], ["Perempuan", "wanita", "Mbak"]],
   "rambut": [
     [["Cepak", "short01"], ["Rapi", "short02"], ["Belah samping", "short03"], ["Pendek acak", "short04"], ["Gondrong", "long01"], ["Kribo", "afro01"]],

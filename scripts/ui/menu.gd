@@ -14,7 +14,7 @@ func _ready() -> void:
 	judul.add_theme_constant_override("line_spacing", -34)
 	kolom.add_child(judul)
 	kolom.add_child(Gaya.tulisan(DataGame.teks("Halte {halte}"), 26, Color("ffc21c"), true))
-	kolom.add_child(Gaya.tulisan("Bangun haltenya, layani penumpangnya,\ndan pasang nama bapakmu di papan.", 21))
+	kolom.add_child(Gaya.tulisan("Kamu managernya. Bangun halte\ndari konter biasa sampai megah.", 21))
 	var ada := Simpanan.ada()
 	var pertama: Button
 	if ada:
@@ -34,7 +34,7 @@ func _ready() -> void:
 		keluar.pressed.connect(get_tree().quit)
 		kolom.add_child(keluar)
 	(pertama if pertama else baru).grab_focus()
-	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan ulang halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi 0.4", 16, Color("d8ccb8"))
+	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi 0.5", 16, Color("d8ccb8"))
 	ket.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	ket.offset_left = 84
 	ket.offset_top = -46
