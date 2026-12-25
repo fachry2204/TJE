@@ -1,8 +1,13 @@
 class_name Pramusapa
 extends RefCounted
 ## Pramusapa berjaga di pintu masuk, menyapa yang baru datang, lalu berkeliling melayani yang antre (yang paling lama menunggu dulu).
+## Kalau ada yang marah, semuanya ditinggal: ia lari ke sana dan menenangkan yang marah di sekitarnya.
 
 const LAJU := 1.15
+const LARI := 3.6
+## Titik keliling (x, z) kalau semua sudah dilayani; terakhir kembali ke pintu masuk.
+const KELILING: Array[Vector2] = [Vector2(24.5, 21.25), Vector2(17.0, 21.25), Vector2(10.7, 21.25), Vector2(10.7, 20.15), Vector2(17.0, 20.15), Vector2(24.5, 20.15)]
+const SEKITAR := 2.6  ## yang marah sedekat ini tenang sekaligus
 const JARAK := 1.0  ## berdiri sejauh ini dari penumpang yang dilayani
 
 var gambar: Orang
@@ -11,6 +16,8 @@ var _rumah: Vector2
 var _jalur: Array[Vector2] = []
 var _jeda := 2.0
 var _bicara := 0.0
+var _buru := false
+var _titik := 0
 var _disapa: Array = []
 var _data: Dictionary = DataGame.ambil("antrean")["pramusapa"]
 
@@ -30,10 +37,17 @@ func maju(delta: float, an: Antrean) -> void:
 	_bicara -= delta
 	_jeda -= delta
 	if melayani and melayani.keadaan != "antre":  # keburu naik bus
-		melayani = null
+		_lepas()
 		_pulang(kini)
+	if _bicara <= 0 and not (melayani and _buru):
+		var m := _yang_marah(an)
+		if m:
+			_lepas()
+			m.ditenangkan = true
+			_buru = true
+			_datangi(m, kini)
 	if not _jalur.is_empty():
-		var baru := kini.move_toward(_jalur[0], LAJU * delta)
+		var baru := kini.move_toward(_jalur[0], (LARI if _buru else LAJU) * delta)
 		if baru == _jalur[0]:
 			_jalur.pop_front()
 			if _jalur.is_empty() and melayani:
@@ -47,7 +61,7 @@ func maju(delta: float, an: Antrean) -> void:
 	if melayani:
 		_hadap(melayani.gambar.position, delta)
 		if _bicara <= 0:
-			melayani = null
+			_lepas()
 			_pulang(kini)
 		return
 	_sapa(an, delta)
@@ -71,9 +85,34 @@ func _cari(an: Antrean, kini: Vector2) -> void:
 	var calon := an.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty() and not p.dilayani)
 	_jeda = 3.0
 	if calon.is_empty():
+		_jalur = [KELILING[_titik] if _titik < KELILING.size() else _rumah]
+		_titik = (_titik + 1) % (KELILING.size() + 1)
 		return
 	calon.sort_custom(func(a: Antrean.Penumpang, b: Antrean.Penumpang) -> bool: return a.tunggu > b.tunggu)
-	melayani = calon[0]
+	_datangi(calon[0], kini)
+
+func _lepas() -> void:
+	if melayani:
+		melayani.ditenangkan = false
+	melayani = null
+	_buru = false
+
+## Yang marah dan paling dekat, kecuali yang sudah didatangi pramusapa lain.
+func _yang_marah(an: Antrean) -> Antrean.Penumpang:
+	var urus := an.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.ditenangkan)
+	var hasil: Antrean.Penumpang = null
+	for p in _marah_dekat(an, gambar.position, INF):
+		if urus.any(func(q: Antrean.Penumpang) -> bool: return q.gambar.position.distance_to(p.gambar.position) < SEKITAR):
+			continue
+		if hasil == null or p.gambar.position.distance_to(gambar.position) < hasil.gambar.position.distance_to(gambar.position):
+			hasil = p
+	return hasil
+
+func _marah_dekat(an: Antrean, titik: Vector3, jarak: float) -> Array[Antrean.Penumpang]:
+	return an.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty() and an.suasana(p) == "marah" and p.gambar.position.distance_to(titik) < jarak)
+
+func _datangi(siapa: Antrean.Penumpang, kini: Vector2) -> void:
+	melayani = siapa
 	melayani.dilayani = true
 	var p := Vector2(melayani.gambar.position.x, melayani.gambar.position.z)
 	# Mendatangi dari sisi tengah halte, supaya tidak menyelak antrean.
@@ -83,30 +122,48 @@ func _cari(an: Antrean, kini: Vector2) -> void:
 ## Yang di peron didatangi menyusuri sisi tengah halte; yang menunggu di pelataran bawah didatangi lewat ramp.
 func _rute(dari: Vector2, ke: Vector2, bawah: bool) -> Array[Vector2]:
 	var j: Array[Vector2] = []
-	if bawah:
-		j = Antrean.jalan_masuk(1)
-		j.reverse()
+	var di_bawah := dari.x > Halte.X1 + 0.5
+	var di_ramp := di_bawah and dari.x < Halte.RAMP + 0.5 and dari.y < 20.25
+	if di_ramp:
 		j.append(Antrean.MASUK)
-		j.append(Vector2(41.2, ke.y))
+	elif di_bawah and not (bawah and absf(dari.y - ke.y) < 1.5):
+		j.append(Vector2(41.2, dari.y))
+	if bawah:
+		if not di_bawah:
+			j = Antrean.jalan_masuk(1)
+			j.reverse()
+			j.append(Antrean.MASUK)
+		if di_ramp or not di_bawah or absf(dari.y - ke.y) >= 1.5:
+			j.append(Vector2(41.2, ke.y))
+	elif di_bawah:
+		j.append(Antrean.MASUK)
+		j.append_array(Antrean.jalan_masuk(1))
+		j.append(Vector2(j[-1].x, ke.y))
 	else:
-		j.append(Vector2(dari.x, ke.y))
+		if dari.x > 30.2:  # masih di antara gate
+			j.append(Antrean.jalan_masuk(1)[-1])
+		j.append(Vector2(minf(dari.x, 30.0), ke.y))
 	j.append(ke)
 	return j
 
 func _pulang(kini: Vector2) -> void:
 	_jeda = 5.0
+	_titik = 0
 	_jalur.clear()
 	if kini.x > Halte.X1 + 0.5:  # dari pelataran bawah naik lagi lewat ramp
-		_jalur.append(Vector2(41.2, kini.y))
-		_jalur.append(Antrean.MASUK)
-		_jalur.append_array(Antrean.jalan_masuk(1))
+		_jalur = _rute(kini, _rumah, false)
 	else:
 		_jalur.append(Vector2(_rumah.x, kini.y))
 	_jalur.append(_rumah)
 
 ## Yang dilayani jadi lebih sabar.
 func _layani(an: Antrean) -> void:
-	_ucap(an, "layani")
+	var marah := _marah_dekat(an, melayani.gambar.position, SEKITAR)
+	_ucap(an, "layani" if marah.is_empty() else "tenangkan")
+	for q in marah:
+		q.tunggu = float(DataGame.nilai("antrean", "senang_detik"))
+		q.marah = false
+		q.hadap = 4.0
 	melayani.tunggu = maxf(melayani.tunggu - float(_data["sabar_detik"]), 0)
 	melayani.marah = melayani.marah and an.suasana(melayani) == "marah"
 	melayani.hadap = 4.0
@@ -114,10 +171,10 @@ func _layani(an: Antrean) -> void:
 	var p := melayani
 	an.create_tween().tween_callback(func() -> void:
 		if p in an.orang and p.keadaan == "antre":
-			an.ucap(p, (_data["balas"] as Array).pick_random(), Color.WHITE)).set_delay(2.2)
+			an.ucap(p, (_data["balas" if marah.is_empty() else "reda"] as Array).pick_random(), Color.WHITE)).set_delay(2.2)
 
 func _ucap(an: Antrean, jenis: String) -> void:
-	_bicara = 4.0 if jenis == "layani" else 1.8
+	_bicara = 1.8 if jenis == "sapa" else 4.0
 	an.ucap_di(gambar, (_data[jenis] as Array).pick_random(), Color("8fd3ff"))
 
 func _hadap(ke: Vector3, delta: float) -> void:

@@ -9,7 +9,7 @@
     {"nama": "Peron dan ramp", "per_jam": 37, "penumpang": 10, "puas": 31, "biaya": 5000000, "jam": 8, "kurang": "Penumpang masih nunggu di tanah, sejajar aspal."},
     {"nama": "Rangka dan atap", "per_jam": 63, "penumpang": 11, "puas": 39, "biaya": 8000000, "jam": 12, "kurang": "Nggak ada atap. Panas kepanasan, hujan kehujanan."},
     {"nama": "Dinding kaca dan pintu peron", "per_jam": 93, "penumpang": 12, "puas": 46, "biaya": 12000000, "jam": 18, "kurang": "Belum ada dinding dan pintu. Bus lewat, debunya masuk."},
-    {"nama": "Gate tap dan loket", "per_jam": 133, "penumpang": 13, "puas": 53, "biaya": 18000000, "jam": 24, "kurang": "Bayar masih di satu meja. Antreannya mengular."},
+    {"nama": "Loket tiket di dalam halte", "per_jam": 133, "penumpang": 13, "puas": 53, "biaya": 12000000, "jam": 18, "kurang": "Beli tiketnya masih di bawah, dekat tenda. Bolak-balik."},
     {"nama": "Listrik, lampu, layar jadwal", "per_jam": 173, "penumpang": 14, "puas": 60, "biaya": 25000000, "jam": 24, "kurang": "Malam gelap, dan nggak ada yang tahu bus kapan datang."},
     {"nama": "Papan nama dan cat baru", "per_jam": 227, "penumpang": 16, "puas": 66, "biaya": 30000000, "jam": 18, "kurang": "Haltenya sudah bagus, tapi catnya polos dan namanya belum ada."}
   ],
@@ -23,12 +23,18 @@
   "armada": {"maksimal": 8, "harga_jual": 0.5},
   "dekor": [
     {"id": "sampah", "nama": "Tempat sampah", "tingkat": 1, "biaya": 500000, "jam": 2, "puas": 2, "kurang": "Nggak ada tempat sampah."},
+    {"id": "air", "nama": "Air isi ulang gratis", "tingkat": 1, "biaya": 1500000, "jam": 2, "puas": 2, "kurang": "Haus, coba ada air minum gratis.", "komentar": ["Isi botol dulu, mumpung gratis.", "Airnya dingin. Gratis lagi.", "Tumbler gue akhirnya kepake."]},
+    {"id": "wifi", "nama": "WiFi gratis untuk penumpang", "tingkat": 2, "biaya": 2500000, "jam": 3, "puas": 3, "kurang": "Kuota abis, nggak ada WiFi pula.", "komentar": ["WiFi-nya kenceng. Busnya jangan dateng dulu.", "Password WiFi-nya apa ya? Oh, gratis.", "Lumayan, hemat kuota."]},
+    {"id": "kanopi", "nama": "Kanopi tunggu di bawah", "tingkat": 2, "biaya": 4000000, "jam": 6, "puas": 4, "kurang": "Yang nunggu bus kecil di bawah kepanasan, nggak ada atapnya.", "komentar": ["Di bawah sekarang adem, ada kanopinya.", "Hujan juga aman, udah ada kanopi."]},
     {"id": "bangku", "nama": "Bangku tunggu", "tingkat": 2, "biaya": 3000000, "jam": 4, "puas": 5, "kurang": "Kaki pegel, nggak ada bangku."},
     {"id": "tanaman", "nama": "Pot bunga", "tingkat": 2, "biaya": 1000000, "jam": 3, "puas": 3, "kurang": "Gersang, nggak ada hijau-hijaunya."},
     {"id": "pemandu", "nama": "Jalur pemandu tunanetra", "tingkat": 2, "biaya": 2000000, "jam": 4, "puas": 3, "kurang": "Belum ada jalur pemandu buat tunanetra."},
+    {"id": "kipas", "nama": "Kipas angin", "tingkat": 3, "biaya": 4000000, "jam": 4, "puas": 5, "kurang": "Gerah, nggak ada kipas.", "komentar": ["Adem, tepat di bawah kipas.", "Jangan geser, ini spot kipas gue."]},
+    {"id": "musik", "nama": "Musik halte", "tingkat": 3, "biaya": 3000000, "jam": 3, "puas": 2, "kurang": "Sepi amat, puter musik kek.", "komentar": ["Enak juga musiknya, nunggu nggak kerasa.", "Lagunya bikin goyang dikit."]},
     {"id": "poster", "nama": "Poster dan peta rute", "tingkat": 4, "biaya": 2000000, "jam": 3, "puas": 4, "kurang": "Dindingnya kosong, peta rute juga nggak ada."},
-    {"id": "kipas", "nama": "Kipas angin", "tingkat": 6, "biaya": 4000000, "jam": 4, "puas": 5, "kurang": "Gerah, nggak ada kipas."},
-    {"id": "mesin", "nama": "Mesin minuman", "tingkat": 6, "biaya": 8000000, "jam": 4, "puas": 3, "tambah_hasil": 0.1, "kurang": "Haus, nggak ada yang jual minum."},
+    {"id": "gate", "nama": "Gate masuk E-Money, Flash, QRIS", "tingkat": 5, "biaya": 8000000, "jam": 10, "puas": 4, "kurang": "Masuk masih diperiksa manual. Pengennya tinggal tap atau scan QRIS.", "komentar": ["Tinggal tap, langsung masuk.", "Saldo kartu habis, untung bisa QRIS.", "Tap-nya jangan pakai KTP, Pak."]},
+    {"id": "mesin", "nama": "Mesin minuman berbayar", "tingkat": 5, "biaya": 8000000, "jam": 4, "puas": 3, "tambah_hasil": 0.1, "kurang": "Pengen yang dingin-dingin, nggak ada yang jual.", "komentar": ["Kopi dingin dari mesin, lima ribu. Boleh lah.", "Duit gue ditolak mesinnya. Kelecekan."]},
+    {"id": "makanan", "nama": "Mesin makanan berbayar", "tingkat": 5, "biaya": 10000000, "jam": 4, "puas": 2, "tambah_hasil": 0.12, "kurang": "Laper, nggak ada yang jual camilan.", "komentar": ["Belum sarapan, untung ada mesin roti.", "Keripiknya nyangkut. Tolong dong, ditepuk."]},
     {"id": "cctv", "nama": "CCTV", "tingkat": 6, "biaya": 4000000, "jam": 4, "puas": 3, "kurang": "Nggak ada CCTV, rawan copet."}
   ],
   "pegawai": {

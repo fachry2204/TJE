@@ -198,6 +198,10 @@ func info_dekor(id: String) -> Dictionary:
 func dekor_tersedia() -> Array:
 	return _halte["dekor"].filter(func(d: Dictionary) -> bool: return not d["id"] in dekor and level_halte >= int(d["tingkat"]))
 
+## Yang dibilang penumpang tentang fasilitas yang sudah terpasang.
+func komentar_fasilitas() -> Array:
+	return dekor.reduce(func(h: Array, id: String) -> Array: return h + info_dekor(id).get("komentar", []), [])
+
 func nama_proyek() -> String:
 	return "" if proyek.is_empty() else str((tingkat_berikut() if proyek["apa"] == "tingkat" else info_dekor(proyek["apa"])).get("nama", ""))
 
@@ -382,7 +386,7 @@ func tidur() -> Dictionary:
 # ---------- Simpanan ----------
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "menunggu": menunggu, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari}
+	return {"hari": hari, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "menunggu": menunggu, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "gate_terpisah": true}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -401,6 +405,8 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.sudah_mulai = bool(d.get("sudah_mulai", false))
 	k.level_halte = clampi(int(d.get("level_halte", 1)), 1, k._halte["tingkat"].size())
 	k.dekor = (d.get("dekor", []) as Array).filter(func(x: Variant) -> bool: return x is String and not k.info_dekor(x).is_empty())
+	if k.level_halte >= 5 and not d.has("gate_terpisah") and not "gate" in k.dekor:  # dulu gate satu paket dengan loket
+		k.dekor.append("gate")
 	k.pegawai = d.get("pegawai", [])
 	var bus := (d.get("armada", []) as Array).filter(func(x: Variant) -> bool: return x is String and not k.info_bus(x).is_empty())
 	if not bus.is_empty():

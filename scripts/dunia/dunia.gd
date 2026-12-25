@@ -123,6 +123,9 @@ func _process(delta: float) -> void:
 	kamera.v_offset = randf_range(-1, 1) * _guncang * 0.02
 	_urus_hujan(delta)
 	jalanan.perbarui(delta, raka.position + Vector3(0, 1.5, 0), fmod(keadaan.menit / 60.0, 24.0))
+	# Musik latar mengalah kalau musik halte terdengar, supaya dua lagu tidak bertabrakan.
+	var ada_musik := "musik" in kota.halte.dekor and raka.position.distance_to(Vector3(Halte.TENGAH, 1, Halte.ZT)) < 32
+	suara.musik.volume_db = move_toward(suara.musik.volume_db, -70.0 if ada_musik else -19.0, delta * 30)
 	if _celaka:
 		if not hud.sibuk():
 			_atur_kamera(delta)

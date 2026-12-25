@@ -6,7 +6,8 @@ const LEBAR_DUNIA := 4000.0
 const DIRMAN := Vector2(1812, 815)
 const KONTRAKAN := Vector2(1570, 222)  ## depan pintu, di ujung gang
 const LEHA := Vector2(1865, 376)
-const RATNA := Vector2(1892, 835)
+const LOKET := Vector2(1912, 824)  ## meja tiket sementara, sampai loket di dalam halte jadi
+const RATNA := Vector2(1978, 840)
 ## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
 static var tingkat := 1
 const ZEBRA := Rect2(2010, 440, 110, 775)

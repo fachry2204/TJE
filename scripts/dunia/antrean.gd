@@ -19,6 +19,7 @@ class Penumpang:
 	var marah := false
 	var muka: Sprite3D  ## wajah kecil di atas kepala: senang, biasa, atau marah
 	var suasana := ""
+	var ditenangkan := false  ## ada pramusapa yang sedang lari ke sini
 	var dilayani := false  ## sudah didatangi pramusapa sejak ia antre
 	var hadap := 0.0  ## sisa detik menghadap pemain
 	var ucapan: Label3D
@@ -125,7 +126,7 @@ func _tempat(p: Penumpang) -> Vector2:
 		return Vector2(36.2 + (i % 6) * 0.9, 21.0 + 0.35 * (i / 6 % 2))
 	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 6) * 1.3), Halte.ZT + p.sisi * (-0.55 - 0.3 * (i / 6 % 2)))
 
-## Jalan dari ramp ke dalam: memutari meja tiket, atau lewat celah gate paling utara. Yang naik dari bawah tidak lewat ramp.
+## Jalan dari ramp ke dalam: lewat celah gate paling utara. Yang naik dari bawah tidak lewat ramp.
 static func jalan_masuk(sisi: int) -> Array[Vector2]:
 	var j: Array[Vector2] = []
 	if absi(sisi) == 2:
@@ -149,6 +150,7 @@ func _antre(p: Penumpang) -> void:
 	p.tunggu = 0.0
 	p.marah = false
 	p.dilayani = false
+	p.ditenangkan = false
 	baris[p.sisi].append(p)
 	p.jalur = jalan_masuk(p.sisi)
 	p.gambar.position = titik(MASUK)
@@ -343,17 +345,20 @@ func tema(tunggu: float, k: Keadaan, hujan: float) -> String:
 		t.append_array(["kotor", "kotor"])
 	if k.kepuasan >= 55 and k.level_halte >= 3:
 		t.append_array(["puji", "puji"])
+	if not k.komentar_fasilitas().is_empty():
+		t.append_array(["fasilitas", "fasilitas"])
 	return t[_acak.randi() % t.size()]
 
 func _ucap_acak(p: Penumpang, jenis: String) -> void:
-	var pilihan: Array = (_data["ucapan"][jenis] as Array).filter(func(u: Variant) -> bool: return not _terakhir.has(u))
+	var semua: Array = keadaan.komentar_fasilitas() if jenis == "fasilitas" else _data["ucapan"][jenis]
+	var pilihan: Array = semua.filter(func(u: Variant) -> bool: return not _terakhir.has(u))
 	if pilihan.is_empty():
-		pilihan = _data["ucapan"][jenis]
+		pilihan = semua
 	var u: Variant = pilihan[_acak.randi() % pilihan.size()]
 	_terakhir.append(u)
 	if _terakhir.size() > 14:
 		_terakhir.pop_front()
-	var warna: Color = {"marah": Color("ff7a5c"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
+	var warna: Color = {"marah": Color("ff7a5c"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "fasilitas": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
 	if u is String:
 		ucap(p, u, warna)
 		return

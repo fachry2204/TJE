@@ -101,10 +101,10 @@ func _main() -> void:
 	d = current_scene
 	while paused: await process_frame
 	await ke(Vector2(1570, 412)); await ke(Vector2(1862, 418)); await ketuk(KEY_F); await obrolan("02_mpok_leha")
-	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 800)); await ke(Vector2(1950, 862)); await ke(Vector2(1915, 855))
+	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 800)); await ke(Vector2(1995, 872))
 	await ketuk(KEY_F); await obrolan("04_bu_ratna")
 	if not d.keadaan.sudah_mulai: await _salah("belum serah terima")
-	await ke(Vector2(1640, 850)); await ke(Vector2(1560, 850)); await foto("03_konter")
+	await ke(Vector2(1920, 885)); await foto("03_konter"); await ke(Vector2(1640, 850)); await ke(Vector2(1560, 850))
 	d._masalah_nanti = 0.0; await jeda(0.2)
 	if d._masalah.is_empty(): await _salah("masalah tidak muncul")
 	await ke(d._masalah["titik"] + Vector2(20, 0)); await ketuk(KEY_F); await foto("05_masalah")
@@ -144,9 +144,22 @@ func _main() -> void:
 		await tidur()
 		if d.keadaan.hari > 30: await _salah("halte tidak selesai-selesai")
 		await jeda(0.2)
-	for id: String in ["bangku", "tanaman", "poster", "kipas", "mesin", "cctv", "sampah", "pemandu"]:
+	for id: String in ["bangku", "tanaman", "poster", "kipas", "mesin", "cctv", "sampah", "pemandu", "air", "wifi", "kanopi", "musik", "makanan", "gate"]:
 		d.keadaan.dekor.append(id)
 	d._segarkan()
+	d.keadaan.pegawai.append_array([{"nama": "Uji", "jabatan": "security", "bintang": 1, "gaji": 0}, {"nama": "Uji2", "jabatan": "cleaning", "bintang": 1, "gaji": 0}])
+	d._segarkan()
+	var rute: Array = Halte.KELILING + Pramusapa.KELILING
+	for i in rute.size() - 1:
+		for t in 20:
+			var q: Vector2 = (rute[i] as Vector2).lerp(rute[i + 1], t / 20.0) * Lahan.METER
+			if i != Halte.KELILING.size() - 1 and not Lahan.bisa_diinjak(q, d.kota.halte.halangan): await _salah("rute keliling menabrak di %s" % q)
+	var asal: Array = d.kota.halte._patroli.map(func(r: Array) -> Vector3: return r[0].position)
+	await jeda(8.0)
+	for i in asal.size():
+		if d.kota.halte._patroli[i][0].position.distance_to(asal[i]) < 1.0: await _salah("petugas tidak keliling")
+	if asal.size() < 2: await _salah("tidak ada yang keliling")
+	d.keadaan.pegawai.pop_back(); d.keadaan.pegawai.pop_back(); d._segarkan()
 	d.keadaan.menit = 9 * 60.0
 	d._masalah_nanti = 1e9
 	await ke(Vector2(1570, 412)); await ke(Vector2(2060, 412)); await ke(Vector2(2060, 740)); await ke_peron()
@@ -180,6 +193,6 @@ func _main() -> void:
 	if d.posisi.distance_to(Lahan.KONTRAKAN) > 40 and not d.keadaan.nunggak(): await _salah("tidak pulang ke kontrakan")
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
-	if k == null or k.level_halte != 7 or k.dekor.size() != 8: await _salah("simpanan tidak cocok")
+	if k == null or k.level_halte != 7 or k.dekor.size() != 14: await _salah("simpanan tidak cocok")
 	print("ROBOT TAMAT. hari: %d, kas: %s" % [k.hari, DataGame.rupiah(k.kas)])
 	quit()

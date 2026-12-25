@@ -3,6 +3,7 @@
 | Aset | Sumber | Lisensi |
 |---|---|---|
 | `aset/gambar/*` | Buatan sendiri, dihasilkan `alat/gambar.mjs` | Milik proyek |
+| `aset/suara/musik_halte.ogg` | Buatan sendiri, dihasilkan `alat/musik.py ... halte`. Musik pengeras suara halte, bukan lagu D'MASIV | Milik proyek |
 | `aset/suara/latar.ogg` | Buatan sendiri, dihasilkan `alat/musik.py`. Bukan lagu D'MASIV | Milik proyek |
 | Efek suara | Dibuat saat game berjalan, `scripts/dunia/suara.gd` | Milik proyek |
 | `aset/suara/ojek.ogg` | Rekaman dari pemilik proyek, diucapkan tukang ojek kosong yang lewat dekat pemain | Dari pemilik proyek |

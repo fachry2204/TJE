@@ -10,6 +10,8 @@
     "sabar_detik": 18, "puas": 0.15,
     "sapa": ["Selamat datang di halte.", "Silakan masuk, Kak.", "Halo, hati-hati langkahnya.", "Selamat datang. Antre di sebelah sini ya."],
     "layani": ["Ada yang bisa dibantu, Kak?", "Busnya sudah dekat, sabar sebentar ya.", "Mau ke mana? Saya bantu cek busnya.", "Kartunya sudah siap, Kak?", "Kalau capek berdiri, bilang saya ya."],
+    "tenangkan": ["Maaf ya semuanya, busnya sebentar lagi sampai.", "Sabar ya, Kak. Saya sudah hubungi sopirnya.", "Mohon maaf menunggu lama. Saya temani di sini.", "Tarik napas dulu ya, Kak. Busnya sudah di jalan."],
+    "reda": ["Ya sudah deh. Makasih sudah dikabarin.", "Oke, saya tunggu. Tapi beneran ya.", "Nah gitu dong, ada yang ngomong.", "Iya, maaf tadi kebawa emosi."],
     "balas": ["Oh, makasih infonya.", "Makasih, Mbak-Mas petugas.", "Oke, saya tunggu deh.", "Wah, dilayani. Berasa VIP.", "Sip, makasih ya."]
   },
   "obrolan": {

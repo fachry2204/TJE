@@ -3,6 +3,7 @@ extends Node
 ## Efek suara dibuat saat game mulai. Musik latar berasal dari alat/musik.py.
 
 const LAJU := 22050
+var musik := AudioStreamPlayer.new()  ## musik latar
 var _bunyi: Dictionary = {}
 var _pemutar: Array[AudioStreamPlayer] = []
 
@@ -11,7 +12,6 @@ func _ready() -> void:
 	var resep := {"langkah": [120, 70, 0.06, 0.8], "pukul": [320, 90, 0.16, 0.35], "seng": [540, 260, 0.35, 0.45], "ambil": [420, 640, 0.09, 0.0], "tik": [1500, 1400, 0.02, 0.3], "bagus": [660, 990, 0.28, 0.0], "jelek": [230, 130, 0.3, 0.1], "uang": [990, 1480, 0.4, 0.0]}
 	for nama: String in resep:
 		_bunyi[nama] = _buat(resep[nama])
-	var musik := AudioStreamPlayer.new()
 	var lagu: AudioStreamOggVorbis = preload("res://aset/suara/latar.ogg")
 	lagu.loop = true
 	musik.stream = lagu

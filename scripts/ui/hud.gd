@@ -101,7 +101,7 @@ func _buat_atas() -> void:
 	var m := Gaya.tombol("Kelola")
 	m.custom_minimum_size = Vector2(78, 32)
 	m.focus_mode = Control.FOCUS_NONE
-	m.tooltip_text = "Bangun, dekorasi, pegawai, laporan (M)"
+	m.tooltip_text = "Bangun, fasilitas, pegawai, laporan (M)"
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	m.offset_left = -92
 	m.offset_right = -14

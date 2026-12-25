@@ -16,7 +16,9 @@ const ABU := Color("6f7178")
 const TUA := Color("4c4e55")
 const PUTIH := Color("e3e6e6")
 const KREM := Color("e6dfc6")
-const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "konter": [Vector2(1165, 757), Vector2(1135, 757)], "security": [Vector2(1290, 868), Vector2(420, 868)], "cleaning": [Vector2(560, 868), Vector2(980, 790)]}
+const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "konter": [Lahan.LOKET + Vector2(-14, -26), Lahan.LOKET + Vector2(16, -26)]}
+## Rute keliling security dan petugas kebersihan (x, z): dua sisi peron, turun lewat ramp, pelataran bawah, lalu naik lagi.
+const KELILING: Array[Vector2] = [Vector2(29.9, 19.75), Vector2(24.5, 20.15), Vector2(17.0, 20.15), Vector2(10.7, 20.15), Vector2(10.7, 21.25), Vector2(17.0, 21.25), Vector2(24.5, 21.25), Vector2(29.9, 21.2), Vector2(29.9, 19.66), Vector2(31.6, 19.66), Vector2(41.0, 19.4), Vector2(41.6, 21.35), Vector2(36.0, 21.35), Vector2(41.6, 21.35), Vector2(41.0, 19.4), Vector2(31.6, 19.66)]
 
 var kota: Kota
 var tingkat := 0
@@ -29,9 +31,11 @@ var _daftar := ""  ## pegawai yang sedang terpasang
 var _pegawai: Array[Orang] = []
 var pramusapa: Array[Pramusapa] = []
 var _tukang: Array[Orang] = []
+var _patroli: Array = []  ## tiap isi: [Orang, nomor titik tujuan, laju, sisa berhenti]
 var _papan := Label3D.new()
 var _acak := RandomNumberGenerator.new()
 var _waktu := 0.0
+var _kipas: Array[MeshInstance3D] = []
 
 func _init(k: Kota) -> void:
 	kota = k
@@ -52,17 +56,31 @@ func _process(delta: float) -> void:
 	var k := get_viewport().get_camera_3d()
 	if k and _huruf:
 		_huruf.rotation.y = 0.0 if k.global_position.z > ZT else PI
+	for m in _kipas:
+		m.rotation.y += delta * 9
 	for i in _tukang.size():
 		if fmod(_waktu + i * 0.7, 1.4) < delta:
 			_tukang[i].ayun_palu()
-	for o in _pegawai:
-		if o.has_meta("sapu"):
-			var pusat: Vector3 = o.get_meta("sapu")
-			var tuju := pusat + Vector3(sin(_waktu * 0.22) * 2.6, 0, 0)
-			var dulu := o.position
-			o.position = dulu.move_toward(tuju, delta * 0.7)
-			o.langkah(dulu.distance_to(o.position), delta)
-			o.rotation.y = lerp_angle(o.rotation.y, PI / 2 * signf(cos(_waktu * 0.22)), minf(delta * 4, 1))
+	for r: Array in _patroli:
+		_keliling(r, delta)
+
+## Berjalan ke titik berikutnya, lalu berhenti sebentar sambil menengok ke jalan.
+func _keliling(r: Array, delta: float) -> void:
+	var o: Orang = r[0]
+	r[3] -= delta
+	var dulu := Vector2(o.position.x, o.position.z)
+	if r[3] > 0:
+		o.langkah(0.0, delta)
+		o.rotation.y = lerp_angle(o.rotation.y, 0.0 if dulu.y > ZT else PI, minf(delta * 4, 1))
+		return
+	var kini := dulu.move_toward(KELILING[r[1]], r[2] * delta)
+	var t := Antrean.titik(kini)
+	o.position = Vector3(t.x, lerpf(o.position.y, t.y, minf(delta * 12, 1)), t.z)
+	o.langkah(dulu.distance_to(kini), delta)
+	o.rotation.y = lerp_angle(o.rotation.y, atan2(kini.x - dulu.x, kini.y - dulu.y), minf(delta * 7, 1))
+	if kini == KELILING[r[1]]:
+		r[1] = (r[1] + 1) % KELILING.size()
+		r[3] = 0.0 if kini.x > 29.5 and kini.x < 41.5 and kini.y < 19.8 else _acak.randf_range(1.5, 4.0)  # tidak berhenti di ramp
 
 static func lantai(t: int) -> float:
 	return LANTAI if t >= 2 else 0.15
@@ -90,14 +108,15 @@ func bangun(t: int, d: Array) -> void:
 	if t >= 4:
 		_dinding(p, kaca, t)
 	if t >= 5:
-		_gate(p)
+		_loket(p)
 	else:
-		_konter(p, t)
+		_konter(p)
 	if t >= 6:
 		_listrik(p)
 	if t >= 7:
 		_nama_halte(p)
-	_dekorasi(p, d)
+	_kipas.clear()
+	_dekorasi(p, kaca, d)
 	_pasang(p)
 	var mk := Perakit.bahan(0.1)
 	mk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -230,19 +249,19 @@ func _dinding(p: Perakit, kaca: Perakit, t: int) -> void:
 					kota._lencana(Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), 0.32, putar, _isi)
 	p.kotak(Vector3(X0, LANTAI, ZT), Vector3(0.1, 2.9, Z1 - Z0), Color("c9cac5"))
 
-## Meja, payung, dan kursi plastik. Dipakai sampai gate dan loket jadi.
-func _konter(p: Perakit, t: int) -> void:
-	var y := lantai(t)
-	var x := X1 - 4.0
-	p.kotak(Vector3(x, y, 19.4), Vector3(1.6, 0.8, 0.6), Color("e8e4d6"))
-	p.kotak(Vector3(x, y + 0.8, 19.4), Vector3(1.75, 0.05, 0.75), Color("8a6236"))
-	p.kotak(Vector3(x + 0.45, y + 0.85, 19.45), Vector3(0.24, 0.2, 0.18), Color("1b4f9a"))
-	p.kotak(Vector3(x - 0.4, y + 0.85, 19.4), Vector3(0.34, 0.12, 0.24), Color("3a3c40"))
-	_tulis("TIKET & ISI SALDO", Vector3(x, y + 0.45, 19.71), 1.45, 0.26, Color("9a1b22"))
-	if t < 3:
-		p.batang(Vector3(x - 0.7, y, 19.0), Vector3(x - 0.7, y + 2.35, 19.0), 0.05, Color("d9dcdd"))
-		p.limas(Vector3(x - 0.9, y + 2.2, 18.8), Vector3(x - 0.5, y + 2.75, 19.2), 1.15, Color("d43d2a"), Color("f6eedc"))
-	_balok(x, 19.4, 1.8, 0.75)
+## Meja tiket berpayung di antara Pak Dirman dan Bu Ratna. Dipakai sampai loket di dalam halte jadi.
+func _konter(p: Perakit) -> void:
+	const y := 0.15
+	var x := Lahan.LOKET.x / Lahan.METER
+	var z := Lahan.LOKET.y / Lahan.METER
+	p.kotak(Vector3(x, y, z), Vector3(1.6, 0.8, 0.6), Color("e8e4d6"))
+	p.kotak(Vector3(x, y + 0.8, z), Vector3(1.75, 0.05, 0.75), Color("8a6236"))
+	p.kotak(Vector3(x + 0.45, y + 0.85, z + 0.05), Vector3(0.24, 0.2, 0.18), Color("1b4f9a"))
+	p.kotak(Vector3(x - 0.4, y + 0.85, z), Vector3(0.34, 0.12, 0.24), Color("3a3c40"))
+	_tulis("TIKET & ISI SALDO", Vector3(x, y + 0.45, z + 0.31), 1.45, 0.26, Color("9a1b22"))
+	p.batang(Vector3(x + 0.2, y, z - 0.38), Vector3(x + 0.2, y + 2.35, z - 0.38), 0.05, Color("d9dcdd"))
+	p.limas(Vector3(x + 0.05, y + 2.2, z - 0.5), Vector3(x + 0.35, y + 2.75, z - 0.2), 0.95, Color("d43d2a"), Color("f6eedc"))
+	_balok(x, z, 1.8, 0.75)
 
 func _gate(p: Perakit) -> void:
 	for i in 4:
@@ -253,7 +272,18 @@ func _gate(p: Perakit) -> void:
 		if i in [1, 2]:  # celah paling utara dibiarkan terbuka untuk manager
 			p.batang(Vector3(X1 - 2.2, LANTAI + 0.65, z + 0.1), Vector3(X1 - 2.2, LANTAI + 0.65, z + 0.75), 0.05, Color("c8261c"))
 			_balok(X1 - 2.2, z + 0.5, 0.3, 0.8)
-	# loket
+		for s: float in [-1.0, 1.0]:  # layar tap dan kode QR di dua ujung mesin
+			p.kotak(Vector3(X1 - 2.2 + 0.4 * s, LANTAI + 0.95, z), Vector3(0.05, 0.3, 0.22), Color("14171c"))
+			for k in 9:
+				if k % 2 == 0:
+					p.kotak(Vector3(X1 - 2.2 + 0.43 * s, LANTAI + 1.03 + (k / 3) * 0.05, z - 0.05 + (k % 3) * 0.05), Vector3(0.01, 0.045, 0.045), Color.WHITE)
+	p.kotak(Vector3(X1 - 2.2, LANTAI + 2.3, ZT), Vector3(0.1, 0.42, 3.4), Color("1b4f9a"))
+	for z: float in [ZT - 1.5, ZT + 1.5]:
+		p.batang(Vector3(X1 - 2.2, LANTAI + 2.7, z), Vector3(X1 - 2.2, LANTAI + 3.3, z), 0.05, TUA)
+	for s: float in [-1.0, 1.0]:
+		_tulis("TAP MASUK:  E-MONEY  |  FLASH  |  QRIS", Vector3(X1 - 2.2 + 0.07 * s, LANTAI + 2.51, ZT), 3.2, 0.24, Color.WHITE, PI / 2 * s)
+
+func _loket(p: Perakit) -> void:
 	var x := X1 - 4.4
 	p.kotak(Vector3(x, LANTAI, Z1 - 1.0), Vector3(2.0, 1.0, 0.5), Color("1f78d1"))
 	p.kotak(Vector3(x, LANTAI + 1.0, Z1 - 1.0), Vector3(2.1, 0.06, 0.6), PUTIH)
@@ -311,7 +341,7 @@ func _nama_halte(p: Perakit) -> void:
 	p.kotak(Vector3(X0 - 0.1, ya - 1.0, ZT), Vector3(0.14, 0.95, 3.6), Color("2b2d31"))
 	_tulis("{halte}", Vector3(X0 - 0.19, ya - 0.52, ZT), 3.3, 0.6, Color.WHITE, -PI / 2)
 
-func _dekorasi(p: Perakit, d: Array) -> void:
+func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 	var y := lantai(tingkat)
 	if "sampah" in d:
 		for i in 3:
@@ -341,24 +371,101 @@ func _dekorasi(p: Perakit, d: Array) -> void:
 				var z := ZT + (Z1 - ZT - 0.08) * sisi
 				p.kotak(Vector3(x, LANTAI + 0.9, z), Vector3(1.1, 1.4, 0.04), Color("e8543c") if x < TENGAH else Color("2a9d8f"))
 				_tulis("ANTRE\nITU KEREN" if x < TENGAH else "JAGA\nBARANGMU", Vector3(x, LANTAI + 1.6, z - 0.04 * sisi), 0.95, 0.6, Color.WHITE, PI if sisi > 0 else 0.0)
+	if "air" in d:
+		var x := X1 - 7.9
+		p.kotak(Vector3(x, y, Z0 + 0.45), Vector3(0.38, 0.95, 0.38), PUTIH)
+		p.kotak(Vector3(x, y + 0.55, Z0 + 0.65), Vector3(0.24, 0.22, 0.03), Color("3a3c40"))
+		for i in 2:
+			p.kotak(Vector3(x - 0.06 + i * 0.12, y + 0.7, Z0 + 0.68), Vector3(0.05, 0.05, 0.06), [Color("1f78d1"), Color("c8261c")][i])
+		p.silinder(Vector3(x, y + 0.95, Z0 + 0.45), Vector3(x, y + 1.03, Z0 + 0.45), 0.06, 0.15, Color("5fb4e6"), 14)
+		p.silinder(Vector3(x, y + 1.03, Z0 + 0.45), Vector3(x, y + 1.4, Z0 + 0.45), 0.15, 0.15, Color("6cc0ee"), 14)
+		p.batang(Vector3(x - 0.17, y, Z0 + 0.3), Vector3(x - 0.17, y + 1.75, Z0 + 0.3), 0.04, TUA)
+		p.kotak(Vector3(x, y + 1.5, Z0 + 0.3), Vector3(0.62, 0.34, 0.04), Color("1f78d1"))
+		_tulis("AIR MINUM\nGRATIS", Vector3(x, y + 1.67, Z0 + 0.33), 0.55, 0.28, Color.WHITE)
+		_balok(x, Z0 + 0.45, 0.4, 0.4)
+	if "wifi" in d:
+		p.batang(Vector3(35.0, 0.15, 20.5), Vector3(35.0, 2.6, 20.5), 0.07, TUA)
+		_wifi(p, Vector3(35.0, 2.1, 20.5), 0.0)
+		if tingkat >= 3:
+			p.batang(Vector3(X1 - 4.6, LANTAI + 2.7, ZT), Vector3(X1 - 4.6, LANTAI + 3.3, ZT), 0.05, TUA)
+			_wifi(p, Vector3(X1 - 4.6, LANTAI + 2.25, ZT), PI / 2)
+	if "kanopi" in d:
+		_kanopi(p, kaca, 34.9, 41.6, 20.8, 22.8)
+		for x: float in [37.14, 39.14]:  # di antara pot bunga
+			p.kotak(Vector3(x, 0.55, Z1 - 1.0), Vector3(1.3, 0.06, 0.36), Color("b9bdc0"))
+			for s: float in [-0.5, 0.5]:
+				p.kotak(Vector3(x + s, 0.15, Z1 - 1.0), Vector3(0.06, 0.4, 0.28), ABU)
+			_balok(x, Z1 - 1.0, 1.3, 0.36)
+		if tingkat < 3:  # sesudah itu sisi ini sudah tertutup lorong beratap
+			_kanopi(p, kaca, 41.0, 46.9, 18.5, 20.2)
 	if "kipas" in d:
 		for x: float in [X0 + 4.4, X0 + 11, X0 + 18]:
 			p.batang(Vector3(x, LANTAI + 2.8, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
+			var daun := Perakit.new()
 			for i in 4:
-				p.kotak(Vector3(x, LANTAI + 2.78, ZT) + Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.45, Vector3(0.8, 0.02, 0.16), PUTIH, Basis(Vector3.UP, -i * PI / 2))
+				daun.kotak(Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.45, Vector3(0.8, 0.02, 0.16), PUTIH, Basis(Vector3.UP, -i * PI / 2))
+			var m := _pasang(daun)
+			m.position = Vector3(x, LANTAI + 2.78, ZT)
+			_kipas.append(m)
+	if "musik" in d:
+		for x: float in [X0 + 6.4, X0 + 16.6]:
+			p.batang(Vector3(x, LANTAI + 2.9, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
+			p.kotak(Vector3(x, LANTAI + 2.45, ZT), Vector3(0.3, 0.48, 0.26), Color("1b1d21"))
+			for s: float in [-1.0, 1.0]:
+				for k: Array in [[2.6, 0.1], [2.8, 0.05]]:
+					p.silinder(Vector3(x, LANTAI + k[0], ZT + 0.13 * s), Vector3(x, LANTAI + k[0], ZT + 0.145 * s), k[1], k[1], Color("8d9396"), 14)
+		var lagu := SuaraKota._pemutar(5.0)
+		lagu.stream = SuaraKota.ambil("musik_halte", true)
+		lagu.volume_db = -14
+		lagu.position = Vector3(TENGAH, LANTAI + 2.6, ZT)
+		lagu.autoplay = true
+		_isi.add_child(lagu)
+	if "gate" in d:
+		_gate(p)
 	if "mesin" in d:
-		p.kotak(Vector3(X1 - 6.8, LANTAI, Z0 + 0.5), Vector3(0.95, 1.85, 0.7), Color("c8261c"))
-		p.kotak(Vector3(X1 - 6.9, LANTAI + 0.6, Z0 + 0.86), Vector3(0.62, 1.05, 0.03), Color("dff2f7"))
-		for r in 3:
-			for i in 4:
-				p.silinder(Vector3(X1 - 7.12 + i * 0.15, LANTAI + 0.66 + r * 0.34, Z0 + 0.89), Vector3(X1 - 7.12 + i * 0.15, LANTAI + 0.88 + r * 0.34, Z0 + 0.89), 0.045, 0.045, [Color("e2a42a"), Color("2f8a57"), Color("1f6fa8")][(i + r) % 3], 8)
-		_tulis("MINUM DINGIN", Vector3(X1 - 6.8, LANTAI + 1.73, Z0 + 0.86), 0.85, 0.14, Color.WHITE)
-		_balok(X1 - 6.8, Z0 + 0.5, 0.95, 0.7)
+		_mesin(p, X1 - 6.8, Color("c8261c"), "MINUMAN DINGIN", true)
+	if "makanan" in d:
+		_mesin(p, X1 - 5.65, Color("e08a1e"), "ROTI & CAMILAN", false)
 	if "cctv" in d:
 		for x: float in [X0 + 1.0, X1 - 1.0]:
 			p.batang(Vector3(x, LANTAI + 2.7, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
 			p.kotak(Vector3(x, LANTAI + 2.55, ZT), Vector3(0.34, 0.16, 0.16), PUTIH)
 			p.kotak(Vector3(x + (0.18 if x < TENGAH else -0.18), LANTAI + 2.58, ZT), Vector3(0.03, 0.1, 0.1), Color("14171c"))
+
+func _wifi(p: Perakit, di: Vector3, putar: float) -> void:
+	var b := Basis(Vector3.UP, putar)
+	p.kotak(di, Vector3(1.0, 0.42, 0.05), Color("1b4f9a"), b)
+	p.kotak(di + Vector3(0, 0.44, 0), Vector3(0.3, 0.06, 0.16), PUTIH, b)
+	for s: float in [-0.11, 0.11]:
+		p.batang(di + b * Vector3(s, 0.5, 0), di + b * Vector3(s, 0.72, 0), 0.02, Color("14171c"))
+	for s: float in [0.0, PI]:
+		_tulis("WIFI GRATIS", di + Vector3(0, 0.21, 0) + Basis(Vector3.UP, putar + s) * Vector3(0, 0, 0.04), 0.9, 0.28, Color.WHITE, putar + s)
+
+## Atap bening di atas penumpang yang menunggu di pelataran bawah, supaya tidak menutupi kamera.
+func _kanopi(p: Perakit, kaca: Perakit, xa: float, xb: float, za: float, zb: float) -> void:
+	for i in 3:
+		var x := lerpf(xa + 0.2, xb - 0.2, i / 2.0)
+		p.kotak(Vector3(x, 0.15, za + 0.1), Vector3(0.12, 2.75, 0.12), TUA)
+		p.batang(Vector3(x, 2.85, za), Vector3(x, 2.65, zb), 0.08, TUA)
+	for z: float in [za, zb]:
+		p.batang(Vector3(xa, 2.85 if z == za else 2.65, z), Vector3(xb, 2.85 if z == za else 2.65, z), 0.08, TUA)
+	kaca.kotak(Vector3((xa + xb) / 2, 2.8, (za + zb) / 2), Vector3(xb - xa, 0.03, zb - za), Color(0.25, 0.55, 0.85, 0.5), Basis(Vector3.RIGHT, atan(0.2 / (zb - za))))
+
+func _mesin(p: Perakit, x: float, warna: Color, tulisan: String, botol: bool) -> void:
+	p.kotak(Vector3(x, LANTAI, Z0 + 0.5), Vector3(0.95, 1.85, 0.7), warna)
+	p.kotak(Vector3(x - 0.1, LANTAI + 0.6, Z0 + 0.86), Vector3(0.62, 1.05, 0.03), Color("dff2f7"))
+	p.kotak(Vector3(x + 0.34, LANTAI + 1.0, Z0 + 0.86), Vector3(0.16, 0.3, 0.03), Color("14171c"))
+	p.kotak(Vector3(x - 0.1, LANTAI + 0.2, Z0 + 0.86), Vector3(0.55, 0.2, 0.03), Color("26282b"))
+	for r in 3:
+		for i in 4:
+			var di := Vector3(x - 0.32 + i * 0.15, LANTAI + 0.66 + r * 0.34, Z0 + 0.89)
+			var isi: Color = [Color("e2a42a"), Color("2f8a57"), Color("1f6fa8")][(i + r) % 3]
+			if botol:
+				p.silinder(di, di + Vector3(0, 0.22, 0), 0.045, 0.045, isi, 8)
+			else:
+				p.kotak(di, Vector3(0.12, 0.2, 0.05), isi)
+	_tulis(tulisan, Vector3(x, LANTAI + 1.75, Z0 + 0.86), 0.85, 0.14, Color.WHITE)
+	_balok(x, Z0 + 0.5, 0.95, 0.7)
 
 # ---------- Orang ----------
 
@@ -371,6 +478,7 @@ func atur_pegawai(daftar: Array) -> void:
 	for o in _pegawai:
 		o.queue_free()
 	_pegawai.clear()
+	_patroli.clear()
 	pramusapa.clear()
 	var ke := {}
 	for p: Dictionary in daftar:
@@ -380,9 +488,13 @@ func atur_pegawai(daftar: Array) -> void:
 		var o := Orang.new(j["model"][0 if p["nama"] in j["perempuan"] else 1], "tunggu")
 		if p["jabatan"] == "pramusapa":
 			pramusapa.append(Pramusapa.new(o, i))
+		elif p["jabatan"] in ["security", "cleaning"]:
+			var mulai: int = {"security": 9, "cleaning": 1}[p["jabatan"]] + i * 5  # berjauhan sejak awal
+			o.position = Antrean.titik(KELILING[mulai])
+			_patroli.append([o, mulai, 1.1 if p["jabatan"] == "security" else 0.75, 0.0])
 		else:
-			var t: Vector2 = POS["konter" if p["jabatan"] == "loket" and tingkat < 5 else p["jabatan"]][i]
-			o.position = Kota.di(t.x, t.y, lantai(tingkat) + 0.02)
+			var t: Vector2 = POS["loket" if tingkat >= 5 else "konter"][i]
+			o.position = Kota.di(t.x, t.y, Lahan.tinggi(t) + 0.02)
 			o.rotation.y = PI if t.y > 830 else 0.0
 		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"]], 0.6, 0.13, Color("ffe9a6"))
 		l.outline_size = 16
@@ -392,10 +504,9 @@ func atur_pegawai(daftar: Array) -> void:
 		l.visibility_range_end = 9
 		o.add_child(l)
 		if p["jabatan"] == "cleaning":
-			o.set_meta("sapu", o.position)
 			var s := Perakit.new()
-			s.batang(Vector3(0, 0.1, -0.35), Vector3(0, 0.1, 0.75), 0.025, Color("a87443"), 8)
-			s.kotak(Vector3(0, 0.04, 0.85), Vector3(0.3, 0.12, 0.2), Color("d9b45a"))
+			s.batang(Vector3(0, 0.1, 0.45), Vector3(0, 0.1, -0.7), 0.025, Color("a87443"), 8)
+			s.kotak(Vector3(0, 0.04, -0.75), Vector3(0.3, 0.12, 0.2), Color("d9b45a"))
 			o.alat.add_child(s.jadi())
 		add_child(o)
 		_pegawai.append(o)
@@ -428,8 +539,10 @@ static func di_dalam(p: Vector3) -> bool:
 ## Kamera pemain yang di dalam halte tetap di dalam; dari luar tidak menembus dinding dan atap.
 static func menutup(p: Vector3, dari: Vector3) -> bool:
 	var t := Lahan.tingkat
-	if t < 3:  # payung meja tiket
-		return absf(p.x - X1 + 4.7) < 2.1 and absf(p.z - 19.0) < 2.3 and p.y > lantai(t) + 1.7 and p.y < lantai(t) + 3.0
+	if t < 5 and absf(p.x - Lahan.LOKET.x / Lahan.METER - 0.2) < 1.1 and absf(p.z - Lahan.LOKET.y / Lahan.METER + 0.35) < 1.1 and p.y > 2.2 and p.y < 3.0:
+		return true  # payung meja tiket
+	if t < 3:
+		return false
 	var di_atap := p.x > X0 - 0.2 and p.x < X1 + 0.2 and p.z > Z0 - 0.2 and p.z < Z1 + 0.2 and p.y > 4.0 and p.y < 5.7
 	if di_atap or (p.x > X1 and p.x < 50.2 and p.z > 18.2 and p.z < 20.5 and p.y > 2.7 and p.y < 4.0):
 		return true

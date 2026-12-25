@@ -2,7 +2,7 @@ class_name PanelKelola
 extends VBoxContainer
 ## Meja kerja manager: bangunan, dekorasi, bus, pegawai, dan laporan. Mengubah Keadaan langsung; Dunia menyamakan tampilannya setelah ditutup.
 
-const TAB := ["Bangun", "Dekorasi", "Bus", "Pegawai", "Laporan"]
+const TAB := ["Bangun", "Fasilitas", "Bus", "Pegawai", "Laporan"]
 const REDUP := Color("cfc3ae")
 
 var _k: Keadaan
@@ -113,6 +113,8 @@ func _bangun() -> void:
 func _dekorasi() -> void:
 	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
 		var ket := "%s   %d jam kerja   Kepuasan +%d" % [DataGame.rupiah(int(d["biaya"])), int(d["jam"]), int(d["puas"])]
+		if d.has("tambah_hasil"):
+			ket += "   Pemasukan +%d%%" % roundi(float(d["tambah_hasil"]) * 100)
 		if d["id"] in _k.dekor:
 			_baris(d["nama"], "", "Terpasang")
 		elif _k.proyek.get("apa", "") == d["id"]:

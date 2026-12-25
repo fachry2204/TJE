@@ -61,7 +61,12 @@ func _init() -> void:
 	cek(not k.bangun("tingkat"), "halte lengkap tidak bisa dibangun lagi")
 	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
 		k.bangun(d["id"]); lewat(k, d["jam"] + 0.5)
-	cek(k.dekor.size() == 8 and k.dekor_tersedia().is_empty(), "semua dekorasi terpasang")
+	cek(k.dekor.size() == DataGame.ambil("halte")["dekor"].size() and k.dekor_tersedia().is_empty(), "semua dekorasi terpasang")
+
+	for id: String in ["air", "wifi", "kanopi", "kipas", "musik", "mesin", "makanan", "gate"]:
+		cek(id in k.dekor and not k.info_dekor(id)["komentar"].is_empty(), "fasilitas %s terpasang dan dikomentari penumpang" % id)
+	var kf := Keadaan.new(); kf.sudah_mulai = true; kf.dekor = ["makanan"]; kf.naik(10)
+	cek(is_equal_approx(kf.masuk_hari, 150000 * 1.12), "mesin makanan menambah pemasukan")
 
 	print("Bus")
 	k = Keadaan.new(); k.sudah_mulai = true; k.kas = 200000000
@@ -143,7 +148,7 @@ func _init() -> void:
 	var tua := Keadaan.dari_kamus({"kas": 16000000, "hari": 3, "level_halte": 1, "lulus": true, "nilai": {"patok": [90]}, "posisi": [2250, 825], "tokoh": tk})
 	cek(tua.kas == 16000000 and tua.hari == 3 and tua.tokoh == tk and not tua.sudah_mulai and not tua.nunggak(), "simpanan cerita lama tetap bisa dipakai")
 	var rusak := Keadaan.dari_kamus({"sudah_mulai": true, "level_halte": 99, "dekor": ["x", 5, "sampah"], "armada": ["x"], "proyek": {"apa": "tingkat"}})
-	cek(rusak.level_halte == 7 and rusak.dekor == ["sampah"] and rusak.armada == ["kecil", "kecil"] and rusak.proyek.is_empty(), "isi simpanan yang aneh dibuang")
+	cek(rusak.level_halte == 7 and rusak.dekor == ["sampah", "gate"] and rusak.armada == ["kecil", "kecil"] and rusak.proyek.is_empty(), "isi simpanan yang aneh dibuang")
 	DirAccess.remove_absolute(Simpanan.jalur)
 
 	print("Tamu Istimewa")
@@ -325,6 +330,17 @@ func _init() -> void:
 			pulang = pulang or not dilayani.is_empty() and pr.gambar.position.distance_to(rumah) < 0.1
 			jatuh = jatuh or pr.gambar.position.y < 0.1 or pr.gambar.position.y > 1.1
 		cek(dilayani.size() >= 2 and dilayani.values().max() < 1.5 and jauh > 3 and pulang and not jatuh, "tingkat %d: pramusapa keliling melayani lalu kembali ke pintu masuk" % t)
+		# Semua marah: pramusapa lari dan menenangkan sampai tidak ada yang merah.
+		for p in an.orang:
+			if p.keadaan == "antre": p.tunggu = 60
+		var laju := 0.0
+		for n in 60 * 60:
+			var dulu := pr.gambar.position
+			if an.hitung_suasana()["marah"] == 0: break
+			an.maju(1 / 60.0, {1: [], -1: []}, Vector3.ZERO, ka, 0.0)
+			pr.maju(1 / 60.0, an)
+			laju = maxf(laju, dulu.distance_to(pr.gambar.position) * 60)
+		cek(an.hitung_suasana()["marah"] == 0 and laju > 3, "tingkat %d: pramusapa lari menenangkan yang marah" % t)
 		pr.gambar.queue_free()
 		ka.armada = ["kecil", "byd"]
 		cek(an._dilayani() == ([2, -1] if t > 1 else [1, -1]) and Antrean.kunci("byd", 1) == 1, "tingkat %d: bus kecil dari bawah setelah ada peron, bus besar dari peron" % t)
