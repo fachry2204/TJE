@@ -21,7 +21,6 @@
  "selatan": [
   {"x": 2050, "w": 1480, "muka": 2240, "d": 640, "lantai": 17, "tinggi": 2.9, "cat": "f1e8d6", "jendela": 24, "balkon": 3, "strip": 5, "warna_strip": "d98a6c", "isi": "kosong"},
   {"x": 0, "w": 330, "muka": 2080, "d": 480, "lantai": 7, "cat": "efe6d2", "jendela": 6, "lis": "c8b27c", "isi": "etalase"},
-  {"x": 400, "w": 1080, "muka": 2000, "d": 560, "lantai": 2, "dasar": 4.4, "cat": "eef0f0", "jendela": 0, "lis": "c8231c", "isi": "showroom"},
-  {"x": 1580, "w": 360, "muka": 1970, "d": 280, "lantai": 1, "dasar": 4.0, "cat": "e9e9e5", "jendela": 0, "isi": "etalase", "papan": {"teks": "SEMBAKO JAYA", "latar": "f4efe2", "warna": "1f7a4a"}}
+  {"x": 400, "w": 1080, "muka": 2000, "d": 560, "lantai": 2, "dasar": 4.4, "cat": "eef0f0", "jendela": 0, "lis": "c8231c", "isi": "showroom"}
  ]
 }
