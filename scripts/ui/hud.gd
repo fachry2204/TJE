@@ -16,7 +16,7 @@ var _kas := Gaya.tulisan("", 15, Gaya.KREM, true)
 var _orang := Gaya.tulisan("", 15, Gaya.KREM, true)
 var _energi := ProgressBar.new()
 var _puas := Gaya.tulisan("", 15, Gaya.KREM, true)
-var _target := Gaya.tulisan("", 17, Gaya.HITAM, true)
+var _target := Gaya.tulisan("", 13, Gaya.HITAM, true)
 var _petunjuk := Gaya.tulisan("", 19)
 var _petunjuk_kotak := PanelContainer.new()
 var _toast := PanelContainer.new()
@@ -78,35 +78,40 @@ func _buat_atas() -> void:
 	_akar.add_child(kiri)
 
 	var target := PanelContainer.new()
-	target.add_theme_stylebox_override("panel", Gaya.kotak(Color("ffc21c"), 6, 11))
+	target.add_theme_stylebox_override("panel", Gaya.kotak(Color("ffc21c"), 5, 7))
 	target.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	target.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	target.offset_right = -88
-	target.offset_top = 22
+	target.offset_right = -62
+	target.offset_top = 14
 	target.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	target.add_child(_target)
 	_akar.add_child(target)
 
 	var j := Gaya.tombol("II", false)
-	j.custom_minimum_size = Vector2(52, 48)
+	j.custom_minimum_size = Vector2(36, 32)
 	j.focus_mode = Control.FOCUS_NONE
 	j.tooltip_text = "Jeda"
 	j.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	j.offset_left = -72
-	j.offset_right = -20
-	j.offset_top = 21
-	j.offset_bottom = 69
+	j.offset_left = -50
+	j.offset_right = -14
+	j.offset_top = 12
+	j.offset_bottom = 44
 	j.pressed.connect(jeda)
 	_akar.add_child(j)
 	var m := Gaya.tombol("Kelola")
-	m.custom_minimum_size = Vector2(130, 48)
+	m.custom_minimum_size = Vector2(78, 32)
+	for b: Button in [j, m]:
+		b.add_theme_font_size_override("font_size", 14)
+		for n: String in ["normal", "hover", "pressed", "focus"]:
+			var k: StyleBox = b.get_theme_stylebox(n)
+			k.set_content_margin_all(4)
 	m.focus_mode = Control.FOCUS_NONE
 	m.tooltip_text = "Bangun, dekorasi, pegawai, laporan (M)"
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	m.offset_left = -150
-	m.offset_right = -20
-	m.offset_top = 80
-	m.offset_bottom = 128
+	m.offset_left = -92
+	m.offset_right = -14
+	m.offset_top = 50
+	m.offset_bottom = 82
 	m.pressed.connect(func() -> void: minta_kelola.emit())
 	_akar.add_child(m)
 

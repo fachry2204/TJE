@@ -194,16 +194,19 @@ func maju(delta: float, raka: Vector2) -> void:
 		var arah: int = LAJUR[i]["arah"]
 		var isi := lajur[i]
 		# Raka di zebra cross menghentikan sisi jalan yang sedang ia lewati, sejak selangkah sebelum turun.
-		var menyeberang := Lahan.ZEBRA.has_point(raka) and (raka.y < 745 if arah > 0 else raka.y > 905)
-		var garis := x_dari(Lahan.ZEBRA.position.x if arah > 0 else Lahan.ZEBRA.end.x, arah) - 24
+		var garis: Array[float] = []
+		for z: Rect2 in [Lahan.ZEBRA, Lahan.ZEBRA_KAMPUS]:
+			if z.has_point(raka) and (raka.y < 745 if arah > 0 else raka.y > 905):
+				garis.append(x_dari(z.position.x if arah > 0 else z.end.x, arah) - 24)
 		for n in isi.size():
 			var k: Kendaraan = isi[n]
 			var depan: float = k.s + k.panjang / 2
 			var ruang := INF
 			if n > 0:
 				ruang = isi[n - 1].s - isi[n - 1].panjang / 2 - depan - 26
-			if menyeberang and depan <= garis + 6:
-				ruang = minf(ruang, garis - depan)
+			for g in garis:
+				if depan <= g + 6:
+					ruang = minf(ruang, g - depan)
 			var halte: float = x_dari(HALTE_X, arah) - PINTU.get(k.model, 0.0)
 			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
 				ruang = minf(ruang, halte - k.s)

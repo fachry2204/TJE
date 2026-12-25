@@ -10,6 +10,10 @@ const RATNA := Vector2(1530, 862)
 ## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
 static var tingkat := 1
 const ZEBRA := Rect2(2010, 440, 110, 775)
+const ZEBRA_KAMPUS := Rect2(170, 440, 110, 775)
+## Simpang depan kampus: median terbuka dari BUKAAN.x sampai ujung halte yang membulat di BUKAAN.y.
+const BUKAAN := Vector2(-80, 295)
+const UJUNG_BULAT := 50.0
 
 ## Median melebar di halte, lalu meruncing seperti segitiga di x RUNCING menjadi separator beton sampai kaki jalan layang.
 const TENGAH_JALAN := 827.5
@@ -22,16 +26,16 @@ const LAYANG_Y := Vector2(690, 965)
 const JALUR: Array[Rect2] = [
 	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
 	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
-	Rect2(1650, 725, 2330, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+	Rect2(1650, 725, 2330, 205), Rect2(20, 725, 332, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
 ## Bagian halte yang bisa diinjak: masih rata tanah, atau sudah berperon dengan ramp.
-const HALTE_BAWAH: Array[Rect2] = [Rect2(375, 728, 1300, 199)]  # sampai bibir aspal, supaya bisa menyeberang langsung
+const HALTE_BAWAH: Array[Rect2] = [Rect2(345, 728, 1330, 199)]  # sampai bibir aspal, supaya bisa menyeberang langsung
 const HALTE_PERON: Array[Rect2] = [Rect2(378, 750, 952, 154), Rect2(1320, 748, 340, 52), Rect2(1340, 818, 335, 109), Rect2(1632, 728, 40, 199)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
 const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
 const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]
 const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
 const JAJAN := {"warkop": Vector2(3290, 82), "bubur": Vector2(960, 385), "esteh": Vector2(1290, 385), "gorengan": Vector2(1410, 385)}
-const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 880, 112, 24)]
+const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 880, 112, 24), Rect2(306, 772, 46, 110)]
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
@@ -40,7 +44,13 @@ static func tinggi(p: Vector2) -> float:
 	return 0.0 if p.y > 450 and p.y < 1205 and absf(p.y - TENGAH_JALAN) > setengah_median(p.x) else 0.15
 
 static func setengah_median(x: float) -> float:
-	return 0.0 if x > LAYANG else lerpf(97.5, PEMISAH, clampf(inverse_lerp(RUNCING.x, RUNCING.y, x), 0, 1))
+	if x > LAYANG or (x > BUKAAN.x and x < BUKAAN.y):
+		return 0.0
+	if x <= BUKAAN.x:
+		return 26.0
+	if x < BUKAAN.y + UJUNG_BULAT:
+		return 97.5 * sqrt(1.0 - pow((BUKAAN.y + UJUNG_BULAT - x) / UJUNG_BULAT, 2))
+	return lerpf(97.5, PEMISAH, clampf(inverse_lerp(RUNCING.x, RUNCING.y, x), 0, 1))
 
 ## Tinggi jalan layang dalam meter: melengkung halus 20 m, lalu menanjak tetap 8 persen.
 static func tinggi_layang(x: float) -> float:
@@ -49,7 +59,7 @@ static func tinggi_layang(x: float) -> float:
 
 ## Di aspal, di luar zebra cross.
 static func menyeberang_liar(p: Vector2) -> bool:
-	return tinggi(p) == 0.0 and not ZEBRA.has_point(p)
+	return tinggi(p) == 0.0 and not ZEBRA.has_point(p) and not ZEBRA_KAMPUS.has_point(p)
 
 static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r in HALANGAN + tambahan:

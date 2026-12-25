@@ -375,6 +375,7 @@ func _init() -> void:
 	lb._letakkan(angkot, 2, Lahan.LAYANG + 1500)
 	cek(angkot.gambar.position.y == 0 and angkot.gambar.position.z * Lahan.METER + 36 < Lahan.LAYANG_Y.x, "angkot tidak naik jalan layang")
 	cek(Lahan.tinggi(Vector2(2250, 740)) > 0 and Lahan.tinggi(Vector2(3300, 740)) == 0 and Lahan.tinggi(Vector2(3300, 827)) > 0 and Lahan.tinggi(Vector2(5000, 827)) > 0 and Lahan.tinggi(Vector2(5000, 850)) == 0, "median meruncing jadi separator")
+	cek(Lahan.tinggi(Vector2(200, 827)) == 0 and Lahan.tinggi(Vector2(-300, 827)) > 0 and Lahan.tinggi(Vector2(344, 740)) > 0 and range(440, 1210, 3).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(225, y), []) and not Lahan.menyeberang_liar(Vector2(225, y))), "zebra depan kampus bisa dilewati sampai seberang")
 	cek(lb.lajur[2].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["kecil", "diesel"] and lb.lajur[3].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["byd"], "bus di jalan sama dengan armada")
 	lb.free(); induk.free()
 	lalin.free()

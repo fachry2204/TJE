@@ -172,6 +172,7 @@ func _urus_hujan(delta: float) -> void:
 		_hujan_ganti = _acak.randf_range(60, 140) if _hujan_tuju > 0 else 0.0
 	jalanan.hujan = move_toward(jalanan.hujan, _hujan_tuju, delta * 0.2)
 	kota.mendung = jalanan.hujan
+	kota.becek(delta)
 
 func _jalan(arah: Vector2, delta: float) -> void:
 	var laju := LAJU

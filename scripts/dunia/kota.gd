@@ -17,6 +17,9 @@ var _langit := ShaderMaterial.new()
 var bahan: Dictionary = {}
 var _env := Environment.new()
 var _menyala: Array[StandardMaterial3D] = []
+var _aspal: ORMMaterial3D
+var _genangan := MeshInstance3D.new()
+var basah := 0.0  ## 0 kering, 1 jalan tergenang; naik saat hujan, kering pelan-pelan
 var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
@@ -252,25 +255,45 @@ func _tanah() -> void:
 	var cat := Perakit.new()
 	var datar := func(p: Perakit, x0: float, x1: float, y0: float, y1: float, t: float, c := Color.WHITE) -> void:
 		p.segi4(di(x0, y0, t), di(x1, y0, t), di(x1, y1, t), di(x0, y1, t), c)
+	const SIMPANG := Vector2(-160, 440)  # simpang depan kampus dicor beton
 	for y: Array in [[450, 730], [925, 1205]]:
-		datar.call(aspal, A, B, y[0], y[1], 0.0)
+		datar.call(aspal, A, SIMPANG.x, y[0], y[1], 0.0)
+		datar.call(aspal, SIMPANG.y, B, y[0], y[1], 0.0)
 		# tambalan, retakan halus, dan bekas oli
 		for i in 34:
 			var x := _acak.randf_range(-400, 4400)
 			var yy := _acak.randf_range(y[0] + 12, y[1] - 60)
 			var g := _acak.randf_range(0.55, 0.85)
-			datar.call(aspal, x, x + _acak.randf_range(50, 260), yy, yy + _acak.randf_range(24, 56), 0.003 + i * 0.0001, Color(g, g, g))
+			var x1 := x + _acak.randf_range(50, 260)
+			var y1 := yy + _acak.randf_range(24, 56)
+			if x1 < SIMPANG.x or x > SIMPANG.y:
+				datar.call(aspal, x, x1, yy, y1, 0.003 + i * 0.0001, Color(g, g, g))
 		for x in range(-1200, 7200, 100):
+			if x + 50 > SIMPANG.x and x < SIMPANG.y:
+				continue
 			datar.call(cat, x, x + 50, (y[0] + y[1]) / 2.0 - 2, (y[0] + y[1]) / 2.0 + 2, 0.008, Color("dcdad0"))
 		var tepi: float = y[0] + 8 if y[0] < 700 else y[1] - 11
 		datar.call(cat, -1200, 7200, tepi, tepi + 3, 0.008, Color("d8d6cc"))
 		for i in 12:
 			var yy: float = y[0] + 12 + i * 21.8
 			datar.call(cat, 2010, 2120, yy, yy + 12, 0.009, Color("e6e4da"))
-	datar.call(cat, 1980, 1988, 455, 725, 0.009, Color("e6e4da"))
-	datar.call(cat, 2142, 2150, 930, 1200, 0.009, Color("e6e4da"))
+	for i in 34:
+		datar.call(cat, 170, 280, 462 + i * 21.8, 474 + i * 21.8, 0.009, Color("e6e4da"))
+	for z: Rect2 in [Lahan.ZEBRA, Lahan.ZEBRA_KAMPUS]:
+		datar.call(cat, z.position.x - 30, z.position.x - 22, 455, 725, 0.009, Color("e6e4da"))
+		datar.call(cat, z.end.x + 22, z.end.x + 30, 930, 1200, 0.009, Color("e6e4da"))
+	# pelat beton simpang: celah melintang tiap 5 m, celah memanjang tiap lajur
+	datar.call(beton, SIMPANG.x, SIMPANG.y, 450, 1205, 0.0, Color("aaa69c"))
+	for x in range(int(SIMPANG.x), int(SIMPANG.y) + 1, 200):
+		datar.call(cat, x, x + 1.6, 450, 1205, 0.006, Color("55534e"))
+	for y: float in [545, 640, 735, 922, 1016, 1110]:
+		datar.call(cat, SIMPANG.x, SIMPANG.y, y, y + 1.6, 0.006, Color("55534e"))
 	# trotoar, halaman, median
-	datar.call(paving, A, 2500, 372, 450, 0.15)
+	# jalan masuk kampus memotong trotoar dan turun rata ke aspal
+	datar.call(paving, A, 240, 372, 450, 0.15)
+	datar.call(paving, 412, 2500, 372, 450, 0.15)
+	datar.call(beton, 240, 412, 372, 436, 0.15, Color("b9b4a8"))
+	beton.segi4(di(240, 436, 0.15), di(412, 436, 0.15), di(412, 452, 0.005), di(240, 452, 0.005), Color("b9b4a8"))
 	datar.call(paving, 3560, B, 372, 450, 0.15)
 	datar.call(beton, 2500, 3560, 340, 450, 0.15, Color("d8cdb8"))
 	datar.call(beton, 660, B, -900, 372, 0.13)
@@ -278,15 +301,37 @@ func _tanah() -> void:
 	datar.call(rumput, A, 150, -900, 372, 0.15)
 	datar.call(beton, 150, 370, -900, 372, 0.15)
 	datar.call(rumput, 370, 660, -900, 372, 0.15)
-	datar.call(rumput, A, 200, 730, 925, 0.15)
-	datar.call(beton, 200, 1650, 730, 925, 0.15)
+	datar.call(beton, 345, 1650, 730, 925, 0.15)
 	const T := Lahan.TENGAH_JALAN
 	var r := Lahan.RUNCING
 	datar.call(tanah, 1650, r.x, 730, 925, 0.15)
+	datar.call(aspal, A, SIMPANG.x, 730, 925, 0.0)
+	datar.call(rumput, A, Lahan.BUKAAN.x, T - 26, T + 26, 0.15)
+	cat.kotak(di(Lahan.BUKAAN.x - 3, T, -0.02), Vector3(0.16, 0.2, 1.3), Color("d9d7cd"))
+	# ujung halte membulat: kanstin mengikuti lengkung, pot besar, dan tandon air di atas rangka besi
+	var pusat := Vector2(Lahan.BUKAAN.y + Lahan.UJUNG_BULAT, T)
+	for i in 12:
+		var a0 := PI / 2 + PI * i / 12
+		var a1 := PI / 2 + PI * (i + 1) / 12
+		var t0 := pusat + Vector2(cos(a0) * Lahan.UJUNG_BULAT, sin(a0) * 97.5)
+		var t1 := pusat + Vector2(cos(a1) * Lahan.UJUNG_BULAT, sin(a1) * 97.5)
+		beton.segi4(di(t0.x, t0.y, 0.15), di(t1.x, t1.y, 0.15), di(pusat.x, pusat.y, 0.15), di(pusat.x, pusat.y, 0.15))
+		var tg := (t0 + t1) / 2
+		cat.kotak(di(tg.x, tg.y, -0.02), Vector3(t0.distance_to(t1) * M, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"), Basis(Vector3.UP, -(t1 - t0).angle()))
+	for d: Array in [[318, 782], [316, 812]]:
+		beton.silinder(di(d[0], d[1], 0.15), di(d[0], d[1], 0.7), 0.24, 0.34, Color("a5a299"), 16)
+		beton.silinder(di(d[0], d[1], 0.7), di(d[0], d[1], 0.78), 0.38, 0.38, Color("a5a299"), 16)
+	var tn := di(334, 858, 0.15)
+	for x: float in [-0.4, 0.4]:
+		for z: float in [-0.4, 0.4]:
+			cat.batang(tn + Vector3(x, 0, z), tn + Vector3(x, 1.35, z), 0.05, Color("5c6468"))
+	cat.kotak(tn + Vector3(0, 1.35, 0), Vector3(1.0, 0.06, 1.0), Color("5c6468"))
+	cat.silinder(tn + Vector3(0, 1.41, 0), tn + Vector3(0, 2.3, 0), 0.46, 0.46, Color("cdb98c"), 18)
+	cat.silinder(tn + Vector3(0, 2.3, 0), tn + Vector3(0, 2.45, 0), 0.46, 0.2, Color("cdb98c"), 18)
 	tanah.segi4(di(r.x, T - 97.5, 0.15), di(r.y, T - Lahan.PEMISAH, 0.15), di(r.y, T + Lahan.PEMISAH, 0.15), di(r.x, T + 97.5, 0.15))
 	datar.call(beton, r.y, Lahan.LAYANG, T - Lahan.PEMISAH, T + Lahan.PEMISAH, 0.15, Color("b9b4a8"))
 	for s: float in [-1.0, 1.0]:  # garis putih mengikuti tepi median
-		for a: Array in [[-1200.0, r.x], [r.x, r.y], [r.y, Lahan.LAYANG]]:
+		for a: Array in [[-1200.0, Lahan.BUKAAN.x], [345.0, r.x], [r.x, r.y], [r.y, Lahan.LAYANG]]:
 			var g0 := T + s * (Lahan.setengah_median(a[0]) + 9.5) - 1.5
 			var g1 := T + s * (Lahan.setengah_median(a[1]) + 9.5) - 1.5
 			cat.segi4(di(a[0], g0, 0.008), di(a[1], g1, 0.008), di(a[1], g1 + 3, 0.008), di(a[0], g0 + 3, 0.008), Color("d8d6cc"))
@@ -304,13 +349,17 @@ func _tanah() -> void:
 	# kanstin beton bercat hitam putih, tiap potong satu meter
 	for y: float in [447, 1202]:
 		for i in 200:
+			if y < 500 and i > 55 and i < 60:  # jalan masuk kampus
+				continue
 			cat.kotak(di(i * 40 - 1980, y, -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
 		cat.kotak(di(-3000, y, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
 		cat.kotak(di(7800, y, -0.02), Vector3(90, 0.19, 0.16), Color("a9a69c"))
 	for s: float in [-1.0, 1.0]:
-		cat.kotak(di(-3000, T + s * 95, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
+		cat.kotak(di(-3000, T + s * 23, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
 		for i in 200:
 			var x := i * 40.0 - 1980
+			if x > Lahan.BUKAAN.x and x < 345:
+				continue
 			var serong := atan2(97.5 - Lahan.PEMISAH, r.y - r.x) if x > r.x and x < r.y else 0.0
 			cat.kotak(di(x, T + s * (Lahan.setengah_median(x) - 3), -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"), Basis(Vector3.UP, s * serong))
 	cat.kotak(di(Lahan.LAYANG - 3, T, -0.02), Vector3(0.16, 0.2, 0.75), Color("d9d7cd"))
@@ -319,25 +368,52 @@ func _tanah() -> void:
 		beton.silinder(di(x, T, 0.15), di(x, T, 0.62), 0.19, 0.28, Color("b98f7c"), 14)
 		beton.silinder(di(x, T, 0.62), di(x, T, 0.7), 0.31, 0.31, Color("a9836f"), 14)
 		beton.silinder(di(x, T, 0.7), di(x, T, 0.705), 0.27, 0.27, Color("3b2c22"), 14)
-	# tutup gorong-gorong dan genangan sisa hujan
+	# tutup gorong-gorong
 	for x: float in [560, 1240, 1880, 2700, 3300]:
 		cat.silinder(di(x, 620, -0.05), di(x, 620, 0.006), 0.36, 0.36, Color("4a4b4c"), 20)
-	var air := Perakit.new()
-	for d: Array in [[700, 640, 1.6], [1010, 602, 1.1], [3230, 700, 1.7], [3650, 640, 1.2], [880, 1172, 1.4], [2380, 1130, 1.1], [3120, 1050, 1.6], [3290, 1150, 1.2], [2360, 895, 0.7]]:
-		air.bola(di(d[0], d[1], 0.002 if d[1] != 895 else 0.152), Vector3(d[2], 0.006, d[2] * 0.42), Color("30353a"), 6, 22)
-	var ma := Perakit.bahan(0.02)
-	ma.metallic_specular = 1.0
-	ma.metallic = 0.3
 	var f_aspal := Perakit.foto("asphalt_02", 5.0, 1.0)
-	f_aspal.albedo_color = Color(0.95, 0.94, 0.93)
+	_aspal = f_aspal
+	_siapkan_genangan()
+	becek(0.0)
 	var f_cat := Perakit.foto("painted_plaster_wall", 1.6, 1.0)
 	f_cat.albedo_color = Color(1.35, 1.35, 1.35)
 	var f_beton := Perakit.foto("concrete_wall_008", 5.0, 0.8)
 	f_beton.albedo_color = Color(0.92, 0.92, 0.95)
 	var f_paving := Perakit.foto("concrete_pavers_02", 2.4, 1.0)
 	f_paving.albedo_color = Color(1.25, 1.25, 1.28)
-	for d: Array in [[aspal, f_aspal], [paving, f_paving], [beton, f_beton], [tanah, Perakit.foto("brown_mud_leaves_01", 3.0)], [rumput, Perakit.foto("leafy_grass", 3.0)], [cat, f_cat], [air, ma]]:
+	for d: Array in [[aspal, f_aspal], [paving, f_paving], [beton, f_beton], [tanah, Perakit.foto("brown_mud_leaves_01", 3.0)], [rumput, Perakit.foto("leafy_grass", 3.0)], [cat, f_cat]]:
 		pasang(d[0], d[1], false)
+
+## Genangan di aspal: bercak tak beraturan di pinggir kanstin dan cekungan, melebar bersama hujan.
+func _siapkan_genangan() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 46:
+		var x := _acak.randf_range(-700, 4300)
+		var y: float = [468, 712, 942, 1186, 560, 1090][i % 6] + _acak.randf_range(-6, 6)
+		var pinggir := i % 6 < 4
+		var r := Vector2(_acak.randf_range(1.2, 3.4), _acak.randf_range(0.3, 0.42) if pinggir else _acak.randf_range(0.5, 0.9))
+		var c := di(x, y, 0.014)
+		for k in 20:
+			for v: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * k / 20), Vector2.from_angle(TAU * (k + 1) / 20)]:
+				st.set_normal(Vector3.UP)
+				st.set_color(Color(1, 1, 1, 1.0 - v.length()))
+				st.add_vertex(c + Vector3(v.x * r.x, 0, v.y * r.y) * 1.3)
+	_genangan.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://aset/pbr/genangan.gdshader")
+	_genangan.material_override = m
+	_genangan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_genangan)
+
+## Penuh setelah sekitar 25 detik hujan, kering lagi dalam semenit setelah reda.
+func becek(delta: float) -> void:
+	basah = move_toward(basah, mendung, delta / (25.0 if mendung > basah else 60.0))
+	_genangan.visible = basah > 0.02
+	_genangan.material_override.set_shader_parameter("basah", basah)
+	_genangan.material_override.set_shader_parameter("hujan", mendung)
+	var t := lerpf(0.94, 0.72, basah)
+	_aspal.albedo_color = Color(t, t, t)
 
 # ---------- Gedung ----------
 
@@ -700,7 +776,7 @@ func _letak(x: float, y: float, s: float, t := 0.1) -> Transform3D:
 
 func _jalanan() -> void:
 	var pohon: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
-	for t: Array in [[60, 180, 1.0], [600, 200, 1.0], [460, 60, 1.1], [100, 40, 1.2], [40, 830, .9], [3850, 120, 1.2], [3950, 180, 1.3], [-120, 200, 1.2], [-300, 820, 1.0], [4200, 160, 1.3],
+	for t: Array in [[60, 180, 1.0], [600, 200, 1.0], [460, 60, 1.1], [100, 40, 1.2], [-420, 828, .9], [3850, 120, 1.2], [3950, 180, 1.3], [-120, 200, 1.2], [-250, 828, 1.0], [4200, 160, 1.3],
 		[1300, 1880, 1.0], [1540, 1870, 1.1], [1950, 1870, 1.0], [360, 1870, .9], [3560, 1870, 1.2], [3750, 1880, 1.1], [3920, 1860, 1.2], [1480, 1360, .8], [700, 1360, .85], [3000, 1360, .8], [3620, 1360, .9], [130, 1360, .85]]:
 		(pohon[_acak.randi() % 3] as Array[Transform3D]).append(_letak(t[0], t[1], t[2]))
 	for i in 3:
@@ -714,10 +790,12 @@ func _jalanan() -> void:
 		var x := i * 32.0 - 60
 		if not ((x > 830 and x < 1090) or (x > 2160 and x < 2440)):
 			semak.append(_letak(x, 1322, _acak.randf_range(0.7, 1.0), 0.12))
+	for d: Array in [[318, 782], [316, 812]]:
+		semak.append(_letak(d[0], d[1], 0.5, 0.7))
 	_tanam("semak", semak)
 	var rumput: Array[Transform3D] = []
 	for i in (250 if ringan() else 700):
-		var petak: Array = [[-400, 200, 740, 915], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
+		var petak: Array = [[-400, Lahan.BUKAAN.x, 806, 849], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
 		var y := _acak.randf_range(petak[2], petak[3])
 		if (x < 1990 or x > 2140) and (petak[2] < 730 or petak[2] > 925 or absf(y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(x) - 5):
@@ -738,10 +816,15 @@ func _jalanan() -> void:
 	for r: Array in [[0, 245], [405, 660]]:
 		for t: float in [0.4, 1.6]:
 			p.kotak(di((r[0] + r[1]) / 2.0, 330, t), Vector3((r[1] - r[0]) * M, 0.06, 0.06), besi)
-	for x: float in [240, 412]:
-		p.kotak(di(x, 330, 0.15), Vector3(0.7, 3.4, 0.7), Color("b7503a"))
-	p.kotak(di(326, 330, 3.4), Vector3(5.4, 1.0, 0.5), Color("1d3f7a"))
-	_tulis("{kampus}", di(326, 341, 3.9), 5.0, 0.7, Color.WHITE)
+	# gerbang: pilar krem melengkung di kiri, dua kolom abu di kanan, palang bertulisan
+	for i in 12:
+		var s := i / 11.0
+		p.kotak(di(228 + 34 * s * s, 330, 0.15 + i * 0.42), Vector3(1.1 - s * 0.35, 0.44, 0.6), Color("d8c79c") if i % 2 else Color("cfbd90"))
+	for x: float in [402, 424]:
+		p.kotak(di(x, 330, 0.15), Vector3(0.38, 4.3, 0.5), Color("9b9a96"))
+	p.kotak(di(413, 330, 4.0), Vector3(1.0, 0.3, 0.55), Color("9b9a96"))
+	p.kotak(di(326, 330, 3.3), Vector3(4.6, 0.75, 0.36), Color("d8c79c"))
+	_tulis("{kampus}", di(331, 338, 3.68), 3.05, 0.42, Color("c9661a"))
 	p.kotak(di(452, 310, 0.15), Vector3(1.4, 2.3, 1.2), Color("f0ead9"))
 	p.kotak(di(452, 310, 2.45), Vector3(1.7, 0.2, 1.5), Color("1d3f7a"))
 	# tembok parkir ruko di antara warkop dan es buah
@@ -788,7 +871,7 @@ func _jalanan() -> void:
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + s * r1 + Vector3(0, i * 2 + 2, 0), 0.14, c, 3)
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + n * r1 + Vector3(0, i * 2 + 2, 0), 0.08, c, 3)
 	# lampu jalan
-	for x: float in [120, 2150, 3480]:
+	for x: float in [-110, 2150, 3480]:
 		var a := di(x, 745 if x == 2150 else 828, 0.1)
 		_padat.append(PackedFloat32Array([a.x - 0.4, a.x + 0.4, a.z - 0.4, a.z + 0.4, 7.0]))
 		p.silinder(a, a + Vector3(0, 7.5, 0), 0.13, 0.08, Color("5c6468"), 8)

@@ -123,10 +123,12 @@ func _balok(x: float, y: float, w: float, d: float) -> void:
 
 func _dasar(p: Perakit, t: int) -> void:
 	if t < 2:
-		p.batang(Vector3(X1 - 6, 0.15, 19.0), Vector3(X1 - 6, 2.7, 19.0), 0.08, Color("8d9396"))
-		p.kotak(Vector3(X1 - 6, 2.1, 19.0), Vector3(0.9, 0.75, 0.06), Color("1f78d1"))
-		for s: float in [-1.0, 1.0]:
-			_tulis("BUS\nSTOP", Vector3(X1 - 6, 2.475, 19.0 + 0.04 * s), 0.7, 0.6, Color.WHITE, 0.0 if s > 0 else PI)
+		for sisi: float in [1.0, -1.0]:  # satu tiang tiap arah, tepat di depan moncong bus yang berhenti
+			var t0 := Vector3(Lalin.HALTE_X / Lahan.METER + sisi * 1.2, 0.15, Z0 + 0.35 if sisi > 0 else Z1 - 0.35)
+			p.batang(t0, t0 + Vector3(0, 2.7, 0), 0.08, Color("8d9396"))
+			p.kotak(t0 + Vector3(0, 2.0, 0), Vector3(0.9, 0.75, 0.06), Color("1f78d1"))
+			for s: float in [-1.0, 1.0]:
+				_tulis("BUS\nSTOP", t0 + Vector3(0, 2.375, 0.05 * s), 0.7, 0.6, Color.WHITE, 0.0 if s > 0 else PI)
 		return
 	p.kotak(Vector3(TENGAH, 0.1, ZT), Vector3(X1 - X0, LANTAI - 0.1, Z1 - Z0), Color("6a6c71"))
 	p.kotak(Vector3(TENGAH, LANTAI - 0.06, ZT), Vector3(X1 - X0 + 0.1, 0.08, Z1 - Z0 + 0.1), Color("a9a59a"))
