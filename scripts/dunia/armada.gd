@@ -56,6 +56,7 @@ func _init(model: String, warna := "") -> void:
 	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 70)
 	var g: MeshInstance3D = _badan
 	_poles(g.mesh)
+	g.lod_bias = 2.5  # penyederhanaan otomatis membuat tepi kaca bergerigi
 	for i in g.mesh.get_surface_count():
 		# Lampu depan motor wajib menyala siang malam; lampu mobil dan bus ikut Kota.set_jam.
 		if g.mesh.surface_get_material(i).resource_name == "lampu":

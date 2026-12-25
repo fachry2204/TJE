@@ -6,7 +6,7 @@ uniform float sore = 0.0;
 uniform float terang = 1.0;
 uniform float kuat = 1.0;
 uniform float mendung = 0.0;
-uniform vec3 malam = vec3(0.02, 0.03, 0.07);
+uniform vec3 malam = vec3(0.05, 0.065, 0.12);
 
 void sky() {
 	vec3 a = min(textureLod(siang, SKY_COORDS, 0.0).rgb * 0.95, vec3(2.6));

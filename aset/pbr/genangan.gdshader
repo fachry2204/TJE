@@ -29,7 +29,7 @@ void fragment() {
 	// Logam dengan warna mengikuti sudut pandang = pantulan air yang makin kuat dari samping.
 	METALLIC = 1.0 - keruh * 0.75;
 	ALBEDO = vec3(mix(0.22, 0.95, pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5)));
-	ALBEDO = mix(ALBEDO, mix(vec3(0.44, 0.34, 0.23) * (0.8 + n * 0.4), vec3(0.72, 0.72, 0.70), pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6)), keruh);
+	ALBEDO = mix(ALBEDO, mix(vec3(0.44, 0.34, 0.23) * (0.8 + n * 0.4), vec3(0.42, 0.40, 0.36), pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6)), keruh);
 	ROUGHNESS = 0.05;
 	ALPHA = smoothstep(0.0, 0.12, isi) * mix(0.92, 0.98, keruh);
 }

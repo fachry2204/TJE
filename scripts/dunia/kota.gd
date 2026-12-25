@@ -152,6 +152,8 @@ func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987"), i
 	l.omni_range = jarak
 	l.light_color = warna
 	l.set_meta("kuat", kuat)
+	if induk != self:
+		l.set_meta("siang", 0.8)  # lampu dalam halte menyala sepanjang hari
 	_lampu.append(l)
 	induk.add_child(l)
 	_jam_langit = -9.0  # lampu baru ikut terang langit pada giliran berikutnya
@@ -249,8 +251,9 @@ func set_jam(jam: float) -> void:
 			for m in _menyala:
 				m.emission_energy_multiplier = malam * 1.5
 			for l in _lampu:
-				l.visible = malam > 0.02
-				l.light_energy = float(l.get_meta("kuat")) * malam
+				var nyala := maxf(malam, l.get_meta("siang", 0.0))
+				l.visible = nyala > 0.02
+				l.light_energy = float(l.get_meta("kuat")) * nyala
 			break
 	# Pagi dari timur, sore dari barat, dan rendah di ujung hari supaya bayangannya panjang.
 	var siang := clampf(1.0 - absf(jam - 12.0) / 6.5, 0, 1)
