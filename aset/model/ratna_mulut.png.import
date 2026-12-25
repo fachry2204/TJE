@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsr5wsno1bfvm"
-path.s3tc="res://.godot/imported/ratna_shoes03_diffuse_603475025.jpg-53bbb3242aa2775b6b41f00f894fb093.s3tc.ctex"
-path.etc2="res://.godot/imported/ratna_shoes03_diffuse_603475025.jpg-53bbb3242aa2775b6b41f00f894fb093.etc2.ctex"
+uid="uid://ugsxgkfg5e6o"
+path.s3tc="res://.godot/imported/ratna_mulut.png-614acfcb38c0de77d0098e585be62267.s3tc.ctex"
+path.etc2="res://.godot/imported/ratna_mulut.png-614acfcb38c0de77d0098e585be62267.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "454a37ebc07f796c72315501a4dc715a"
+"md5": "3fa1f124f4d4c58c5812d0f4013f49a2"
 }
 
 [deps]
 
-source_file="res://aset/model/ratna_shoes03_diffuse_603475025.jpg"
-dest_files=["res://.godot/imported/ratna_shoes03_diffuse_603475025.jpg-53bbb3242aa2775b6b41f00f894fb093.s3tc.ctex", "res://.godot/imported/ratna_shoes03_diffuse_603475025.jpg-53bbb3242aa2775b6b41f00f894fb093.etc2.ctex"]
+source_file="res://aset/model/ratna_mulut.png"
+dest_files=["res://.godot/imported/ratna_mulut.png-614acfcb38c0de77d0098e585be62267.s3tc.ctex", "res://.godot/imported/ratna_mulut.png-614acfcb38c0de77d0098e585be62267.etc2.ctex"]
 
 [params]
 

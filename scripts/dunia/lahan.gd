@@ -29,6 +29,12 @@ static func ke_halte(p: Vector2) -> Vector2:
 static func pose() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), Vector3(103.25, 0, 41.375)) if kedua else Transform3D.IDENTITY
 
+## Peron Halte Utama 2 jadi: tenda dan Pak Dirman pulang, tinggal materialnya sampai semua halte lengkap.
+static func tenda_ada() -> bool:
+	return _tingkat[true] < 2
+
+static var bahan_ada := true
+
 ## Tenda dan material Pak Dirman pindah kalau ramp halte utama mulai lewat di situ, supaya jalan ke halte tidak sempit.
 static func dirman() -> Vector2:
 	if _tingkat[false] < 2:
@@ -109,9 +115,8 @@ static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r in HALANGAN + tambahan:
 		if r.has_point(p):
 			return false
-	for r in BENGKEL:
-		if r.has_point(p - dirman()):
-			return false
+	if (tenda_ada() and BENGKEL[0].has_point(p - dirman())) or (bahan_ada and BENGKEL[1].has_point(p - dirman())):
+		return false
 	for m in PARKIR:
 		if absf(p.x - m.x) < 46 and absf(p.y - m.y) < 96:
 			return false

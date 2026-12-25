@@ -193,6 +193,7 @@ const MENU = {
 const ikonHp = (a, b, isinya) => `<defs><linearGradient id="hp" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` + kotak(2, 2, 60, 60, 'url(#hp)', 15) + kotak(2, 2, 60, 30, '#fff', 15, 'opacity=".12"') + isinya;
 const P = '#fff';
 const HP = {
+  chat: ikonHp('#43c463', '#1f8f4a', isi('M32 14C20 14 11 21 11 30.5C11 36 14 40.5 19 43.5L17 51L26 46.3Q29 47 32 47C44 47 53 40 53 30.5C53 21 44 14 32 14Z', P) + bulat(23, 31, 3, '#1f8f4a') + bulat(32, 31, 3, '#1f8f4a') + bulat(41, 31, 3, '#1f8f4a')),
   keuangan: ikonHp('#35b86b', '#1b8a4b', kotak(13, 20, 38, 26, P, 5) + kotak(13, 25, 38, 5, '#1b8a4b') + bulat(43, 38, 4, '#ffc21c')),
   bangunan: ikonHp('#f58a3c', '#d9601a', isi('M10 26L32 14L54 26V30H10Z', P) + kotak(14, 32, 5, 14, P) + kotak(29, 32, 5, 14, P) + kotak(45, 32, 5, 14, P) + kotak(10, 47, 44, 5, P, 1)),
   fasilitas: ikonHp('#4aa3f0', '#1f6fc4', kotak(13, 30, 38, 6, P, 2) + kotak(13, 19, 38, 7, P, 2) + garis('M18 37V48M46 37V48M18 20V31M46 20V31', P, 4)),

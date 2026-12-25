@@ -37,6 +37,10 @@
   {
    "siapa": "ratna",
    "teks": "Oh ya, rajin-rajin ngobrol sama orang. Bintang kamu naik, halte ikut ramai."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Setelah ini saya kabari lewat chat di HP kamu. Misi dari pusat juga masuk ke situ."
   }
  ],
  "dirman_awal": [
@@ -176,25 +180,17 @@
  "ratna_jadi_1": [
   {
    "siapa": "ratna",
-   "teks": "{jadi} sudah jadi. Saya sengaja mampir, mau lihat sendiri."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Gimana, Bu?"
+   "teks": "{jadi} sudah jadi. Fotonya sudah saya lihat, bagus."
   },
   {
    "siapa": "ratna",
-   "teks": "Bagus. Kamu sekarang Level {level}. Jangan berhenti di sini."
+   "teks": "Kamu sekarang Level {level}. Jangan berhenti di sini."
   }
  ],
  "ratna_jadi_2": [
   {
    "siapa": "ratna",
    "teks": "Kantor pusat dapat foto {jadi} dari penumpang. Bukan dari kamu, {sapa} {pemain}."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Saya baru mau kirim, Bu."
   },
   {
    "siapa": "ratna",
@@ -210,15 +206,7 @@
  "ratna_turun": [
   {
    "siapa": "ratna",
-   "teks": "{sapa} {pemain}, kepuasan turun jadi {puas} persen. Saya sampai harus datang ke sini."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Penumpang ngeluh apa, Bu?"
-  },
-  {
-   "siapa": "ratna",
-   "teks": "\"{kurang}\" Itu yang paling sering. Bereskan, ya."
+   "teks": "{sapa} {pemain}, kepuasan turun jadi {puas} persen. Keluhan yang paling sering: \"{kurang}\" Bereskan, ya."
   }
  ],
  "ratna_celaka": [
@@ -238,7 +226,27 @@
  "ratna_halte": [
   {
    "siapa": "ratna",
-   "teks": "{jadi} sudah buka! Saya mampir, mau lihat sendiri."
+   "teks": "{jadi} sudah buka! Sekarang ada {banyak} halte yang saling nyambung. Penumpangnya nambah, tagihannya juga."
+  }
+ ],
+ "ratna_mulai": [
+  {
+   "siapa": "ratna",
+   "teks": "Jadi ini lokasi {tempat}. Saya mau lihat sendiri sebelum dibangun."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Pak Dirman sudah mulai, Bu."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Bagus. Ingat, halte baru artinya tagihan baru. Jangan sampai yang lama terbengkalai."
+  }
+ ],
+ "ratna_selesai": [
+  {
+   "siapa": "ratna",
+   "teks": "{tempat} sudah lengkap semua tahapnya. Saya sengaja datang buat lihat hasilnya."
   },
   {
    "siapa": "raka",
@@ -246,7 +254,49 @@
   },
   {
    "siapa": "ratna",
-   "teks": "Bagus. Sekarang ada {banyak} halte yang saling nyambung. Penumpangnya nambah, tagihannya juga."
+   "teks": "Rapi. Dua orang di belakang saya ini jarang senyum, tapi tadi saya lihat mereka senyum."
+  }
+ ],
+ "ratna_otw": [
+  {
+   "siapa": "ratna",
+   "teks": "Saya jalan ke {tempat} sekarang. Temui saya di sana, ya."
+  }
+ ],
+ "misi_bangun": [
+  {
+   "siapa": "ratna",
+   "teks": "Misi berikutnya: {misi}. Biayanya {harga}, sekitar {jam} jam kerja. Kalau siap, chat Pak Dirman."
+  }
+ ],
+ "misi_mutu": [
+  {
+   "siapa": "ratna",
+   "teks": "Semua bangunan sudah lengkap. Misi berikutnya: naikkan semua fasilitas sampai mentok."
+  }
+ ],
+ "misi_tamat": [
+  {
+   "siapa": "ratna",
+   "teks": "Semua sudah mentok. Pusat nggak punya misi lagi. Rawat yang ada, dan jaga kepuasannya."
+  }
+ ],
+ "tanya_misi": [
+  {
+   "siapa": "raka",
+   "teks": "Misi saya apa, Bu?"
+  }
+ ],
+ "tanya_dirman": [
+  {
+   "siapa": "raka",
+   "teks": "Pak Dirman, kerjaan gimana?"
+  }
+ ],
+ "pesan_dirman": [
+  {
+   "siapa": "raka",
+   "teks": "Pak, tolong kerjain {misi}."
   }
  ]
 }

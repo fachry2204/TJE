@@ -19,6 +19,9 @@ TOKOH = {
     "kantor5": dict(g=1, u=.40, t=.60, w=.46, rambut="pendek", kulit=TERANG, atas=(.15, .18, .27), jaket=1, lengan="panjang", kerah="jaket", buka=.15, dalam=PUTIH, bawahan=(.15, .18, .27), sepatu="pantofel", sepatu_w=(.30, .18, .11), sol=(.1, .1, .1), jam=HITAM, benih=63),
     "kantor6": dict(g=0, u=.38, t=.54, w=.43, rambut="bob", warna_rambut=(.16, .09, .07), kulit=KUNING, atas=(.16, .44, .42), lengan="panjang", kerah="kemeja", masuk=1, bawah="rok", bawahan=(.13, .13, .15), sepatu="pantofel", sepatu_w=(.11, .10, .11), sol=(.1, .1, .1), kacamata=(.20, .10, .08), kartu=1, senyum=1.3, benih=64),
     "dirman": dict(g=1, u=.70, t=.47, w=.54, rambut="cepak", warna_rambut=(.27, .26, .26), kulit=SAWO, atas=(.56, .48, .39), lengan="gulung", kerah="kemeja", rompi=(.93, .36, .06), helm=(.95, .70, .05), kumis=(.24, .23, .22), bawahan=(.34, .28, .24), kargo=1, sepatu="lars", sepatu_w=(.42, .30, .20), sol=(.2, .16, .13), hidung=1.15, benih=15),
+    "ratna": dict(g=0, u=.46, t=.56, w=.45, rambut="gelombang", warna_rambut=(.10, .07, .06), kulit=TERANG, atas=(.07, .07, .08), jaket=1, lengan="panjang", kerah="jaket", buka=.15, dalam=(.95, .94, .92), bawahan=(.07, .07, .08), sepatu="pantofel", sepatu_w=(.07, .07, .08), sol=HITAM, jam=(.75, .58, .25), benih=61),
+    "pengawal1": dict(g=1, u=.46, t=.70, w=.55, m=.72, rambut="cepak", kulit=SAWO, atas=(.07, .07, .08), jaket=1, lengan="panjang", kerah="jaket", buka=.15, dalam=(.13, .13, .14), bawahan=(.07, .07, .08), sepatu="pantofel", sepatu_w=(.06, .06, .07), sol=HITAM, kacamata=(.03, .03, .035), kaca_gelap=1, benih=62),
+    "pengawal2": dict(g=1, u=.44, t=.72, w=.58, m=.75, rambut="pendek", kulit=KUNING, atas=(.07, .07, .08), jaket=1, lengan="panjang", kerah="jaket", buka=.15, dalam=(.13, .13, .14), bawahan=(.07, .07, .08), sepatu="pantofel", sepatu_w=(.06, .06, .07), sol=HITAM, kacamata=(.03, .03, .035), kaca_gelap=1, benih=63),
     "satpam": dict(g=1, u=.42, t=.56, w=.50, m=.62, rambut="cepak", kulit=KUNING, atas=(.80, .72, .56), kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=2, lencana=1, bawahan=(.27, .17, .11), kargo=1, sepatu="lars", sepatu_w=(.10, .10, .11), sol=(.08, .08, .09), topi=(.25, .15, .10), rahang=1.08, benih=16),
     # Seragam petugas halte, rancangan sendiri
     "pramusapa1": dict(g=0, u=.40, t=.50, w=.46, rambut=None, hijab=BIRU, kulit=TERANG, atas=BIRU_MUDA, lengan="panjang", kerah="kemeja", buka=.02, bawahan=NAVY, kartu=1, sepatu="pantofel", sepatu_w=HITAM, sol=HITAM, senyum=1.4, benih=41),
@@ -140,6 +143,11 @@ def kacamata(p, w, besar=0):
     for c in p.mata_p:
         s = np.sign(c[0]); f = np.linspace(0, 2 * math.pi, 29); a, b = (.0315, .0265) if not besar else (.0325, .0275); sx, sz = np.sign(np.cos(f)) * np.abs(np.cos(f)) ** .72 * a, np.sign(np.sin(f)) * np.abs(np.sin(f)) ** .72 * b - .002; g.append(np.array([L(c[0] + s * .0010 + x, y + .16 * max(abs(c[0] + x) - .04, 0), z + c[2] - (.003 * abs(x) / a if besar else 0)) for x, z in zip(sx, sz)])); g.append(np.array([L(s * .0685, y + .005, .004), L(s * .080, -.055, .006), L(s * .0965, .010, .008), L(s * .094, .030, -.008)]))
     g.append(np.array([L(x, y - .001, .004 + .003 * (1 - (x / .006) ** 2)) for x in (-.006, 0, .006)])); g += [np.array([L(-.012, y, .017), L(.012, y, .017)])] if besar else []; p.jala_ruas(g, .0023 * K, "bingkai", w, .25, "Head", .0016, segitiga=2600, k_=.001)
+    if not p.t.get("kaca_gelap"): return
+    for c in p.mata_p:  # lensa hitam mengisi bingkai
+        s = np.sign(c[0]); xm = c[0] + s * .0010; k = Kisi(L(xm - .037, y - .006, c[2] - .034), L(xm + .037, y + .012, c[2] + .034), .0016); x, yl, z = [(v - o) / K for v, o in zip((k.x, k.y, k.z), p.O)]
+        bentuk = ((np.abs(x - xm) / .0315) ** 2.8 + (np.abs(z - c[2] + .002) / .0265) ** 2.8) ** (1 / 2.8); d = np.maximum((bentuk - 1) * .026, np.abs(yl - y - .16 * np.maximum(np.abs(x) - .04, 0)) - .0016)
+        p.pasang(jala(k, d * K, "lensa", w, .12, segitiga=500), "Head")
 
 
 def helm(p, w):

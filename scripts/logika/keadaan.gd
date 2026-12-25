@@ -69,6 +69,11 @@ var rusak_nanti := -1.0
 var suara := 1.0  ## 0 sampai 1, dari Setting di HP
 var barang: Array = ["hp_awal"]  ## id dari data/toko.json yang sudah dibeli
 var igram := Igram.new()
+## Isi chat di HP, yang terbaru di belakang: {"dengan": "ratna" atau "dirman", "siapa", "teks", "waktu"}.
+var chat: Array = []
+var chat_baru := {}  ## kontak: jumlah pesan yang belum dibaca
+var misi := ""  ## misi terakhir yang dikirim kantor pusat
+var kunjungan: Array = []  ## kedatangan Bu Ratna yang sudah lewat, seperti "mulai/selatan" dan "selesai/utara"
 
 var _eko: Dictionary = DataGame.ambil("ekonomi")
 var _halte: Dictionary = DataGame.ambil("halte")
@@ -353,6 +358,67 @@ func saran() -> Array:
 	di(semula)
 	return h
 
+## Semua halte sudah sampai tahap bangunan terakhir.
+func bangunan_lengkap() -> bool:
+	return saran().is_empty()
+
+## Nama pekerjaan dari saran(), misalnya "bangun Halte Pinggir 2".
+func nama_saran() -> String:
+	var s := saran()
+	return "" if s.is_empty() else ("bangun " + nama_tempat(s[0]) if int(tempat[s[0]]["level"]) == 0 else "%s di %s" % [str(s[1]["nama"]).to_lower(), nama_tempat(s[0])])
+
+# ---------- Chat dan kantor pusat ----------
+
+## Menaruh satu dialog dari data/dialog/bab1.json ke chat. `baru` = pemain belum melihatnya.
+func kirim_chat(dengan: String, id: String, tambahan := {}, baru := true) -> void:
+	for b: Dictionary in DataGame.ambil("dialog/bab1")[id]:
+		chat.append({"dengan": dengan, "siapa": b["siapa"], "teks": DataGame.teks(b["teks"], tambahan), "waktu": "Hari %d, %s" % [hari, jam_teks()]})
+	chat = chat.slice(-80)
+	if baru:
+		chat_baru[dengan] = int(chat_baru.get(dengan, 0)) + 1
+
+func belum_dibaca() -> int:
+	return chat_baru.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+
+## Misi mengikuti saran(). true = ada misi baru yang dikirim; `ulang` = pemain menanyakannya lagi.
+func kirim_misi(ulang := false) -> bool:
+	var s := saran()
+	var mentok := s.is_empty() and tiap(func() -> bool: return jenis()["dekor"].all(func(d: Dictionary) -> bool: return pekerjaan(d["id"]).is_empty())).all(func(x: bool) -> bool: return x)
+	var kini := nama_saran() if not s.is_empty() else "tamat" if mentok else "mutu"
+	if kini == misi and not ulang:
+		return false
+	misi = kini
+	var isi := {}
+	if not s.is_empty():
+		var semula := aktif
+		di(s[0])
+		isi = {"misi": kini, "harga": DataGame.rupiah(harga(s[1])), "jam": int(s[1]["jam"])}
+		di(semula)
+	kirim_chat("ratna", "misi_bangun" if not s.is_empty() else "misi_tamat" if mentok else "misi_mutu", isi, not ulang)
+	return true
+
+## Bu Ratna hanya datang waktu halte baru mulai dibangun, dan waktu semua tahap bangunan satu halte selesai.
+func kunjungan_berikut() -> String:
+	for id: String in URUTAN:
+		var t: Dictionary = tempat[id]
+		var apa := ""
+		if int(t["level"]) == 0 and not t["proyek"].is_empty():
+			apa = "mulai/" + id
+		elif int(t["level"]) == (_halte if utama(id) else _halte["pinggir"])["tingkat"].size():
+			apa = "selesai/" + id
+		if apa != "" and not apa in kunjungan:
+			return apa
+	return ""
+
+## Yang sudah jadi dianggap sudah dikunjungi.
+func lewati_kunjungan() -> void:
+	while kunjungan_berikut() != "":
+		kunjungan.append(kunjungan_berikut())
+
+## Isi {proyek} dan {kapan} untuk omongan Pak Dirman, dari halte aktif.
+func info_kerja() -> Dictionary:
+	return {"proyek": "%s di %s" % [nama_proyek(), nama_tempat()] if level_halte > 0 else nama_tempat(), "kapan": kapan_jadi()}
+
 ## Tahap bangunan halte yang paling maju.
 func tahap_tertinggi() -> int:
 	return tempat.values().reduce(func(a: int, x: Dictionary) -> int: return maxi(a, int(x["level"])), 0)
@@ -370,6 +436,9 @@ func dekor_tersedia() -> Array:
 func mutu_dekor(id: String) -> int:
 	return int(mutu.get(id, 1)) if id in dekor else 0
 
+func maks(id: String) -> int:
+	return int(info_dekor(id).get("maks", MUTU_MAKS))
+
 ## Terpasang dan tidak sedang rusak.
 func hidup(id: String) -> bool:
 	return id in dekor and not rusak.any(func(r: Dictionary) -> bool: return r["di"] == aktif and r["apa"] == id)
@@ -383,7 +452,7 @@ func pekerjaan(apa: String) -> Dictionary:
 		return tingkat_berikut()
 	var d := info_dekor(apa)
 	var lv := mutu_dekor(apa) + 1
-	if d.is_empty() or lv > MUTU_MAKS:
+	if d.is_empty() or lv > maks(apa):
 		return {}
 	return d if lv == 1 else d.merged({"nama": "%s Lv %d" % [d["nama"], lv], "biaya": snappedf(float(d["biaya"]) * pow(1.0 + float(d["naik"]) / 100.0, lv - 1), 10000)}, true)
 
@@ -450,7 +519,7 @@ func cek_proyek() -> String:
 		dekor.append(proyek["apa"])
 	else:
 		untung = "upgrade"
-		mutu[proyek["apa"]] = mini(mutu_dekor(proyek["apa"]) + 1, MUTU_MAKS)
+		mutu[proyek["apa"]] = mutu_dekor(proyek["apa"]) + 1
 	tambah_xp(float(_eko["level"][untung]))
 	proyek = {}
 	ubah_puas(4)
@@ -797,7 +866,7 @@ func tidur() -> Dictionary:
 # ---------- Simpanan ----------
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "level": level, "xp": xp, "sosial": sosial, "tempat": tempat.duplicate(true), "menit": menit, "kas": kas, "energi": energi, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "armada": armada.duplicate(), "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "total_penumpang": total_penumpang, "riwayat": riwayat.duplicate(true), "rusak": rusak.duplicate(true), "rusak_nanti": rusak_nanti, "suara": suara, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "barang": barang.duplicate(), "igram": igram.ke_kamus()}
+	return {"hari": hari, "level": level, "xp": xp, "sosial": sosial, "tempat": tempat.duplicate(true), "menit": menit, "kas": kas, "energi": energi, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "armada": armada.duplicate(), "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "total_penumpang": total_penumpang, "riwayat": riwayat.duplicate(true), "rusak": rusak.duplicate(true), "rusak_nanti": rusak_nanti, "suara": suara, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "barang": barang.duplicate(), "igram": igram.ke_kamus(), "chat": chat.duplicate(true), "chat_baru": chat_baru.duplicate(), "misi": misi, "kunjungan": kunjungan.duplicate()}
 
 static func _mutu_sah(m: Variant) -> Dictionary:
 	var h := {}
@@ -873,6 +942,17 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 		k.di("utara")
 	else:
 		k._dari_lama(d)
+	if d.has("chat"):
+		k.chat = (d["chat"] as Array).filter(func(x: Variant) -> bool: return x is Dictionary and x.has_all(["dengan", "siapa", "teks", "waktu"]))
+		k.chat_baru = d.get("chat_baru", {})
+		k.misi = str(d.get("misi", ""))
+		k.kunjungan = d.get("kunjungan", [])
+	else:  # simpanan sebelum ada chat: papan nama dulu satu paket dengan cat, dan yang sudah jadi tidak dikunjungi lagi
+		for id: String in ["utama1", "utama2"]:
+			if int(k.tempat[id]["level"]) >= 7 and not "neon" in k.tempat[id]["dekor"]:
+				k.tempat[id]["dekor"].append("neon")
+				k.tempat[id]["mutu"]["neon"] = 5
+		k.lewati_kunjungan()
 	var bus := (d.get("armada", []) as Array).filter(func(x: Variant) -> bool: return x is String and not k.info_bus(x).is_empty())
 	if not bus.is_empty():
 		k.armada = bus

@@ -152,7 +152,7 @@ func _buat_atas() -> void:
 	j.offset_bottom = 44
 	j.pressed.connect(jeda)
 	_akar.add_child(j)
-	# HP di kanan: bentuknya mengikuti HP yang dipunyai, titik merah = ada komentar baru.
+	# HP di kanan: bentuknya mengikuti HP yang dipunyai, titik merah = ada chat atau komentar baru.
 	_hp.flat = true
 	_hp.focus_mode = Control.FOCUS_NONE
 	_hp.tooltip_text = "Buka HP (H)"
@@ -163,9 +163,9 @@ func _buat_atas() -> void:
 	_hp.offset_bottom = 56
 	_hp.draw.connect(func() -> void:
 		PanelHp.kecil(_hp, Rect2(Vector2.ZERO, _hp.size), _k.level_hp() if _k else 1)
-		if _k and _k.igram.belum_dibaca > 0:
+		if _k and _k.igram.belum_dibaca + _k.belum_dibaca() > 0:
 			_hp.draw_circle(Vector2(_hp.size.x - 3, 5), 9, Gaya.MERAH)
-			_hp.draw_string(Gaya.TEBAL, Vector2(_hp.size.x - 12, 9), str(mini(_k.igram.belum_dibaca, 99)), HORIZONTAL_ALIGNMENT_CENTER, 18, 12))
+			_hp.draw_string(Gaya.TEBAL, Vector2(_hp.size.x - 12, 9), str(mini(_k.igram.belum_dibaca + _k.belum_dibaca(), 99)), HORIZONTAL_ALIGNMENT_CENTER, 18, 12))
 	for n: String in ["hover", "pressed", "focus"]:
 		_hp.add_theme_stylebox_override(n, StyleBoxEmpty.new())
 	_hp.mouse_entered.connect(func() -> void: _hp.modulate = Color(1.15, 1.15, 1.15))
@@ -330,7 +330,7 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_xp.value = k.xp
 	_persen.text = "%d%%" % int(k.xp)
 	_rating.text = String.num(k.rating(), 1)
-	var tanda := [k.level_hp(), k.igram.belum_dibaca]
+	var tanda := [k.level_hp(), k.igram.belum_dibaca + k.belum_dibaca()]
 	if _hp.get_meta("tanda", []) != tanda:
 		_hp.set_meta("tanda", tanda)
 		_hp.queue_redraw()

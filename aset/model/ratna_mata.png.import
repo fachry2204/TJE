@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtj7ejn5qalsk"
-path.s3tc="res://.godot/imported/ratna_young_lightskinned_female_diffuse3_713707216.jpg-fd53979a1dc9b9eda6e8c819ceac326e.s3tc.ctex"
-path.etc2="res://.godot/imported/ratna_young_lightskinned_female_diffuse3_713707216.jpg-fd53979a1dc9b9eda6e8c819ceac326e.etc2.ctex"
+uid="uid://b73342mjrmhy8"
+path.s3tc="res://.godot/imported/ratna_mata.png-4488ccd23937392ca48b0f8b8924066d.s3tc.ctex"
+path.etc2="res://.godot/imported/ratna_mata.png-4488ccd23937392ca48b0f8b8924066d.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "fc1bf734936f315f4b887ba8f87c6a3d"
+"md5": "e3ed8f2abcca8c28ee54f038cc93e6a6"
 }
 
 [deps]
 
-source_file="res://aset/model/ratna_young_lightskinned_female_diffuse3_713707216.jpg"
-dest_files=["res://.godot/imported/ratna_young_lightskinned_female_diffuse3_713707216.jpg-fd53979a1dc9b9eda6e8c819ceac326e.s3tc.ctex", "res://.godot/imported/ratna_young_lightskinned_female_diffuse3_713707216.jpg-fd53979a1dc9b9eda6e8c819ceac326e.etc2.ctex"]
+source_file="res://aset/model/ratna_mata.png"
+dest_files=["res://.godot/imported/ratna_mata.png-4488ccd23937392ca48b0f8b8924066d.s3tc.ctex", "res://.godot/imported/ratna_mata.png-4488ccd23937392ca48b0f8b8924066d.etc2.ctex"]
 
 [params]
 

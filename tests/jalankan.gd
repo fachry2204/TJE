@@ -260,7 +260,7 @@ func _init() -> void:
 	cek(tua.kas == 16000000 and tua.hari == 3 and tua.tokoh == tk and not tua.sudah_mulai and not tua.nunggak(), "simpanan cerita lama tetap bisa dipakai")
 	var rusak := Keadaan.dari_kamus({"sudah_mulai": true, "level_halte": 99, "dekor": ["x", 5, "sampah"], "armada": ["x"], "proyek": {"apa": "tingkat"}})
 	rusak.di("utama1")
-	cek(rusak.level_halte == 7 and rusak.dekor == ["sampah", "gate"] and rusak.armada == ["kecil", "kecil"] and rusak.proyek.is_empty(), "isi simpanan yang aneh dibuang")
+	cek(rusak.level_halte == 7 and rusak.dekor == ["sampah", "gate", "neon"] and rusak.armada == ["kecil", "kecil"] and rusak.proyek.is_empty(), "isi simpanan yang aneh dibuang")
 	var pindah := Keadaan.dari_kamus({"sudah_mulai": true, "level_halte": 5, "dekor": ["sampah", "bangku"], "mutu": {"bangku": 3}, "armada": ["kecil", "byd"], "pegawai": [k.pelamar(jab[1])[0]]})
 	pindah.di("utama1")
 	cek(pindah.level_halte == 5 and pindah.mutu_dekor("bangku") == 7 and pindah.pegawai.size() == 1 and pindah.buka().has("utara") and pindah.level > 1, "simpanan satu halte pindah ke Halte Utama 1, tidak ada yang hilang")
@@ -356,9 +356,35 @@ func _init() -> void:
 	Lahan.tingkat = tingkat_semula
 	var hp_uji := PanelHp.new(di_halte("utama1", 7, ["gate", "kipas"]))
 	for m: Array in PanelHp.MENU: hp_uji.buka(m[0])
-	cek(hp_uji._menu == "setting", "HP: delapan menu terbuka")
+	cek(hp_uji._menu == "setting", "HP: semua menu terbuka")
+	for id: String in PanelHp.KONTAK:
+		hp_uji._kontak = id; hp_uji.buka("chat")
+		hp_uji._tanya_dirman() if id == "dirman" else hp_uji._k.kirim_misi(true); hp_uji.buka("chat")
+	cek(hp_uji._k.chat.size() >= 3 and hp_uji._k.belum_dibaca() == 0, "HP: chat Bu Ratna dan Pak Dirman terbuka dan terbaca")
 	hp_uji.free()
 	cek(Lahan.bisa_diinjak(Lahan.KONTRAKAN, []) and Lahan.bisa_diinjak(Lahan.RATNA, []) and Lahan.bisa_diinjak(Keadaan.new().posisi, []), "kontrakan dan Bu Ratna bisa didatangi")
+
+	print("Kantor pusat")
+	var pusat1 := Keadaan.new(); pusat1.sudah_mulai = true; pusat1.kas = 900000000
+	cek(pusat1.kirim_misi() and not pusat1.kirim_misi() and pusat1.belum_dibaca() == 1 and pusat1.kunjungan_berikut() == "", "misi baru dikirim sekali")
+	pusat1.tempat["utara"]["level"] = 3; pusat1.di("selatan"); var bisa_kp := pusat1.bangun("tingkat")
+	cek(bisa_kp and pusat1.kunjungan_berikut() == "mulai/selatan" and pusat1.kirim_misi(), "Bu Ratna datang waktu halte baru dibangun, misi ikut maju")
+	pusat1.kunjungan.append("mulai/selatan"); pusat1.tempat["utara"]["level"] = 5
+	cek(pusat1.kunjungan_berikut() == "selesai/utara", "Bu Ratna datang waktu satu halte selesai semua")
+	var pusat2 := Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(pusat1.ke_kamus())))
+	cek(pusat2.chat == pusat1.chat and pusat2.belum_dibaca() == 2 and pusat2.misi == pusat1.misi and pusat2.kunjungan == pusat1.kunjungan, "chat, misi, dan kunjungan tersimpan")
+	var kamus_lama := di_halte("utama1", 7).ke_kamus(); for kunci: String in ["chat", "chat_baru", "misi", "kunjungan"]: kamus_lama.erase(kunci)
+	var pusat3 := Keadaan.dari_kamus(kamus_lama); pusat3.di("utama1")
+	cek(pusat3.mutu_dekor("neon") == 5 and pusat3.pekerjaan("neon").is_empty() and pusat3.kunjungan_berikut() == "", "simpanan lama: papan nama tetap ada, sudah Lv 5")
+	for id: String in Keadaan.URUTAN:
+		for x: float in [150.0, 3900.0]:
+			var jln := Rombongan.jalan(id, x)
+			for i in jln.size() - 1:
+				var samping := (jln[i + 1] - jln[i]).normalized().orthogonal() * 20
+				for t in 60:
+					for s: Vector2 in [Vector2.ZERO, samping, -samping]:
+						var q := jln[i].lerp(jln[i + 1], t / 60.0) + s
+						if not Lahan.bisa_diinjak(q, []): cek(false, "jalan Bu Ratna ke %s menembus sesuatu di %s" % [id, q])
 
 	print("Lalu lintas")
 	seed(7)
@@ -771,7 +797,7 @@ func _init() -> void:
 		Lahan.kedua = ke[0]; Lahan.tingkat = ke[1]
 		for q: Vector2 in [Vector2(-60, -39), Vector2(60, -39), Vector2(-60, 33), Vector2(60, 33), Vector2(-126, 89), Vector2(-34, 89)]:
 			var di := Lahan.dirman() + q
-			cek(absf(di.y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(di.x) and not Lahan.ZEBRA.has_point(di), "tenda Pak Dirman tidak di jalan %s %s" % [ke, di])
+			if q.y > 80 or Lahan.tenda_ada(): cek(absf(di.y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(di.x) and not Lahan.ZEBRA.has_point(di), "tenda Pak Dirman tidak di jalan %s %s" % [ke, di])
 	Lahan.kedua = false; Lahan.tingkat = 1
 	print("Halte Utama 2")
 	Lahan.tingkat = 7
@@ -787,7 +813,7 @@ func _init() -> void:
 					sudah[p + arah] = true
 					titik.append(p + arah)
 		cek(sudah.keys().any(func(p: Vector2) -> bool: return p.x > 3700) and (t == 1 or Lahan.tinggi(Vector2(3300, 830)) == Halte.LANTAI) and Lahan.tinggi(Vector2(800, 830)) == Halte.LANTAI, "halte kedua tingkat %d: bisa masuk sampai ujung, halte pertama tetap berdiri" % t)
-		cek(Lahan.bisa_diinjak(Lahan.dirman() + Vector2(0, 30), []) and Lahan.bisa_diinjak(Preman.titik(), []), "halte kedua tingkat %d: Pak Dirman dan preman bisa didatangi" % t)
+		cek((t >= 2 or Lahan.bisa_diinjak(Lahan.dirman() + Vector2(0, 30), [])) and Lahan.tenda_ada() == (t < 2) and Lahan.bisa_diinjak(Preman.titik(), []), "halte kedua tingkat %d: Pak Dirman dan preman bisa didatangi" % t)
 	var ld := Lalin.new()
 	ld.siapkan(null, ["byd", "byd", "kecil", "kecil"], [1, -1, 2, -2])
 	ld.buka = Keadaan.URUTAN
@@ -835,7 +861,7 @@ func _init() -> void:
 		if id == "tokoh":
 			continue
 		for b: Dictionary in bab[id]:
-			semua += DataGame.teks(b["teks"], {"proyek": "x", "kapan": "x", "puas": "x", "modal": "x", "sewa": "x", "biaya": "x", "penabrak": "x", "jadi": "x", "level": "x", "kurang": "x", "banyak": "x"})
+			semua += DataGame.teks(b["teks"], {"proyek": "x", "kapan": "x", "puas": "x", "modal": "x", "sewa": "x", "biaya": "x", "penabrak": "x", "jadi": "x", "level": "x", "kurang": "x", "banyak": "x", "tempat": "x", "misi": "x", "harga": "x", "jam": "x"})
 			cek(bab["tokoh"].has(b["siapa"]), "tokoh dikenal di " + id) if not bab["tokoh"].has(b["siapa"]) else null
 	cek(not semua.contains("{"), "tidak ada penanda yang belum terisi")
 	var profil: Dictionary = DataGame.ambil("merek")["profil"]

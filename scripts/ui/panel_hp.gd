@@ -5,7 +5,8 @@ extends Control
 
 signal selesai(apa: String)  ## "" = ditutup, "foto", "cp", atau "keluar"
 
-const MENU := [["keuangan", "Keuangan"], ["bangunan", "Bangunan Halte"], ["fasilitas", "Fasilitas Halte"], ["armada", "Armada"], ["pekerja", "Pekerja"], ["statistik", "Statistik"], ["igram", "IGRAM"], ["setting", "Setting"]]
+const MENU := [["chat", "Chat"], ["keuangan", "Keuangan"], ["bangunan", "Bangunan Halte"], ["fasilitas", "Fasilitas Halte"], ["armada", "Armada"], ["pekerja", "Pekerja"], ["statistik", "Statistik"], ["igram", "IGRAM"], ["setting", "Setting"]]
+const KONTAK := {"ratna": "Bu Ratna, Kantor Pusat", "dirman": "Pak Dirman, Tukang"}
 const PER_HALTE := ["bangunan", "fasilitas", "pekerja"]
 const REDUP := Color("b9b2a6")
 const KUNING := Color("ffc21c")
@@ -17,8 +18,10 @@ static var _ikon := {}  ## gambar menu; harus disimpan, kalau dilepas ikon di HP
 
 var _k: Keadaan
 var _menu := ""
+var _kontak := ""  ## orang yang chat-nya terbuka; kosong = daftar kontak
 var _tempat: String  ## halte yang sedang diatur
 var _layar := PanelContainer.new()
+var _latar := TextureRect.new()  ## wallpaper, hanya di layar depan
 var _isi: VBoxContainer
 var _gulung: ScrollContainer
 
@@ -41,19 +44,32 @@ func _init(k: Keadaan, menu := "") -> void:
 	_layar.size = l.size
 	_layar.clip_contents = true
 	_layar.add_theme_stylebox_override("panel", Gaya.kotak(Color.TRANSPARENT, 0, 12))
+	_latar.texture = load("res://aset/gambar/muat.jpg")
+	_latar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_latar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_latar.modulate = Color(0.62, 0.62, 0.66)
+	_latar.position = l.position + Vector2(0, 30)
+	_latar.size = l.size - Vector2(0, 76)
+	badan.add_child(_latar)
 	badan.add_child(_layar)
 	buka(menu)
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _menu == "":
-			selesai.emit("")
-		else:
-			buka("")
+		_kembali()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_H:
 		get_viewport().set_input_as_handled()
 		selesai.emit("")
+
+func _kembali() -> void:
+	if _menu == "":
+		selesai.emit("")
+	elif _kontak != "":
+		_kontak = ""
+		buka("chat")
+	else:
+		buka("")
 
 # ---------- Bentuk HP ----------
 
@@ -99,7 +115,7 @@ static func kecil(ci: CanvasItem, r: Rect2, lv: int) -> void:
 	_badan(ci, r, lv)
 	var l := _kotak_layar(r, lv)
 	var u := l.size.x / 2 - 7
-	for i in MENU.size():
+	for i in 8:  # layarnya hanya muat empat baris
 		ci.draw_texture_rect(_gambar(MENU[i][0]), Rect2(l.position + Vector2(5 + (i % 2) * (u + 4), 9 + (i / 2) * (u + 2)), Vector2(u, u)), false)
 
 # ---------- Halaman ----------
@@ -107,6 +123,8 @@ static func kecil(ci: CanvasItem, r: Rect2, lv: int) -> void:
 func buka(menu: String) -> void:
 	var tetap := _gulung.scroll_vertical if is_instance_valid(_gulung) and menu == _menu else 0
 	_menu = menu
+	if menu != "chat":
+		_kontak = ""
 	_k.di(_tempat)
 	for n in _layar.get_children():
 		_layar.remove_child(n)
@@ -120,17 +138,21 @@ func buka(menu: String) -> void:
 	status.add_child(jam)
 	status.add_child(Gaya.tulisan(DataGame.rupiah(_k.kas), 13, KUNING, true))
 	kolom.add_child(status)
+	_latar.visible = menu == ""
 	if menu == "":
 		_depan(kolom)
-		return
-	var atas := HBoxContainer.new()
-	atas.add_theme_constant_override("separation", 10)
-	var balik := _tombol("Menu", false, buka.bind(""))
-	atas.add_child(balik)
-	atas.add_child(Gaya.tulisan(MENU.filter(func(m: Array) -> bool: return m[0] == menu)[0][1], 17, Gaya.KREM, true))
-	atas.get_child(1).size_flags_horizontal = SIZE_EXPAND_FILL
-	atas.add_child(_tombol("Tutup", false, selesai.emit.bind("")))
-	kolom.add_child(atas)
+	else:
+		kolom.add_child(Gaya.tulisan(KONTAK[_kontak] if _kontak != "" else MENU.filter(func(m: Array) -> bool: return m[0] == menu)[0][1], 17, Gaya.KREM, true))
+		_halaman(kolom, menu, tetap)
+	var bawah := HBoxContainer.new()
+	bawah.add_theme_constant_override("separation", 6)
+	for t: Array in [["Kembali", _kembali], ["Beranda", buka.bind("")], ["Tutup HP", selesai.emit.bind("")]]:
+		var b := _tombol(t[0], false, t[1])
+		b.size_flags_horizontal = SIZE_EXPAND_FILL
+		bawah.add_child(b)
+	kolom.add_child(bawah)
+
+func _halaman(kolom: VBoxContainer, menu: String, tetap: int) -> void:
 	if menu in PER_HALTE:
 		kolom.add_child(_pilih_halte())
 	if menu == "igram":
@@ -149,39 +171,117 @@ func buka(menu: String) -> void:
 	_gulung.add_child(_isi)
 	call("_" + menu)
 	_gulung.set_deferred("scroll_vertical", tetap)
+	if _kontak != "":  # selalu mulai dari pesan terakhir
+		var g := _gulung
+		g.get_v_scroll_bar().changed.connect(func() -> void: g.scroll_vertical = int(g.get_v_scroll_bar().max_value))
+		_balasan(kolom)
 
 func _depan(kolom: VBoxContainer) -> void:
-	var nama: Array = DataGame.ambil("toko")["hp"]["barang"]
-	var sapa := Gaya.tulisan("Halo, %s" % DataGame.pemain["pemain"], 19, Gaya.KREM, true)
-	kolom.add_child(sapa)
-	kolom.add_child(Gaya.tulisan("Level %d (%d%%)     Rating sosial %s" % [_k.level, int(_k.xp), _angka(_k.rating())], 13, REDUP))
+	kolom.add_child(Gaya.tulisan(DataGame.rupiah(_k.kas), 23, Color("8fe36b"), true))
+	kolom.add_child(Gaya.tulisan("Level %d (%d%%)     Bintang %s" % [_k.level, int(_k.xp), _angka(_k.rating())], 12, KUNING, true))
 	var petak := GridContainer.new()
-	petak.columns = 3
+	petak.columns = 4
 	petak.size_flags_vertical = SIZE_EXPAND_FILL
-	petak.add_theme_constant_override("h_separation", 6)
-	petak.add_theme_constant_override("v_separation", 10)
+	petak.add_theme_constant_override("h_separation", 4)
+	petak.add_theme_constant_override("v_separation", 8)
 	for m: Array in MENU:
 		var b := Gaya.tombol(m[1], false)
-		b.custom_minimum_size = Vector2(108, 112)
+		b.custom_minimum_size = Vector2(78, 102)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.icon = _gambar(m[0])
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.add_theme_constant_override("icon_max_width", 58)
-		b.add_theme_font_size_override("font_size", 13)
+		b.add_theme_constant_override("icon_max_width", 54)
+		b.add_theme_font_size_override("font_size", 12)
+		b.add_theme_constant_override("outline_size", 5)
+		b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
 		b.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-		if m[0] == "igram" and _k.igram.belum_dibaca > 0:
-			b.text += " (%d)" % _k.igram.belum_dibaca
-		elif m[0] == "keuangan" and not _k.rusak.is_empty():
-			b.text += " (!)"
+		var n: int = {"chat": _k.belum_dibaca(), "igram": _k.igram.belum_dibaca, "keuangan": _k.rusak.size()}.get(m[0], 0)
+		if n > 0:
+			b.draw.connect(func() -> void:
+				var c := Vector2(b.size.x / 2 + 25, 9)
+				b.draw_circle(c, 10, Gaya.MERAH)
+				b.draw_string(Gaya.TEBAL, c + Vector2(-10, 5), str(mini(n, 99)), HORIZONTAL_ALIGNMENT_CENTER, 20, 13))
 		b.pressed.connect(buka.bind(m[0]))
 		petak.add_child(b)
 	kolom.add_child(petak)
-	kolom.add_child(Gaya.tulisan(nama[_k.level_hp() - 1]["nama"] + ("" if _k.level_hp() == nama.size() else ". Mau lebih bagus? Ke Konter HP."), 12, REDUP))
-	var tutup := Gaya.tombol("Tutup HP")
-	tutup.pressed.connect(selesai.emit.bind(""))
-	kolom.add_child(tutup)
+
+# ---------- Chat ----------
+
+func _chat() -> void:
+	if _kontak == "":
+		for id: String in KONTAK:
+			var isi := _k.chat.filter(func(c: Dictionary) -> bool: return c["dengan"] == id)
+			var n := int(_k.chat_baru.get(id, 0))
+			var b := Gaya.tombol("%s%s\n%s" % [KONTAK[id], "  (%d baru)" % n if n > 0 else "", "Belum ada pesan" if isi.is_empty() else isi[-1]["teks"]], false)
+			b.icon = load("res://aset/gambar/potret_%s.png" % id)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			b.add_theme_constant_override("icon_max_width", 44)
+			b.add_theme_font_size_override("font_size", 13)
+			if n > 0:
+				b.add_theme_color_override("font_color", KUNING)
+			b.custom_minimum_size.y = 58
+			b.pressed.connect(func() -> void:
+				_kontak = id
+				buka("chat"))
+			_isi.add_child(b)
+		return
+	_k.chat_baru.erase(_kontak)
+	for c: Dictionary in _k.chat:
+		if c["dengan"] != _kontak:
+			continue
+		var aku: bool = c["siapa"] == "raka"
+		var kotak := PanelContainer.new()
+		kotak.add_theme_stylebox_override("panel", Gaya.kotak(Color("1f6b4a") if aku else Color("2a2e36"), 9, 8))
+		kotak.custom_minimum_size.x = 250
+		kotak.size_flags_horizontal = SIZE_SHRINK_END if aku else SIZE_SHRINK_BEGIN
+		var k := VBoxContainer.new()
+		k.add_theme_constant_override("separation", 1)
+		k.add_child(_bungkus(c["teks"], 13, Gaya.KREM))
+		k.add_child(Gaya.tulisan(c["waktu"], 10, REDUP))
+		kotak.add_child(k)
+		_isi.add_child(kotak)
+
+## Balasan cepat di bawah percakapan.
+func _balasan(kolom: VBoxContainer) -> void:
+	if _kontak == "ratna":
+		kolom.add_child(_tombol("Misi saya apa, Bu?", true, func() -> void:
+			_k.kirim_chat("ratna", "tanya_misi", {}, false)
+			_k.kirim_misi(true)
+			buka("chat")))
+		return
+	var s := _k.saran()
+	if not s.is_empty():
+		_k.di(s[0])
+		var b := _tombol("Tolong %s (%s)" % [_k.nama_saran(), DataGame.rupiah(_k.harga(s[1]))], true, _suruh.bind(s[0]))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.disabled = not _bisa_pesan(s[1])
+		_k.di(_tempat)
+		kolom.add_child(b)
+	kolom.add_child(_tombol("Kerjaan gimana, Pak?", false, _tanya_dirman))
+	kolom.add_child(_tombol("Mau bangun yang lain", false, buka.bind("bangunan")))
+
+func _suruh(id: String) -> void:
+	_k.kirim_chat("dirman", "pesan_dirman", {"misi": _k.nama_saran()}, false)
+	_k.di(id)
+	if _k.bangun("tingkat"):
+		_k.kirim_chat("dirman", "dirman_mulai", _k.info_kerja(), false)
+	buka("chat")
+
+func _tanya_dirman() -> void:
+	_k.kirim_chat("dirman", "tanya_dirman", {}, false)
+	var sibuk := false
+	for id: String in Keadaan.URUTAN:
+		_k.di(id)
+		if not _k.proyek.is_empty():
+			sibuk = true
+			_k.kirim_chat("dirman", "dirman_sibuk", _k.info_kerja(), false)
+			break
+	if not sibuk:
+		_k.kirim_chat("dirman", "dirman_nganggur", {}, false)
+	buka("chat")
 
 func _pilih_halte() -> HBoxContainer:
 	var h := HBoxContainer.new()
@@ -326,7 +426,7 @@ func _bangunan() -> void:
 	_daftar_fasilitas("bangun")
 
 func _fasilitas() -> void:
-	_judul(_k.nama_tempat(), "Halte ini belum buka." if _k.level_halte == 0 else "Tiap fasilitas bisa naik sampai Lv %d." % Keadaan.MUTU_MAKS)
+	_judul(_k.nama_tempat(), "Halte ini belum buka." if _k.level_halte == 0 else "Tiap fasilitas bisa naik sampai Lv %d, papan nama sampai Lv 5." % Keadaan.MUTU_MAKS)
 	_lembur()
 	_daftar_fasilitas("")
 
@@ -342,8 +442,9 @@ func _daftar_fasilitas(tab: String) -> void:
 		var ket := "%s\nKepuasan +%s" % [_ongkos(p, "fasilitas" if lv == 0 else "upgrade"), _angka(puas)]
 		if d.has("tambah_hasil"):
 			ket += ", pemasukan +%s%%" % _angka(float(d["tambah_hasil"]) * 100 * (1.0 if lv == 0 else DataGame.nilai("halte", "mutu/puas")))
-		if d.has("ket") and lv in [0, 3, 6]:  # level berikutnya mengubah bentuknya
-			ket = "%s\n%s" % [d["ket"][lv / 3], ket]
+		var bentuk := lv if d.has("maks") else lv / 3
+		if d.has("ket") and (d.has("maks") or lv in [0, 3, 6]):  # level berikutnya mengubah bentuknya
+			ket = "%s\n%s" % [d["ket"][bentuk], ket]
 		if _k.proyek.get("apa", "") == d["id"]:
 			_baris(nama, "", "Jadi " + _k.kapan_jadi())
 		elif _k.level_halte < int(d["tingkat"]):

@@ -12,6 +12,8 @@ const TENGAH := (X0 + X1) / 2
 const ZT := (Z0 + Z1) / 2
 const RAMP := 40.6  ## ujung bawah ramp
 const ZR := 19.35  ## tengah ramp dan lorong
+const LORONG_UJUNG := 50.0  ## lorong bertemu zebra cross
+const TENGAH_ZEBRA := Vector3(51.625, 0, 20.6875)  ## titik putar kedua halte utama, lihat Lahan.CERMIN
 const TANGGA := X1 + 1.9  ## kaki tangga keluar
 const ZK := 21.05  ## tengah tangga keluar
 const LORONG: Array[float] = [19.665, 20.695, 21.725]  ## z lorong gate: masuk, masuk, keluar
@@ -160,8 +162,8 @@ func _gambar(t: int, d: Array) -> void:
 		_konter(p)
 	if t >= 6:
 		_listrik(p)
-	if t >= 7:
-		_nama_halte(p)
+	if "neon" in d:
+		_nama_halte(p, int(mutu.get("neon", 1)))
 	_dekorasi(p, kaca, d)
 	_selesaikan(p, kaca)
 
@@ -242,6 +244,16 @@ func _ramp(p: Perakit) -> void:
 			var x := lerpf(X1, RAMP, i / 16.0)
 			var y := lerpf(LANTAI, 0.17, clampf((x - X1 - 1.4) / (RAMP - X1 - 1.4), 0, 1))
 			p.batang(Vector3(x, y, ZR + s), Vector3(x, y + 0.9, ZR + s), 0.045, KREM)
+	# kaki ramp diteruskan rata sampai zebra cross, berpagar di sisi jalan
+	var panjang := LORONG_UJUNG - RAMP
+	var tengah := (LORONG_UJUNG + RAMP) / 2
+	p.kotak(Vector3(tengah, 0.1, ZR), Vector3(panjang, 0.075, 1.7), Color("8b8d90"))
+	for t: float in [0.45, 0.9]:
+		p.batang(Vector3(RAMP, 0.17 + t, ZR - 0.85), Vector3(LORONG_UJUNG, 0.17 + t, ZR - 0.85), 0.055, KREM, 8)
+	for i in 9:
+		var x := lerpf(RAMP, LORONG_UJUNG, i / 8.0)
+		p.batang(Vector3(x, 0.17, ZR - 0.85), Vector3(x, 1.07, ZR - 0.85), 0.045, KREM)
+	_balok(tengah, ZR - 0.85, panjang, 0.1)
 
 ## Tangga turun di samping ramp, supaya yang keluar tidak berpapasan dengan yang masuk.
 func _tangga(p: Perakit, t: int) -> void:
@@ -308,16 +320,16 @@ func _atap(p: Perakit, t: int) -> void:
 	for z: float in [-1.3, 0.0, 1.3]:
 		p.kotak(Vector3(TENGAH, ya - 0.11, ZT + z), Vector3(X1 - X0 - 0.1, 0.06, 0.06), Color("a6aaac"))
 	p.batang(Vector3(X0 + 0.2, ya - 0.26, ZT + 0.5), Vector3(X1 - 0.2, ya - 0.26, ZT + 0.5), 0.035, Color("d6d8d6"), 6)
-	# lorong beratap sampai zebra cross
-	p.kotak(Vector3((X1 + RAMP) / 2, 3.6, ZR), Vector3(RAMP - X1 + 0.4, 0.22, 2.3), TUA)
-	for i in 3:
-		for s: float in [-1.0, 1.0]:
-			p.kotak(Vector3(lerpf(X1 + 0.4, RAMP - 0.2, i / 2.0), 0.15, ZR + s), Vector3(0.18, 3.5, 0.18), ABU)
-	var a := RAMP + 0.4
-	var b := 50.0
-	p.limas(Vector3(a, 2.75, ZR - 0.9), Vector3(b, 3.05, ZR + 0.9), 0.2, Color("8a8272"), Color("c9c2ae"))
-	for i in 5:
-		p.kotak(Vector3(lerpf(a + 0.3, b - 0.3, i / 4.0), 0.15, ZR - 0.8), Vector3(0.14, 2.65, 0.14), TUA)
+	# lorong beratap satu garis dari peron sampai zebra cross, bertemu lorong halte sebelah di atas zebra
+	p.kotak(Vector3((X1 + LORONG_UJUNG) / 2, 3.6, ZR), Vector3(LORONG_UJUNG - X1 + 0.4, 0.22, 2.3), TUA)
+	for i in 8:
+		for s: float in ([-1.0, 1.0] if i < 3 else [-1.0]):
+			p.kotak(Vector3(lerpf(X1 + 0.4, LORONG_UJUNG - 0.2, i / 7.0), 0.15, ZR + s), Vector3(0.18, 3.5, 0.18), ABU)
+	# Atap zebra digambar sama persis oleh kedua halte, jadi tetap utuh walau baru satu yang jadi.
+	p.kotak(Vector3(TENGAH_ZEBRA.x, 3.6, TENGAH_ZEBRA.z), Vector3(3.5, 0.22, 4.9), TUA)
+	for x: float in [-1.6, 1.6]:
+		for z: float in [-2.3, 2.3]:
+			p.kotak(TENGAH_ZEBRA + Vector3(x, 0.15, z), Vector3(0.18, 3.5, 0.18), ABU)
 
 func _dinding(p: Perakit, kaca: Perakit, t: int) -> void:
 	for sisi: float in [-1.0, 1.0]:
@@ -582,37 +594,78 @@ func _listrik(p: Perakit) -> void:
 	for x: float in [X1 + 1.6, RAMP - 1.6]:
 		_led.kotak(Vector3(x, 3.56, ZR), Vector3(1.4, 0.06, 0.16), Color("fbfdff"))
 		kota.lampu_di(Vector3(x, 3.1, ZR), 7, 2.0, Color("dfeaff"), _isi)
+	for x: float in [42.5, 45.0, 47.5, TENGAH_ZEBRA.x]:
+		_led.kotak(Vector3(x, 3.56, ZR), Vector3(1.4, 0.06, 0.16), Color("fbfdff"))
+	for q: Vector3 in [Vector3(45, 3.1, ZR), TENGAH_ZEBRA + Vector3(0, 3.1, 0)]:
+		kota.lampu_di(q, 7, 2.0, Color("dfeaff"), _isi)
 	for x: float in [X0 + 7.6, X0 + 14.2]:
 		p.batang(Vector3(x, LANTAI + 2.75, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
 		p.kotak(Vector3(x, LANTAI + 2.1, ZT), Vector3(0.1, 0.65, 1.7), Color("14171c"))
 		for s: float in [-1.0, 1.0]:
 			_tulis("13   Tegal Mampang   2 mnt\n13B  Pancoran   6 mnt\n13E  Kuningan   9 mnt", Vector3(x + 0.06 * s, LANTAI + 2.42, ZT), 1.5, 0.5, Color("ffb43c"), PI / 2 * s)
-	p.kotak(Vector3(46, 2.05, ZR), Vector3(1.9, 0.62, 0.08), Color("1d2430"))
+	p.kotak(Vector3(46, 2.85, ZR), Vector3(1.9, 0.62, 0.08), Color("1d2430"))
 	for s: float in [-1.0, 1.0]:
-		_tulis("Rute Tujuan\n13  Tegal Mampang", Vector3(46, 2.36, ZR + 0.05 * s), 1.7, 0.52, Color.WHITE, 0.0 if s > 0 else PI)
+		_tulis("Rute Tujuan\n13  Tegal Mampang", Vector3(46, 3.16, ZR + 0.05 * s), 1.7, 0.52, Color.WHITE, 0.0 if s > 0 else PI)
 
-func _nama_halte(p: Perakit) -> void:
+## Lv 1 spanduk, 2 papan cat, 3 huruf timbul, 4 huruf timbul menyala, 5 neon box.
+func _nama_halte(p: Perakit, lv: int) -> void:
 	var ya := LANTAI + 3.3
-	_huruf = Node3D.new()
-	_huruf.position = Vector3(TENGAH, ya + 1.95, ZT)
-	_isi.add_child(_huruf)
+	if lv == 1:
+		for s: float in [-1.0, 1.0]:
+			var z := ZT + s * ((Z1 - Z0) / 2 + 0.55)
+			p.kotak(Vector3(TENGAH, ya + 0.1, z), Vector3(7.0, 0.85, 0.02), Color("f3efe4"))
+			for y: float in [0.1, 0.88]:
+				p.kotak(Vector3(TENGAH, ya + y, z + 0.006 * s), Vector3(7.0, 0.07, 0.02), Color("c8261c"))
+			for x: float in [-3.5, 3.5]:
+				p.batang(Vector3(TENGAH + x, ya + 0.95, z), Vector3(TENGAH + x * 1.06, ya + 1.05, z - 0.55 * s), 0.02, HITAM)
+			_nama(Vector3(TENGAH, ya + 0.53, z + 0.025 * s), 6.4, 0.55, Color("1b4f9a"), s, false)
+		return
 	p.kotak(Vector3(TENGAH, ya + 1.2, ZT), Vector3(17.5, 0.08, 0.08), Color("3a3c40"))
 	for i in 12:
 		p.kotak(Vector3(TENGAH - 8.5 + i * 1.545, ya + 1.0, ZT), Vector3(0.07, 0.25, 0.07), Color("3a3c40"))
-	var h := TextMesh.new()
-	h.font = Gaya.TEBAL
-	h.text = DataGame.teks("{halte}")
-	h.font_size = 100
-	h.depth = 0.16
-	h.pixel_size = minf(14.2 / Gaya.TEBAL.get_string_size(h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x, 0.0165)
-	h.material = kota.bahan_huruf()
-	var m := MeshInstance3D.new()
-	m.mesh = h
-	m.position = Vector3(1.5, 0, 0)
-	_huruf.add_child(m)
-	kota._lencana(Vector3(-7.2, 0, 0), 0.62, 0, _huruf)
+	if lv == 2 or lv >= 5:
+		var u := Vector2(9.5, 1.0) if lv == 2 else Vector2(16.4, 1.7)
+		var c := Vector3(TENGAH, ya + 1.25, ZT)
+		p.kotak(c, Vector3(u.x, u.y, 0.1 if lv == 2 else 0.4), Color("1b4f9a") if lv == 2 else Color("23262c"))
+		for s: float in [-1.0, 1.0]:
+			if lv >= 5:
+				_led.kotak(c + Vector3(0, 0.09, 0.2 * s), Vector3(u.x - 0.18, u.y - 0.18, 0.02), Color("fff8e8"))
+				_led.kotak(c + Vector3(0, 0.12, 0.212 * s), Vector3(u.x - 0.3, 0.14, 0.02), Color("d5281e"))
+				_led.kotak(c + Vector3(0, 0.29, 0.212 * s), Vector3(u.x - 0.3, 0.06, 0.02), Color("1f5fc4"))
+				kota._lencana(c + Vector3(-7.0 * s, 0.97, 0.24 * s), 0.46, 0.0 if s > 0 else PI, _isi)
+				_nama(c + Vector3(0.9 * s, 0.97, 0.235 * s), 12.6, 1.0, Color("1b3f9a"), s, true)
+				kota.lampu_di(c + Vector3(0, 0.8, 3.0 * s), 11, 2.4, Color("fff0d0"), _isi)
+			else:
+				_nama(c + Vector3(0, 0.5, 0.06 * s), 8.8, 0.7, Color.WHITE, s, false)
+	else:
+		_huruf = Node3D.new()
+		_huruf.position = Vector3(TENGAH, ya + 1.95, ZT)
+		_isi.add_child(_huruf)
+		var h := TextMesh.new()
+		h.font = Gaya.TEBAL
+		h.text = DataGame.teks("{halte}")
+		h.font_size = 100
+		h.depth = 0.16
+		h.pixel_size = minf(14.2 / Gaya.TEBAL.get_string_size(h.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 100).x, 0.0165)
+		h.material = kota.bahan_huruf() if lv == 4 else StandardMaterial3D.new()
+		var m := MeshInstance3D.new()
+		m.mesh = h
+		m.position = Vector3(1.5, 0, 0)
+		_huruf.add_child(m)
+		kota._lencana(Vector3(-7.2, 0, 0), 0.62, 0, _huruf)
+		if lv == 4:
+			for s: float in [-1.0, 1.0]:
+				kota.lampu_di(Vector3(TENGAH, ya + 1.9, ZT + 2.4 * s), 9, 1.8, Color("e6eeff"), _isi)
 	p.kotak(Vector3(X0 - 0.1, ya - 1.0, ZT), Vector3(0.14, 0.95, 3.6), Color("2b2d31"))
 	_tulis("{halte}", Vector3(X0 - 0.19, ya - 0.52, ZT), 3.3, 0.6, Color.WHITE, -PI / 2)
+
+## Nama halte di papan; yang tidak `menyala` ikut gelap waktu malam.
+func _nama(di: Vector3, w: float, h: float, warna: Color, sisi: float, menyala: bool) -> void:
+	var l := Perakit.tulis(DataGame.teks("{halte}"), w, h, warna)
+	l.position = di
+	l.rotation.y = 0.0 if sisi > 0 else PI
+	l.shaded = not menyala
+	_isi.add_child(l)
 
 ## Tiap fasilitas makin bagus, lihat bentuk().
 func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
@@ -852,15 +905,19 @@ func _pelataran(p: Perakit, lv: int) -> void:
 		_balok(x, 22.4, 1.5, 0.4)
 	if lv < 3:
 		return
-	# gapura bernama halte, dibaca dari zebra cross dan dari dalam
-	for z: float in [18.4, 22.95]:
-		p.kotak(Vector3(49.6, 0.15, z), Vector3(0.3, 3.5, 0.24), Color("2b3038"))
-		_led.kotak(Vector3(49.76, 0.4, z), Vector3(0.01, 3.0, 0.05), Color("ffb43c"))
-		_balok(49.6, z, 0.3, 0.24)
-	p.kotak(Vector3(49.6, 3.35, Z), Vector3(0.3, 0.55, 4.8), Color("2b3038"))
-	p.kotak(Vector3(49.6, 3.9, Z), Vector3(0.4, 0.07, 4.95), Color("d9694d"))
+	# Gapura di tengah, menghadap yang menyeberang dari dua arah. Kedua halte menggambarnya di tempat yang sama persis.
+	for x: float in [-1.62, 1.62]:
+		for z: float in [-2.42, 2.42]:
+			p.kotak(TENGAH_ZEBRA + Vector3(x, 0.15, z), Vector3(0.26, 3.45, 0.26), Color("2b3038"))
+			_led.kotak(TENGAH_ZEBRA + Vector3(x, 0.4, z + signf(z) * 0.135), Vector3(0.05, 3.0, 0.01), Color("ffb43c"))
+			_balok(TENGAH_ZEBRA.x + x, TENGAH_ZEBRA.z + z, 0.26, 0.26)
 	for s: float in [-1.0, 1.0]:
-		_tulis("{halte}", Vector3(49.6 + 0.16 * s, 3.63, Z), 3.6, 0.3, Color("fff3d6"), PI / 2 * s)
+		var muka := TENGAH_ZEBRA + Vector3(0, 3.5, 2.5 * s)
+		p.kotak(muka, Vector3(3.9, 0.72, 0.24), Color("2b3038"))
+		p.kotak(muka + Vector3(0, 0.72, 0), Vector3(4.05, 0.07, 0.34), Color("d9694d"))
+		_led.kotak(muka + Vector3(0, 0.07, 0.125 * s), Vector3(3.7, 0.58, 0.012), Color("1f4fb0"))
+		_tulis("{halte}", muka + Vector3(0, 0.36, 0.14 * s), 3.45, 0.36, Color.WHITE, 0.0 if s > 0 else PI)
+	kota.lampu_di(TENGAH_ZEBRA + Vector3(0, 3.3, 0), 8, 2.2, Color("ffe2b0"), _isi)
 
 ## Layar datar yang menampilkan `gambar` bergantian; `terang` = menyala sendiri.
 func _layar(gambar: Array, di: Vector3, ukuran: Vector2, putar: float, terang := true) -> void:
@@ -1039,7 +1096,7 @@ static func _menutup(p: Vector3, dari: Vector3, t: int) -> bool:
 	if t < 3:
 		return false
 	var di_atap := p.x > X0 - 0.2 and p.x < X1 + 0.2 and p.z > Z0 - 0.2 and p.z < Z1 + 0.2 and p.y > 4.0 and p.y < 5.7
-	if di_atap or (p.x > X1 and p.x < 50.2 and p.z > 18.2 and p.z < (22.2 if p.x < X1 + 2.6 else 20.5) and p.y > 2.7 and p.y < 4.0):
+	if di_atap or (p.x > X1 and p.x < 53.6 and p.z > 18.0 and p.z < (22.2 if p.x < X1 + 2.6 else 20.6 if p.x < LORONG_UJUNG - 0.2 else 23.4) and p.y > 3.3 and p.y < 4.4):
 		return true
 	if t < 4:
 		return false

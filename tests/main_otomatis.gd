@@ -124,7 +124,7 @@ func _satu() -> void:
 	await foto("04_bu_ratna")
 	if not d.keadaan.sudah_mulai: await _salah("belum serah terima")
 	d.keadaan.kepuasan += 30.0; await jeda(0.1); d.keadaan.kepuasan -= 15.0; await jeda(0.2)
-	if not d.ratna.visible or not d.hud.sibuk(): await _salah("Bu Ratna tidak menegur waktu kepuasan turun")
+	if not d.keadaan.chat.any(func(c: Dictionary) -> bool: return "kepuasan turun" in c["teks"]) and not d.hud.sibuk(): await _salah("Bu Ratna tidak menegur waktu kepuasan turun")
 	await foto("04_ratna_turun"); await obrolan(); await jeda(6.0)
 	d._ratna_nanti = 1e12  # selebihnya robot tidak mau diganggu soal kepuasan
 	d._masalah_nanti = 0.0; await jeda(0.2)
@@ -155,7 +155,7 @@ func _satu() -> void:
 	if d.keadaan.proyek["selesai"] >= selesai: await _salah("lembur tidak mempercepat")
 	await ketuk(KEY_H); await jeda(0.2); await foto("07_hp"); await klik("Pekerja")
 	await klik("Rekrut"); await klik("Berhentikan"); await klik("Rekrut"); await foto("07_pekerja")
-	await klik("Menu"); await klik("Armada"); await klik("Rp4.000.000"); await foto("07_armada"); await klik("Tutup")
+	await klik("Kembali"); await klik("Armada"); await klik("Rp4.000.000"); await foto("07_armada"); await klik("Tutup")
 	if d.keadaan.pegawai.size() != 1 or d.keadaan.armada.size() != 3 or d.lalin.lajur.reduce(func(a: int, l: Array) -> int: return a + l.filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").size(), 0) != 3: await _salah("pegawai atau bus tidak cocok")
 	d._perintah_cp("rusak"); await jeda(0.3)
 	if d.keadaan.rusak.is_empty() or not d.hud._berita.visible: await _salah("kerusakan tidak tampil di tulisan berjalan")

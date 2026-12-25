@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://k7dxd32pvumm"
-path.s3tc="res://.godot/imported/ratna_female_casualsuit01_normal_658226486.jpg-bdc926a65b896eebe5e0f3f751949b28.s3tc.ctex"
-path.etc2="res://.godot/imported/ratna_female_casualsuit01_normal_658226486.jpg-bdc926a65b896eebe5e0f3f751949b28.etc2.ctex"
+uid="uid://cqi0r7xvxqxwo"
+path.s3tc="res://.godot/imported/pengawal1_mulut.png-7f05a4c0633bf4768adea79de2f754f1.s3tc.ctex"
+path.etc2="res://.godot/imported/pengawal1_mulut.png-7f05a4c0633bf4768adea79de2f754f1.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "eae30440147118cad39ca430ef5ed3b8"
+"md5": "3fa1f124f4d4c58c5812d0f4013f49a2"
 }
 
 [deps]
 
-source_file="res://aset/model/ratna_female_casualsuit01_normal_658226486.jpg"
-dest_files=["res://.godot/imported/ratna_female_casualsuit01_normal_658226486.jpg-bdc926a65b896eebe5e0f3f751949b28.s3tc.ctex", "res://.godot/imported/ratna_female_casualsuit01_normal_658226486.jpg-bdc926a65b896eebe5e0f3f751949b28.etc2.ctex"]
+source_file="res://aset/model/pengawal1_mulut.png"
+dest_files=["res://.godot/imported/pengawal1_mulut.png-7f05a4c0633bf4768adea79de2f754f1.s3tc.ctex", "res://.godot/imported/pengawal1_mulut.png-7f05a4c0633bf4768adea79de2f754f1.etc2.ctex"]
 
 [params]
 
@@ -27,7 +27,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -27,6 +27,8 @@ var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
 var halte: Dictionary = {}  ## id tempat: Halte
 var bengkel := Node3D.new()
+var tenda := Node3D.new()  ## bagian bengkel yang pergi bersama Pak Dirman
+var bahan_bangunan := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
 var _jam_langit := -9.0
 var _acak := RandomNumberGenerator.new()
@@ -729,16 +731,20 @@ func _bengkel() -> void:
 	p.limas(t + Vector3(-0.2, 2.25, -0.1), t + Vector3(0.2, 2.95, 0.1), 1.6, Color("2b6cb3"), Color("4a8ad0"))
 	p.kotak(t + Vector3(0.95, 0, 0.1), Vector3(0.7, 0.65, 0.5), Color("8a6236"))
 	p.kotak(t + Vector3(0.95, 0.66, 0.1), Vector3(0.6, 0.02, 0.42), Color("eceadf"))
-	_perabot("plastic_monobloc_chair_01", Vector3.ZERO, 0.0, 1.0, bengkel)
+	_perabot("plastic_monobloc_chair_01", Vector3.ZERO, 0.0, 1.0, tenda)
+	tenda.add_child(p.jadi())
+	lampu_di(Vector3(0, 1.95, 0.075), 7, 1.6, Color("ffc987"), tenda)
 	# tumpukan bahan
+	p = Perakit.new()
 	var b := Vector3(-2, 0, 1.95)
 	for i in 6:
 		p.kotak(b + Vector3(0.02 * i, i * 0.08, -0.05), Vector3(2.3, 0.07, 0.55), Color("b98a55") if i % 2 else Color("d1a56c"))
 	for i in 5:
 		p.batang(b + Vector3(-0.9 + i * 0.12, 0.5, 0.25), b + Vector3(1.0 + i * 0.05, 0.52, -0.3), 0.06, Color("8f959a"))
 	p.kotak(b + Vector3(0.75, 0.48, 0.05), Vector3(0.45, 0.28, 0.3), Color("c8261c"))
-	bengkel.add_child(p.jadi())
-	lampu_di(Vector3(0, 1.95, 0.075), 7, 1.6, Color("ffc987"), bengkel)
+	bahan_bangunan.add_child(p.jadi())
+	bengkel.add_child(tenda)
+	bengkel.add_child(bahan_bangunan)
 	bengkel.position = di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
 	add_child(bengkel)
 

@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6xknwnixhd8c"
-path.s3tc="res://.godot/imported/ratna_ponytail01_diffuse_409858041.png-27d66ff70935b73c3c313dbb65d1e034.s3tc.ctex"
-path.etc2="res://.godot/imported/ratna_ponytail01_diffuse_409858041.png-27d66ff70935b73c3c313dbb65d1e034.etc2.ctex"
+uid="uid://bj5upvyicy5do"
+path.s3tc="res://.godot/imported/pengawal2_mata.png-6fbf6988c55a5f8c3d5e6339852022e9.s3tc.ctex"
+path.etc2="res://.godot/imported/pengawal2_mata.png-6fbf6988c55a5f8c3d5e6339852022e9.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "8a542620fc17c74e4e759f41594e0330"
+"md5": "e3ed8f2abcca8c28ee54f038cc93e6a6"
 }
 
 [deps]
 
-source_file="res://aset/model/ratna_ponytail01_diffuse_409858041.png"
-dest_files=["res://.godot/imported/ratna_ponytail01_diffuse_409858041.png-27d66ff70935b73c3c313dbb65d1e034.s3tc.ctex", "res://.godot/imported/ratna_ponytail01_diffuse_409858041.png-27d66ff70935b73c3c313dbb65d1e034.etc2.ctex"]
+source_file="res://aset/model/pengawal2_mata.png"
+dest_files=["res://.godot/imported/pengawal2_mata.png-6fbf6988c55a5f8c3d5e6339852022e9.s3tc.ctex", "res://.godot/imported/pengawal2_mata.png-6fbf6988c55a5f8c3d5e6339852022e9.etc2.ctex"]
 
 [params]
 

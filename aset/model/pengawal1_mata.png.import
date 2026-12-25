@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7f136nqjc7jd"
-path.s3tc="res://.godot/imported/ratna_eyelashes01_884210335.png-040c2285b94916c7eaab7bf8ae66374a.s3tc.ctex"
-path.etc2="res://.godot/imported/ratna_eyelashes01_884210335.png-040c2285b94916c7eaab7bf8ae66374a.etc2.ctex"
+uid="uid://b8vd0t86dmcym"
+path.s3tc="res://.godot/imported/pengawal1_mata.png-b2417b990fd7d9029d0a84925ea6968d.s3tc.ctex"
+path.etc2="res://.godot/imported/pengawal1_mata.png-b2417b990fd7d9029d0a84925ea6968d.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "5e8d47844e63be019f6c03caca976f9d"
+"md5": "e3ed8f2abcca8c28ee54f038cc93e6a6"
 }
 
 [deps]
 
-source_file="res://aset/model/ratna_eyelashes01_884210335.png"
-dest_files=["res://.godot/imported/ratna_eyelashes01_884210335.png-040c2285b94916c7eaab7bf8ae66374a.s3tc.ctex", "res://.godot/imported/ratna_eyelashes01_884210335.png-040c2285b94916c7eaab7bf8ae66374a.etc2.ctex"]
+source_file="res://aset/model/pengawal1_mata.png"
+dest_files=["res://.godot/imported/pengawal1_mata.png-b2417b990fd7d9029d0a84925ea6968d.s3tc.ctex", "res://.godot/imported/pengawal1_mata.png-b2417b990fd7d9029d0a84925ea6968d.etc2.ctex"]
 
 [params]
 

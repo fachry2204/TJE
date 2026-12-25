@@ -31,8 +31,8 @@ var _sejak_putar := 9.0
 var _guncang := 0.0
 var _toast_jeda := 0.0
 var _kursi := -1  ## kursi warkop yang diduduki, -1 = berdiri
-var _perlu_ratna := ""  ## dialog Bu Ratna berikutnya; kosong = ia tidak datang
-var _baru_jadi := ""
+var _kunjungan := ""  ## yang sedang dijalani Bu Ratna, lihat Keadaan.kunjungan_berikut()
+var _chat_nanti := 0.0  ## detik sampai kabar berikutnya, supaya tidak menutup toast sebelumnya
 var _puas_puncak := 0.0
 var _ratna_nanti := 0.0  ## paling cepat menegur soal kepuasan lagi
 var _level_lama := 1
@@ -55,7 +55,7 @@ var _banjir := 0.0
 var _hujan_ganti := 0.0  ## detik main sampai cuaca berubah
 var raka: Orang
 var _igram_sampai := 0.0
-var ratna := Orang.new("ratna")
+var rombongan := Rombongan.new()
 var dirman := Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5)
 
 ## Kota dibangun sebelum _ready di sini, jadi simpanannya harus sudah terbaca.
@@ -97,8 +97,9 @@ func _ready() -> void:
 	hud.bicara.connect(suara.main.bind("tik", -20))
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
 	_taruh(dirman, Lahan.dirman())
-	_taruh(ratna, Lahan.RATNA)
-	ratna.visible = not keadaan.sudah_mulai
+	benda.add_child(rombongan)
+	if not keadaan.sudah_mulai:
+		rombongan.tunggu_di("utara")
 	_puas_puncak = keadaan.puas_rata()
 	# Simpanan dari peta lama bisa menunjuk tempat yang sekarang bukan jalan.
 	posisi = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
@@ -221,6 +222,7 @@ func _process(delta: float) -> void:
 			menyeberang.append(Vector2(p.gambar.global_position.x, p.gambar.global_position.z) * Lahan.METER)
 		menyeberang.append_array(antrean[id].menyeberang())
 	_kembali()
+	menyeberang.append_array(rombongan.menyeberang())
 	if preman.gambar.visible:
 		menyeberang.append(Vector2(preman.gambar.global_position.x, preman.gambar.global_position.z) * Lahan.METER)
 	lalin.maju(delta, posisi, menyeberang)
@@ -297,6 +299,8 @@ func _isi_antrean(id: String, langsung := false) -> void:
 ## Semua yang sedang terjadi, untuk tulisan berjalan di atas layar. Hilang sendiri begitu kejadiannya selesai.
 func _kejadian() -> Array[String]:
 	var h: Array[String] = []
+	if keadaan.belum_dibaca() > 0:
+		h.append("CHAT BARU dari kantor pusat, buka HP (H)")
 	if not tamu.hadir.is_empty():
 		h.append("TAMU ISTIMEWA: %s sedang di %s" % [tamu.nama(tamu.hadir), keadaan.nama_tempat(tamu.di)])
 	elif not tamu.menunggu_bus(keadaan.menit).is_empty():
@@ -463,15 +467,17 @@ func _tertabrak(k: Lalin.Kendaraan) -> void:
 	miring = miring_lama
 	_atur_kamera(1.0)
 	await _dialog("dirman_tabrak_%d" % randi_range(1, 3), {"biaya": DataGame.rupiah(biaya), "penabrak": k.jenis})
-	_perlu_ratna = "ratna_celaka"
 	_celaka = false
+	await _dialog("ratna_celaka")
 
 # ---------- Tokoh dan alur ----------
 
 func _yang_dekat() -> String:
 	if _kursi >= 0:
 		return "warkop"
-	var calon := {"dirman": Lahan.dirman(), "leha": Lahan.LEHA, "kontrakan": Lahan.KONTRAKAN}
+	var calon := {"leha": Lahan.LEHA, "kontrakan": Lahan.KONTRAKAN}
+	if Lahan.tenda_ada():
+		calon["dirman"] = Lahan.dirman()
 	calon.merge(Lahan.JAJAN)
 	for t: String in Lahan.TOKO:
 		var pintu: Vector2 = Lahan.TOKO[t]
@@ -538,6 +544,8 @@ func _target() -> Array:
 		return ["Preman nongkrong. Penumpang takut lewat!" if keadaan.preman["ditolak"] else "Preman minta %s di zebra cross" % DataGame.rupiah(int(keadaan.preman["minta"])), ke.call(Preman.titik())]
 	if not _masalah.is_empty():
 		return ["%s: %s" % [keadaan.nama_tempat(_masalah["di"]), _masalah["judul"]], ke.call(_masalah["titik"])]
+	if rombongan.menunggu:
+		return ["Bu Ratna nunggu di %s" % keadaan.nama_tempat(_kunjungan.get_slice("/", 1)), ke.call(rombongan.p)]
 	if keadaan.nunggak():
 		return ["Sewa nunggak. Bayar di kontrakan", ke.call(Lahan.KONTRAKAN)]
 	if keadaan.menit >= 20.5 * 60:
@@ -561,7 +569,7 @@ func _target() -> Array:
 		if kerja != "":
 			return [kerja, Vector3.INF]
 		if keadaan.kas >= harga:
-			return [nama, ke.call(Lahan.dirman())]
+			return [nama, ke.call(Lahan.dirman())] if Lahan.tenda_ada() else [nama + ". Chat Pak Dirman", Vector3.INF]
 		if keadaan.tiap(func() -> bool: return keadaan.pegawai.is_empty()).all(func(x: bool) -> bool: return x):
 			return ["Rekrut pegawai lewat HP", Vector3.INF]
 		return ["Kumpulkan %s buat %s" % [DataGame.rupiah(harga), nama.to_lower()], Vector3.INF]
@@ -585,6 +593,10 @@ func _segarkan() -> void:
 	_halangan = kota.halangan()
 	dirman.position = Kota.di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
 	kota.bengkel.position = dirman.position
+	Lahan.bahan_ada = not keadaan.bangunan_lengkap()
+	kota.bahan_bangunan.visible = Lahan.bahan_ada
+	dirman.visible = Lahan.tenda_ada()
+	kota.tenda.visible = dirman.visible
 	lalin.buka = keadaan.buka()
 	lalin.atur_bus(keadaan.armada, keadaan.arah_bus())
 	# Halte yang berubah tidak boleh mengurung pemain di dalam dinding baru.
@@ -592,7 +604,10 @@ func _segarkan() -> void:
 		posisi = Vector2(1650, 840)
 		raka.position = Kota.di(posisi.x, posisi.y, Lahan.tinggi(posisi))
 
+## Omongan Bu Ratna selalu tercatat juga di chat.
 func _dialog(id: String, tambahan: Dictionary = {}) -> void:
+	if id.begins_with("ratna"):
+		keadaan.kirim_chat("ratna", id, tambahan, false)
 	await hud.dialog(DataGame.ambil("dialog/bab1")[id], tambahan)
 
 func _jajan(penjual: String) -> void:
@@ -751,51 +766,69 @@ func _ngobrol(p: Antrean.Penumpang) -> void:
 
 # ---------- Bu Ratna ----------
 
-## Bu Ratna hanya datang kalau ada perlunya: serah terima, bangunan jadi, kepuasan turun, atau manager kecelakaan.
+## Sehari-hari lewat chat di HP. Datang sendiri hanya waktu halte baru mulai dibangun dan waktu satu halte selesai semua.
+## Darurat (kecelakaan, kepuasan jatuh) langsung muncul dialognya.
 func _urus_ratna(delta: float) -> void:
-	if ratna.visible and keadaan.sudah_mulai:  # selesai bicara: berjalan pergi lalu hilang
-		var arah := Vector3(sin(ratna.rotation.y), 0, cos(ratna.rotation.y)) * 1.3 * delta
-		ratna.position += arah
-		ratna.langkah(arah.length(), delta)
-		if ratna.position.distance_to(raka.position) > 7:
-			ratna.visible = false
+	rombongan.maju(delta, posisi, lalin)
 	if hud.memotret or _kursi >= 0:
 		return
-	if not keadaan.sudah_mulai:
-		if posisi.distance_to(Lahan.RATNA) < 90:
+	if rombongan.menunggu and posisi.distance_to(rombongan.p) < 90:
+		raka.langkah(0.0, 0.0)
+		rombongan.menunggu = false
+		if keadaan.sudah_mulai:
+			await _dialog("ratna_" + _kunjungan.get_slice("/", 0), {"tempat": keadaan.nama_tempat(_kunjungan.get_slice("/", 1))})
+			_selesai_kunjungan()
+		else:
 			await _dialog("ratna_awal", {"modal": DataGame.rupiah(keadaan.kas)})
 			keadaan.sudah_mulai = true
-			ratna.rotation.y += PI
 			suara.main("uang")
 			_tambah_rating("ratna")
-			_simpan()
+			_chat_nanti = 4.0
+		rombongan.pulang()
+		_simpan()
+		return
+	if not keadaan.sudah_mulai:
 		return
 	var puas := keadaan.puas_rata()
 	_puas_puncak = maxf(_puas_puncak, puas)
 	if puas < _puas_puncak - 10 and keadaan.sekarang() > _ratna_nanti:
-		_perlu_ratna = "ratna_turun"
-	if _perlu_ratna != "":
-		var id := _perlu_ratna
-		_perlu_ratna = ""
-		_ratna_bicara(id)
+		_puas_puncak = puas
+		_ratna_nanti = keadaan.sekarang() + 180
+		var isi := {"puas": roundi(puas), "kurang": (keadaan.kekurangan() + ["Penumpangnya nunggu kelamaan."])[0]}
+		if puas < 25:
+			await _dialog("ratna_turun", isi)
+		else:
+			_kabar_ratna("ratna_turun", isi)
+		return
+	_chat_nanti -= delta
+	if _chat_nanti > 0:
+		return
+	if keadaan.kirim_misi():
+		_kabar_ratna()
+	elif _kunjungan == "" and not rombongan.visible and keadaan.kunjungan_berikut() != "":
+		_kunjungan = keadaan.kunjungan_berikut()
+		var id := _kunjungan.get_slice("/", 1)
+		rombongan.datang(id, posisi)
+		_kabar_ratna("ratna_otw", {"tempat": keadaan.nama_tempat(id)})
 
-## Bu Ratna hanya mampir kalau yang jadi bangunan atau halte baru, bukan tiap fasilitas.
+func _selesai_kunjungan() -> void:
+	keadaan.kunjungan.append(_kunjungan)
+	_kunjungan = ""
+
+## Pesan baru di HP; `id` kosong = pesannya sudah dikirim.
+func _kabar_ratna(id := "", isi := {}) -> void:
+	if id != "":
+		keadaan.kirim_chat("ratna", id, isi)
+	_chat_nanti = 4.0
+	suara.main("ambil", -6)
+	hud.toast("Chat baru dari Bu Ratna. Buka HP (H).")
+
+## Yang dikabari hanya bangunan atau halte baru, bukan tiap fasilitas.
 func _kabari_ratna(jadi: Array) -> void:
+	_chat_nanti = 4.0
 	for j: Array in jadi:
 		if j[1] in ["halte", "tingkat"]:
-			_baru_jadi = j[0]
-			_perlu_ratna = "ratna_halte" if j[1] == "halte" else "ratna_jadi_%d" % randi_range(1, 3)
-
-## Berdiri di depan manager dan langsung bicara. `{jadi}` = bangunan yang baru selesai.
-func _ratna_bicara(id: String) -> void:
-	_puas_puncak = keadaan.puas_rata()
-	_ratna_nanti = keadaan.sekarang() + 180
-	ratna.visible = true
-	ratna.position = raka.position + Vector3(sin(raka.rotation.y), 0, cos(raka.rotation.y)) * 1.3
-	ratna.rotation.y = raka.rotation.y + PI
-	raka.langkah(0.0, 0.0)
-	await _dialog(id, {"puas": roundi(keadaan.puas_rata()), "jadi": _baru_jadi, "level": keadaan.level, "banyak": keadaan.buka().size(), "kurang": (keadaan.kekurangan() + ["Penumpangnya nunggu kelamaan."])[0]})
-	ratna.rotation.y = raka.rotation.y + PI / 2  # menyamping dulu, supaya tidak menembus manager
+			keadaan.kirim_chat("ratna", "ratna_halte" if j[1] == "halte" else "ratna_jadi_%d" % randi_range(1, 3), {"puas": roundi(keadaan.puas_rata()), "jadi": j[0], "level": keadaan.level, "banyak": keadaan.buka().size()})
 
 func _temui_dirman() -> void:
 	if not keadaan.sudah_mulai:
@@ -805,7 +838,7 @@ func _temui_dirman() -> void:
 	var dulu: Array = kerja.call()
 	if not dulu.is_empty():
 		_di(dulu[0])
-		var info := _info_proyek()
+		var info := keadaan.info_kerja()
 		_kembali()
 		await _dialog("dirman_sibuk", info)
 	elif keadaan.saran().is_empty() and keadaan.tiap(func() -> bool: return keadaan.jenis()["dekor"].all(func(d: Dictionary) -> bool: return keadaan.pekerjaan(d["id"]).is_empty())).all(func(x: bool) -> bool: return x):
@@ -818,12 +851,9 @@ func _temui_dirman() -> void:
 	var baru: Array = kerja.call().filter(func(id: String) -> bool: return not id in dulu)
 	if not baru.is_empty():
 		_di(baru[0])
-		var info := _info_proyek()
+		var info := keadaan.info_kerja()
 		_kembali()
 		await _dialog("dirman_mulai", info)
-
-func _info_proyek() -> Dictionary:
-	return {"proyek": "%s di %s" % [keadaan.nama_proyek(), keadaan.nama_tempat()] if keadaan.level_halte > 0 else keadaan.nama_tempat(), "kapan": keadaan.kapan_jadi()}
 
 func _kontrakan() -> void:
 	var sewa := DataGame.rupiah(int(DataGame.nilai("halte", "sewa_mingguan")))
@@ -848,6 +878,10 @@ func _tutup_buku() -> void:
 	var di_tenda := keadaan.nunggak()
 	keadaan.selesai_malam.clear()
 	var l := keadaan.tidur()
+	if _kunjungan != "":  # tidak sempat ditemui: kabarnya lewat chat
+		_kabar_ratna("ratna_" + _kunjungan.get_slice("/", 0), {"tempat": keadaan.nama_tempat(_kunjungan.get_slice("/", 1))})
+		_selesai_kunjungan()
+	rombongan.hilang()
 	_masalah = {}
 	_jadwalkan_masalah()
 	if _kursi >= 0:
@@ -872,7 +906,7 @@ func _tutup_buku() -> void:
 		baris.append(["Selesai dibangun", ", ".join(keadaan.selesai_malam.map(func(j: Array) -> String: return j[0]))])
 		_kabari_ratna(keadaan.selesai_malam)
 	if keadaan.sewa_sampai - keadaan.hari <= 1:
-		baris.append(["Sewa kontrakan", "Nunggak, tidur di tenda" if di_tenda else "Habis hari %d" % keadaan.sewa_sampai])
+		baris.append(["Sewa kontrakan", "Nunggak, tidur di dekat proyek" if di_tenda else "Habis hari %d" % keadaan.sewa_sampai])
 	await hud.laporan("Tutup buku hari %d" % l["hari"], baris, "Lanjut hari %d" % keadaan.hari)
 	kota.set_jam(keadaan.menit / 60.0)
 
@@ -1086,11 +1120,12 @@ func _perintah_cp(apa: String) -> void:
 				keadaan.proyek = {}
 				keadaan.level_halte = keadaan.jenis()["tingkat"].size()
 				keadaan.dekor = keadaan.jenis()["dekor"].map(func(d: Dictionary) -> String: return d["id"])
+			keadaan.lewati_kunjungan()
 		"mutu":
 			for id: String in Keadaan.URUTAN:
 				keadaan.di(id)
 				for d: String in keadaan.dekor:
-					keadaan.mutu[d] = Keadaan.MUTU_MAKS
+					keadaan.mutu[d] = keadaan.maks(d)
 		"rusak": keadaan.bikin_rusak(["bus", "fasilitas", "halte"].pick_random(), _acak)
 		"preman": keadaan.preman_nanti = 0
 		"hujan":
