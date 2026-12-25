@@ -15,9 +15,9 @@ const ZEBRA_KAMPUS := Rect2(170, 440, 110, 775)
 const BUKAAN := Vector2(-80, 295)
 const UJUNG_BULAT := 50.0
 
-## Median tetap lebar sampai tiang lampu di x RUNCING.x (lahan halte berikutnya), lalu meruncing seperti segitiga menjadi separator beton sampai kaki jalan layang.
+## Median tetap lebar sampai x RUNCING.x (lahan halte berikutnya), lalu meruncing seperti segitiga menjadi separator beton sampai kaki jalan layang.
 const TENGAH_JALAN := 827.5
-const RUNCING := Vector2(3480, 4580)
+const RUNCING := Vector2(3720, 4820)
 const PEMISAH := 15.0  ## setengah lebar separator
 ## Jalan layang khusus busway di timur deret ruko: tanjakan mulai di LAYANG.
 const LAYANG := 6000.0

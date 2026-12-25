@@ -25,7 +25,7 @@ const PINTU := {"kecil": 126.0}  ## pintu depan bus kecil di muka titik tengahny
 
 ## Setelah median meruncing, bus merapat ke separator untuk naik jalan layang; mobil dan angkot di lajur yang sama menepi ke jalan biasa.
 const TENGAH := Lahan.TENGAH_JALAN
-const PINDAH := Vector2(3900, 5700)
+const PINDAH := Vector2(4150, 5850)
 const GESER := {"bus": 70.5, "mobil": 191.5}  ## jarak dari TENGAH setelah pindah
 
 signal marah(k: Kendaraan)
