@@ -127,21 +127,21 @@ func _bunyikan_klakson() -> void:
 func _tawarkan_ojek(telinga: Vector3) -> void:
 	for k: Lalin.Kendaraan in _milik:
 		if k and k.gambar.menawar and telinga.distance_to(k.gambar.global_position) < 14:
-			_sekali(k, "ojek", 0.0)
+			sekali(k.gambar, "ojek", 0.0)
 			_jeda_ojek = randf_range(12, 24)
 			return
 
 ## Klakson sekali bunyi dari kendaraan yang marah.
 func klakson(k: Lalin.Kendaraan) -> void:
-	_sekali(k, "klakson_" + k.jenis, -5, randf_range(0.9, 1.12))
+	sekali(k.gambar, "klakson_" + k.jenis, -5, randf_range(0.9, 1.12))
 
-func _sekali(k: Lalin.Kendaraan, nama: String, volume_db: float, nada := 1.0) -> void:
+func sekali(induk: Node3D, nama: String, volume_db: float, nada := 1.0) -> void:
 	var p := _pemutar(14.0)
 	p.stream = ambil(nama)
 	p.volume_db = volume_db
 	p.pitch_scale = nada
 	p.finished.connect(p.queue_free)
-	k.gambar.add_child(p)
+	induk.add_child(p)
 	p.play()
 
 func _buat_tirai() -> GPUParticles3D:

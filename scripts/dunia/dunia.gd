@@ -594,14 +594,13 @@ func _hadapi_preman() -> void:
 			if keadaan.usir_preman(_acak):
 				suara.main("bagus", -8)
 				preman.ucap("usir_teks")
+				jalanan.sekali(raka, "penumpang_sorak", 0.0)  # penumpang di sekitar manager bersorak
 				hud.toast("Security berhasil mengusir preman. Penumpang tepuk tangan!")
 			else:
 				suara.main("jelek", -8)
-				preman.ucap("nongkrong_teks")
 				hud.toast("Security kalah gertak. Premannya malah nongkrong.")
 		"tolak":
 			keadaan.tolak_preman()
-			preman.ucap("nongkrong_teks")
 			hud.toast("Preman nongkrong di halte. Pegawai dan penumpang satu-satu pergi.")
 
 # ---------- Tamu Istimewa ----------

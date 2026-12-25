@@ -359,6 +359,16 @@ func _init() -> void:
 	for i in 4:
 		kp.pegawai.append({"nama": "P%d" % i, "jabatan": "security", "bintang": 5, "gaji": 1})
 	cek(kp.peluang_usir() > 0.9, "security bagus: hampir pasti terusir")
+	var pr := Preman.new()
+	root.add_child(pr)
+	var bunyi := []
+	for ditolak: bool in [false, true]:
+		kp.preman = {"minta": 25000, "mulai": kp.sekarang(), "ditolak": ditolak}
+		for i in 900: pr.maju(0.1, kp, Vector3.ZERO)
+		bunyi.append(pr._suara.stream == SuaraKota.ambil(["preman_datang", "preman_ditolak"][int(ditolak)]))
+	cek(bunyi == [true, true], "suara preman: akamsi1 waktu datang, akamsi2 kalau tidak dilayani")
+	pr.free()
+	kp.preman = {}
 	kp.preman_nanti = 0; kp.menunggu = 40
 	cek(kp.cek_preman(ap) and not kp.cek_preman(ap), "preman datang satu kali")
 	kp.jalankan(61, true)

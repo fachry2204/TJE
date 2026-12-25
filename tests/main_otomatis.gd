@@ -161,6 +161,17 @@ func _main() -> void:
 	var kas_preman: int = d.keadaan.kas
 	await ketuk(KEY_F); await klik("Bayar Rp")
 	if not d.keadaan.preman.is_empty() or d.keadaan.kas >= kas_preman: await _salah("preman tidak bisa dibayar")
+	var asli: Array = d.keadaan.pegawai
+	d.keadaan.pegawai = [{"nama": "Uji", "jabatan": "security", "bintang": 9, "gaji": 0}]
+	d.keadaan.preman_nanti = 0.0
+	for n in 200:
+		if d.preman.sudah_sampai(): break
+		await jeda(0.3)
+	for n in 20:
+		if d.keadaan.preman.is_empty(): break
+		await ketuk(KEY_F); await klik("Suruh security")
+	if not d.raka.get_children().any(func(a: Node) -> bool: return a is AudioStreamPlayer3D and a.playing): await _salah("penumpang tidak bersorak waktu preman diusir")
+	d.keadaan.pegawai = asli
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.5); await foto("10_" + w[1])

@@ -10,9 +10,14 @@ var _jalur: Array[Vector2] = []
 var _hadir := false
 var _bicara := 0.0
 var _ucapan: Label3D
+var _suara := SuaraKota._pemutar(14.0)
+var _rekaman := ""  ## rekaman terakhir sejak dia datang
+var _ulang := 0.0
 
 func _init() -> void:
 	add_child(gambar)
+	gambar.add_child(_suara)
+	_suara.position.y = 1.6
 	gambar.visible = false
 
 ## Titik dalam piksel peta, untuk interaksi dan panah.
@@ -29,6 +34,7 @@ func maju(delta: float, k: Keadaan, pemain: Vector3) -> void:
 		_jalur.append(TEMPAT)
 		gambar.position = Antrean.titik(Antrean.MASUK)
 		gambar.visible = true
+		_rekaman = ""
 	elif _hadir and not ada:
 		_jalur = Antrean.jalan_masuk(1)
 		_jalur.reverse()
@@ -51,11 +57,22 @@ func maju(delta: float, k: Keadaan, pemain: Vector3) -> void:
 	var hadap := geser if geser.length() > 0.0001 else Vector2(pemain.x, pemain.z) - kini
 	gambar.rotation.y = lerp_angle(gambar.rotation.y, atan2(hadap.x, hadap.y), minf(delta * 6, 1))
 	_bicara -= delta
-	if sudah_sampai() and _bicara <= 0:
+	_ulang -= delta
+	if not sudah_sampai():
+		return
+	var rekaman := "preman_ditolak" if k.preman["ditolak"] else "preman_datang"
+	if rekaman != _rekaman or (k.preman["ditolak"] and _ulang <= 0):
+		_rekaman = rekaman
+		_ulang = randf_range(20, 35)
+		_suara.stream = SuaraKota.ambil(rekaman)
+		_suara.play()
+		_bicara = _suara.stream.get_length()  # tulisannya menunggu suaranya selesai
+	elif _bicara <= 0:
 		ucap("nongkrong_teks" if k.preman["ditolak"] else "minta_teks")
 
 func ucap(jenis: String) -> void:
 	_bicara = randf_range(5, 9)
+	_suara.stop()
 	if is_instance_valid(_ucapan):
 		_ucapan.queue_free()
 	_ucapan = Perakit.ucapan((_data[jenis] as Array).pick_random(), Color("ff7a5c"))
