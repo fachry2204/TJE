@@ -14,7 +14,8 @@ var _milik: Array = []   ## kendaraan yang disuarakan tiap pemutar, atau null
 var _latar: Dictionary = {}
 var _klakson := _pemutar(12.0)
 var _pengumuman := _pemutar(9.0)
-var _lagu := AudioStreamPlayer.new()  ## musik halte
+var _lagu := AudioStreamPlayer.new()  ## musik halte, atau lagu Tamu Istimewa selama mereka di sana
+var _judul := ""
 var _jeda_klakson := 5.0
 var _jeda_pilih := 0.0
 var _jeda_ojek := 4.0
@@ -70,6 +71,7 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 	_volume("hujan", hujan * 0.6, delta)
 	_tirai.emitting = hujan > 0.05
 	_tirai.position = telinga
+	_tirai.visible = Lahan.di_ruang(Vector2(telinga.x, telinga.z) * Lahan.METER) == ""
 	_jeda_pilih -= delta
 	if _jeda_pilih <= 0:
 		_jeda_pilih = 0.25
@@ -91,13 +93,18 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 ## Musik dan pengumuman hanya terdengar di dalam halte; dua meter di luar pintunya sudah hilang.
 ## `jarak` ke halte yang bermusik (INF = tidak ada), `jarak_umum` ke halte yang bus-nya diumumkan.
 ## Mengembalikan true selama masih terdengar.
-func putar_lagu(delta: float, jarak: float, jarak_umum: float) -> bool:
+func putar_lagu(delta: float, jarak: float, jarak_umum: float, lagu := "musik_halte") -> bool:
 	var umum := clampf(1.0 - jarak_umum / 2.0, 0, 1)
 	_pengumuman.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_pengumuman.volume_db), umum, delta * 1.5), 0.0001))
 	var kuat := clampf(1.0 - jarak / 2.0, 0, 1) * (0.16 if _pengumuman.playing and umum > 0 else 0.45)
 	var kini := db_to_linear(_lagu.volume_db) if _lagu.stream else 0.0
+	if lagu != _judul and _lagu.stream:  # ganti lagu: yang lama dipelankan dulu sampai habis
+		kuat = 0.0
+		if kini < 0.001:
+			_lagu.stream = null
 	if kuat > 0 and _lagu.stream == null:
-		_lagu.stream = load(DataGame.teks("{musik_halte}"))
+		_judul = lagu
+		_lagu.stream = load(DataGame.teks("{%s}" % lagu))
 		(_lagu.stream as AudioStreamOggVorbis).loop = true
 		_lagu.volume_db = -80
 		_lagu.play()

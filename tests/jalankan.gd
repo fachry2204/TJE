@@ -8,6 +8,21 @@ func cek(syarat: bool, nama: String) -> void:
 	if not syarat:
 		gagal += 1
 
+## Ada jalan kaki dari a ke b, dilangkahkan per 10 piksel.
+func _nyambung(a: Vector2, b: Vector2) -> bool:
+	var antre: Array[Vector2i] = [Vector2i(a / 10)]
+	var pernah := {antre[0]: true}
+	while not antre.is_empty():
+		var p: Vector2i = antre.pop_back()
+		if (Vector2(p) * 10).distance_to(b) < 15:
+			return true
+		for s: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var q := p + s
+			if not pernah.has(q) and (Vector2(q) * 10).distance_to(b) < 700 and Lahan.bisa_diinjak(Vector2(q) * 10, []):
+				pernah[q] = true
+				antre.append(q)
+	return false
+
 func lewat(k: Keadaan, jam: float) -> void:
 	for i in int(jam * 6):
 		k.jalankan(10)
@@ -363,6 +378,10 @@ func _init() -> void:
 	cek(hp_uji._k.chat.size() >= 3 and hp_uji._k.belum_dibaca() == 0, "HP: chat Bu Ratna dan Pak Dirman terbuka dan terbaca")
 	hp_uji.free()
 	cek(Lahan.bisa_diinjak(Lahan.KONTRAKAN, []) and Lahan.bisa_diinjak(Lahan.RATNA, []) and Lahan.bisa_diinjak(Keadaan.new().posisi, []), "kontrakan dan Bu Ratna bisa didatangi")
+	cek(_nyambung(Vector2(1570, 350), Lahan.KASUR), "bisa jalan dari trotoar sampai kasur")
+	Lahan.digembok = true
+	cek(_nyambung(Vector2(1570, 350), Lahan.KONTRAKAN) and not _nyambung(Vector2(1570, 350), Lahan.KASUR), "nunggak: kontrakan digembok")
+	Lahan.digembok = false
 
 	print("Kantor pusat")
 	var pusat1 := Keadaan.new(); pusat1.sudah_mulai = true; pusat1.kas = 900000000
@@ -756,7 +775,7 @@ func _init() -> void:
 	var isi_toko: Dictionary = DataGame.ambil("toko")
 	var titik_toko := true
 	for t: String in isi_toko:
-		titik_toko = titik_toko and Lahan.bisa_diinjak(Lahan.TOKO[t], [])
+		titik_toko = titik_toko and Lahan.bisa_diinjak(Lahan.kasir(t), []) and _nyambung(Lahan.pintu(t) + Vector2(0, 80), Lahan.kasir(t)) and Lahan.di_ruang(Lahan.kasir(t)) == t
 		for b: Dictionary in isi_toko[t]["barang"]:
 			if b["id"] == "hp_awal": continue  # sudah punya dari awal
 			var kas_toko := kt.kas

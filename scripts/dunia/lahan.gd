@@ -3,7 +3,17 @@ class_name Lahan
 
 const METER := 40.0
 const LEBAR_DUNIA := 4000.0
-const KONTRAKAN := Vector2(1570, 142)  ## depan pintu, di ujung gang
+const KONTRAKAN := Vector2(1610, -146)  ## depan pintu, di ujung gang
+const KASUR := Vector2(1530, -302)  ## samping ranjang; bangun tidur di sini
+const JENDELA := -0.95  ## letak jendela kontrakan dari tengah mukanya, meter
+## Ruangan yang bisa dimasuki. asal = tengah muka bangunan di peta; w, d, pintu, dan isi (perabot) dalam meter, y negatif = ke dalam.
+const RUANG := {
+	"kontrakan": {"asal": Vector2(1570, -160), "w": 5.2, "d": 5.4, "pintu": 1.0, "isi": [Rect2(-2.6, -5.4, 2.3, 1.35), Rect2(-2.6, -4.05, 0.6, 2.8), Rect2(1.25, -5.4, 1.35, 0.72), Rect2(2.05, -2.1, 0.55, 1.6)]},
+	"baju": {"asal": Vector2(1180, 240), "w": 6.0, "d": 6.4, "pintu": 0.0, "isi": [Rect2(-3.0, -6.4, 0.75, 6.0), Rect2(2.25, -4.7, 0.75, 4.3), Rect2(-1.75, -3.55, 1.3, 1.3)]},
+	"sepatu": {"asal": Vector2(2160, 240), "w": 4.5, "d": 6.4, "pintu": 0.0, "isi": [Rect2(-2.25, -4.6, 0.62, 3.7), Rect2(1.7, -4.6, 0.55, 3.7), Rect2(-1.15, -3.6, 0.6, 1.4)]},
+	"hp": {"asal": Vector2(2380, 240), "w": 5.5, "d": 6.4, "pintu": 1.5, "isi": [Rect2(-2.75, -4.6, 0.7, 3.8), Rect2(2.1, -4.6, 0.65, 3.8), Rect2(-1.75, -3.1, 1.7, 0.8)]},
+	"merch": {"asal": Vector2(3115, -20), "w": 3.75, "d": 6.4, "pintu": 0.25, "isi": [Rect2(-1.87, -4.7, 0.62, 4.4), Rect2(1.25, -4.7, 0.62, 3.6)]}}
+static var digembok := false  ## sewa nunggak: pintu kontrakan tidak bisa dilewati
 const LEHA := Vector2(1865, 296)
 const LOKET := Vector2(1912, 824)  ## meja tiket sementara, sampai loket di dalam halte jadi
 const RATNA := Vector2(1590, 392)  ## di trotoar, samping Halte Pinggir 1
@@ -57,7 +67,7 @@ const LAYANG_Y := Vector2(690, 965)
 
 const JALUR: Array[Rect2] = [
 	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
-	Rect2(20, 305, 3960, 130), Rect2(2500, 250, 1480, 60), Rect2(2712, -8, 926, 260), Rect2(1522, 135, 96, 175), Rect2(2010, 420, 110, 330),
+	Rect2(20, 305, 3960, 130), Rect2(2500, 250, 1480, 60), Rect2(2712, -8, 926, 260), Rect2(1522, -100, 96, 410), Rect2(1482, -152, 176, 60), Rect2(2010, 420, 110, 330),
 	Rect2(1650, 725, 2330, 205), Rect2(20, 725, 332, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 106), Rect2(2210, 1270, 180, 160)]
 ## Bagian halte yang bisa diinjak: masih rata tanah, atau sudah berperon dengan ramp.
 const HALTE_BAWAH: Array[Rect2] = [Rect2(345, 728, 1330, 199)]  # sampai bibir aspal, supaya bisa menyeberang langsung
@@ -67,10 +77,41 @@ const PARKIR: Array[Vector2] = [Vector2(2765, 115), Vector2(2865, 115), Vector2(
 const MEJA: Array[Vector2] = [Vector2(3226, 90), Vector2(3290, 90), Vector2(3354, 90)]
 const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
 const JAJAN := {"warkop": Vector2(3290, 2), "bubur": Vector2(960, 305), "esteh": Vector2(1290, 305), "gorengan": Vector2(1410, 305)}
-## Depan pintu toko di data/toko.json.
-const TOKO := {"baju": Vector2(1180, 312), "sepatu": Vector2(2160, 312), "hp": Vector2(2380, 312), "merch": Vector2(3125, 4)}
 const HALANGAN: Array[Rect2] = [Rect2(306, 772, 46, 110)]
 const BENGKEL: Array[Rect2] = [Rect2(-30, -12, 60, 22), Rect2(-135, 65, 112, 24)]  ## kursi dan tumpukan bahan, dari titik dirman()
+
+## Tengah meja kasir toko, meter dari tengah mukanya.
+static func kasir_lokal(w: float, d: float) -> Vector2:
+	return Vector2(w / 2 - 1.2, -d + 1.45)
+
+## Titik berdiri di depan kasir.
+static func kasir(toko: String) -> Vector2:
+	return RUANG[toko]["asal"] + (kasir_lokal(RUANG[toko]["w"], RUANG[toko]["d"]) + Vector2(0, 0.75)) * METER
+
+static func pintu(ruang: String) -> Vector2:
+	return RUANG[ruang]["asal"] + Vector2(RUANG[ruang]["pintu"], 0) * METER
+
+## Nama ruangan tempat titik itu berada, "" kalau di luar.
+static func di_ruang(p: Vector2) -> String:
+	for n: String in RUANG:
+		var r: Dictionary = RUANG[n]
+		var q: Vector2 = (p - r["asal"]) / METER
+		if absf(q.x) < r["w"] / 2 and q.y < 0 and q.y > -r["d"]:
+			return n
+	return ""
+
+static func _lantai_ruang(p: Vector2) -> bool:
+	for n: String in RUANG:
+		var r: Dictionary = RUANG[n]
+		var q: Vector2 = (p - r["asal"]) / METER
+		if absf(q.x - r["pintu"]) < 0.36 and q.y > -0.7 and q.y < 1.7:
+			return not (digembok and n == "kontrakan" and q.y < 0.2)
+		if absf(q.x) < r["w"] / 2 - 0.25 and q.y < -0.5 and q.y > 0.3 - r["d"]:
+			var k := kasir_lokal(r["w"], r["d"])
+			if n != "kontrakan" and q.y < k.y + 0.5 and q.x > k.x - 1.15:
+				return false
+			return not (r["isi"] as Array).any(func(h: Rect2) -> bool: return h.grow(0.15).has_point(q))
+	return false
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
@@ -130,4 +171,4 @@ static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r: Rect2 in JALUR:
 		if r.has_point(p):
 			return true
-	return false
+	return p.y < 310 and _lantai_ruang(p)

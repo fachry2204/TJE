@@ -100,7 +100,7 @@ func ke_peron() -> void:
 func ke_rumah() -> void:
 	if d.posisi.x < 1330:
 		await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776))
-	await ke(Vector2(1650, 740)); await ke(Vector2(2060, 740)); await ke(Vector2(2060, 350)); await ke(Vector2(1570, 350)); await ke(Vector2(1570, 170))
+	await ke(Vector2(1650, 740)); await ke(Vector2(2060, 740)); await ke(Vector2(2060, 350)); await ke(Vector2(1570, 350)); await ke(Vector2(1575, -120)); await ke(Vector2(1610, -140)); await ke(Vector2(1610, -220)); await ke(Vector2(1560, -290))
 
 func tidur() -> void:
 	var hari: int = d.keadaan.hari
@@ -216,12 +216,12 @@ func _dua() -> void:
 	d._masalah_nanti = 1e9
 	d.keadaan.preman = {}
 	d.keadaan.preman_nanti = 1e12
-	await ke(Vector2(1570, 350)); await ke(Vector2(2160, 325)); await ketuk(KEY_F); await jeda(0.3)
+	await ke(Vector2(1570, 350)); await ke(Vector2(2160, 325)); await ke(Vector2(2160, 190)); await ke(Lahan.kasir("sepatu")); await ketuk(KEY_F); await jeda(0.3)
 	var kas_toko: int = d.keadaan.kas
 	await klik("Beli"); await foto("12_sepatu")
 	if d.hud._kas.text != DataGame.rupiah(kas_toko - 250000): await _salah("kas di layar tidak langsung berkurang")
 	await klik("Udah, cukup")
-	await ke(Vector2(2380, 325)); await ketuk(KEY_F); await jeda(0.3); await klik("Beli"); await foto("12_hp"); await klik("Udah, cukup")
+	await ke(Vector2(2160, 190)); await ke(Vector2(2160, 325)); await ke(Vector2(2440, 325)); await ke(Lahan.kasir("hp")); await ketuk(KEY_F); await jeda(0.3); await klik("Beli"); await foto("12_hp"); await klik("Udah, cukup"); await ke(Vector2(2440, 190)); await ke(Vector2(2440, 325))
 	await ketuk(KEY_H); await klik("IGRAM"); await klik("Buat akun"); await klik("Ambil foto"); await jeda(0.6); await foto("12_mode_foto"); await ketuk(KEY_F); await jeda(0.5)
 	await foto("12_unggah"); await klik("Unggah"); await jeda(0.2)
 	d.keadaan.menit += 200; await jeda(0.3)
@@ -262,11 +262,18 @@ func _dua() -> void:
 	for i in 5:
 		if d._tamu_jalan[i][0].position.distance_to(mula[i]) < 1.0: await _salah("tamu tidak keliling")
 	if d.antrean[d.tamu.di].hitung_suasana()["marah"] > 0: await _salah("masih ada yang marah waktu tamu datang")
+	var kini: Vector2 = d.posisi
+	d.posisi = Antrean.pintu(d.tamu.sisi) * Lahan.METER if d.tamu.di != "utama2" else Lahan.CERMIN - Antrean.pintu(d.tamu.sisi) * Lahan.METER
+	await jeda(4.0)
+	if d.jalanan._judul != "musik_tamu" or not d.jalanan._lagu.playing: await _salah("lagu tamu tidak diputar")
+	d.posisi = kini
 	d.tamu._pulang = 0.0
 	for n in 300:
 		if d.tamu.hadir.is_empty(): break
 		await jeda(0.3)
 	if not d._tamu_tampil.is_empty(): await _salah("tamu tidak pulang")
+	await jeda(5.0)
+	if d.jalanan._lagu.stream and d.jalanan._judul == "musik_tamu" and d.jalanan._lagu.volume_db > -50: await _salah("lagu tamu masih terdengar setelah tamu pulang")
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.5); await foto("10_" + w[1])

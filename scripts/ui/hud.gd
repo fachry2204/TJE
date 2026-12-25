@@ -201,7 +201,7 @@ func _buat_dialog() -> void:
 	_lapis.color = Color(0, 0, 0, 0.25)
 	_lapis.visible = false
 	add_child(_lapis)
-	_dialog.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 12, 10))
+	_dialog.add_theme_stylebox_override("panel", Gaya.panel(10))
 	_dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_dialog.custom_minimum_size = Vector2(560, 0)
 	_dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -436,10 +436,11 @@ func _buka(judul: String, lebar: float) -> VBoxContainer:
 	pusat.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = lebar
-	p.add_theme_stylebox_override("panel", Gaya.kotak(Color("262220"), 12, 18))
+	p.add_theme_stylebox_override("panel", Gaya.panel())
 	var kolom := VBoxContainer.new()
-	kolom.add_theme_constant_override("separation", 10)
-	var j := Gaya.tulisan(judul, 22, Gaya.KREM, true)
+	kolom.add_theme_constant_override("separation", 12)
+	var j := Gaya.tulisan(judul, 24, Color.WHITE, true)
+	j.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kolom.add_child(j)
 	p.add_child(kolom)
 	pusat.add_child(p)
@@ -471,14 +472,22 @@ func laporan(judul: String, baris: Array, tombol: String) -> void:
 
 ## Mengembalikan nomor tombol yang dipilih.
 func pilih(judul: String, cerita: String, opsi: Array) -> int:
-	var kolom := _buka(judul, 400)
-	var c := Gaya.tulisan(cerita, 15, Color("cfc3ae"))
+	var kolom := _buka(judul, 440)
+	var c := Gaya.tulisan(cerita, 15, Gaya.KREM, true)
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kolom.add_child(c)
+	# Pilihan pendek berdampingan dua-dua; sisa ganjil dan yang panjang memakai satu baris penuh.
+	var dua := GridContainer.new()
+	dua.columns = 2
+	dua.add_theme_constant_override("h_separation", 12)
+	dua.add_theme_constant_override("v_separation", 12)
+	kolom.add_child(dua)
+	var pendek := opsi.all(func(o: String) -> bool: return o.length() <= 26)
 	for i in opsi.size():
 		var b := Gaya.tombol(opsi[i], i == 0)
 		b.pressed.connect(func() -> void: _dipilih.emit(str(i)))
-		kolom.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(dua if pendek and i < opsi.size() - opsi.size() % 2 else kolom).add_child(b)
 		if i == 0:
 			b.grab_focus.call_deferred()
 	var hasil: String = await _dipilih

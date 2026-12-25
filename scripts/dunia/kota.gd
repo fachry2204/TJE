@@ -26,6 +26,7 @@ var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
 var halte: Dictionary = {}  ## id tempat: Halte
+var kontrakan: Ruang
 var bengkel := Node3D.new()
 var tenda := Node3D.new()  ## bagian bengkel yang pergi bersama Pak Dirman
 var bahan_bangunan := Node3D.new()
@@ -103,7 +104,7 @@ static func _gambar(nama: String) -> StandardMaterial3D:
 ## Dipakai kamera supaya tidak masuk ke dalam gedung atau halte.
 static func tertutup(p: Vector3, dari: Vector3) -> bool:
 	for k in _padat:
-		if p.x > k[0] and p.x < k[1] and p.z > k[2] and p.z < k[3] and p.y < k[4]:
+		if p.x > k[0] and p.x < k[1] and p.z > k[2] and p.z < k[3] and p.y < k[4] and (k.size() < 6 or p.y > k[5]):
 			return true
 	return p.y < 0.3 or Halte.menutup(p, dari)
 
@@ -114,6 +115,7 @@ func _siapkan_bahan() -> void:
 	bahan["dinding"] = naik.call(Perakit.foto("painted_plaster_wall", 3.2, 0.8), 1.45)
 	bahan["rolling"] = naik.call(Perakit.foto("worn_shutter", 2.0, 1.2), 3.4)
 	bahan["genteng"] = Perakit.foto("clay_roof_tiles_02", 3.0)
+	bahan["seng"] = naik.call(Perakit.foto("corrugated_iron_02", 1.6, 1.4), 1.7)
 	bahan["ubin"] = naik.call(Perakit.foto("concrete_floor_worn_001", 2.5, 0.5), 2.2)
 	bahan["kayu"] = naik.call(Perakit.foto("brown_planks_05", 1.6), 1.6)
 	bahan["polos"] = Perakit.polos
@@ -143,6 +145,9 @@ func _tulis(isi: String, p: Vector3, w: float, h: float, warna: Color, putar := 
 	l.rotation.y = putar
 	add_child(l)
 	return l
+
+func jam() -> float:
+	return _jam_langit
 
 func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987"), induk: Node3D = self) -> void:
 	var l := OmniLight3D.new()
@@ -472,13 +477,30 @@ func becek(delta: float) -> void:
 
 # ---------- Gedung ----------
 
+## Isi ruangan dan dinding yang menahan kameranya: kiri, kanan, belakang, muka di kiri kanan pintu, lalu plafon.
+func _ruang(n: String) -> void:
+	var r := Ruang.new(self, n)
+	add_child(r)
+	if n == "kontrakan":
+		kontrakan = r
+	var a := Vector2(Lahan.RUANG[n]["asal"]) * M
+	var w: float = Lahan.RUANG[n]["w"] / 2
+	var d: float = Lahan.RUANG[n]["d"]
+	var x: float = a.x + Lahan.RUANG[n]["pintu"]
+	for k: Array in [[a.x - w - 0.3, a.x - w + 0.1, a.y - d, a.y, 14], [a.x + w - 0.1, a.x + w + 0.3, a.y - d, a.y, 14], [a.x - w, a.x + w, a.y - d - 1.6, a.y - d + 0.1, 14],
+		[a.x - w, x - 0.42, a.y - 0.25, a.y + 0.1, 14], [x + 0.42, a.x + w, a.y - 0.25, a.y + 0.1, 14], [a.x - w, a.x + w, a.y - d, a.y + 0.1, 14, 2.6 if n == "kontrakan" else 3.15]]:
+		_padat.append(PackedFloat32Array(k))
+
 func _gedung() -> void:
 	var data: Dictionary = DataGame.ambil("gedung")
 	_padat.clear()
 	var u := Gedung.new(self)
 	for g: Dictionary in data["utara"]:
 		u.buat(g)
-		_padat.append(PackedFloat32Array([g["x"] * M - 0.1, (g["x"] + g["w"]) * M + 0.1, -20, g["muka"] * M + 0.35, 14]))
+		if not Lahan.RUANG.has(g["isi"]):
+			_padat.append(PackedFloat32Array([g["x"] * M - 0.1, (g["x"] + g["w"]) * M + 0.1, (g["muka"] - g["d"]) * M, g["muka"] * M + 0.35, 14]))
+	for n: String in Lahan.RUANG:
+		_ruang(n)
 	u.pasang(true)
 	var s := Gedung.new(self)
 	for g: Dictionary in data["selatan"]:
@@ -750,25 +772,121 @@ func _bengkel() -> void:
 
 func _warung() -> void:
 	Jajanan.new(self)
-	var p := Perakit.new()
-	# kontrakan di ujung gang
-	var rumah := di(Lahan.KONTRAKAN.x, Lahan.KONTRAKAN.y - 90, 0.13)
-	p.kotak(rumah, Vector3(4.6, 3.0, 3.6), Color("9fc4b7"))
-	p.kotak(rumah + Vector3(0, 0, 0.02), Vector3(4.64, 0.7, 3.62), Color("5f8f86"))
-	p.kotak(rumah + Vector3(0, 3.0, 0.35), Vector3(5.0, 0.12, 4.6), Color("9b4a35"))
-	var muka := rumah + Vector3(0, 0, 1.81)
-	p.kotak(muka + Vector3(0, 0, 0), Vector3(1.0, 2.1, 0.08), Color("e8e2d2"))
-	p.kotak(muka + Vector3(0, 0, 0.03), Vector3(0.84, 2.02, 0.08), Color("6f4b2a"))
-	p.bola(muka + Vector3(0.32, 1.0, 0.09), Vector3(0.04, 0.04, 0.04), Color("d9a92c"), 4, 6)
-	for s: float in [-0.95, 0.95]:
-		p.kotak(muka + Vector3(s, 1.1, 0), Vector3(0.6, 0.8, 0.08), Color("e8e2d2"))
-		p.kotak(muka + Vector3(s, 1.16, 0.03), Vector3(0.48, 0.68, 0.06), Color("ffd98a"))
-	p.kotak(muka + Vector3(0, 0, 0.45), Vector3(1.1, 0.03, 0.6), Color("a33b32"))
-	p.kotak(muka + Vector3(0, 2.3, 0.03), Vector3(1.9, 0.42, 0.06), Color("f4f1e6"))
-	_tulis("KONTRAKAN MPOK LEHA", muka + Vector3(0, 2.51, 0.07), 1.75, 0.26, Color("9a1b22"))
-	lampu_di(muka + Vector3(0, 2.85, 0.5), 5, 1.4)
-	_padat.append(PackedFloat32Array([rumah.x - 2.4, rumah.x + 2.4, rumah.z - 2, rumah.z + 1.9, 3.4]))
-	pasang(p)
+	_kontrakan_luar()
+
+## Rumah petak berderet di ujung gang: atap genteng, teras, jemuran, dan gang sempit di antara dua ruko.
+func _kontrakan_luar() -> void:
+	const CAT := Color("9fc4b7")
+	const LIS := Color("5f8f86")
+	const KAYU := Color("8a5530")
+	var o := di(Lahan.KONTRAKAN.x - 40, Lahan.RUANG["kontrakan"]["asal"].y, 0.15)
+	var isi := {}
+	for b: String in ["polos", "dinding", "genteng", "kayu", "seng", "kaca", "nyala"]:
+		isi[b] = Perakit.new()
+		isi[b].ubah = Transform3D(Basis.IDENTITY, o)
+	var p: Perakit = isi["polos"]
+	var t: Perakit = isi["dinding"]
+	var kayu: Perakit = isi["kayu"]
+	var lebar: float = Lahan.RUANG["kontrakan"]["w"]
+	var dalam: float = Lahan.RUANG["kontrakan"]["d"]
+	for u in [-1, 0, 1]:  # tiga petak; yang tengah punya pemain dan bisa dimasuki
+		var x: float = u * (lebar + 0.3)
+		Ruang.dinding_muka(t, Vector3(x, 0, 0.04), lebar + 0.3, 1.0, Lahan.JENDELA, 2.95, CAT, 0.12)
+		for s: Array in [[-2.75, Lahan.JENDELA - 0.7], [Lahan.JENDELA - 0.7, 0.55], [1.45, 2.75]]:  # cat bawah lebih gelap, tidak menutup pintu
+			t.kotak(Vector3(x + (s[0] + s[1]) / 2, 0, 0.055), Vector3(s[1] - s[0], 0.8, 0.12), LIS)
+		t.kotak(Vector3(x + lebar / 2 + 0.15, 0, 0.09), Vector3(0.22, 2.95, 0.16), Color("e6e0d0"))
+		if u:
+			t.kotak(Vector3(x, 0, -dalam / 2 - 0.1), Vector3(lebar, 2.95, dalam), CAT.darkened(0.2))
+			kayu.kotak(Vector3(x + 1.0, 0.02, 0.02), Vector3(0.9, 2.06, 0.06), KAYU)
+		# kusen pintu, lubang angin, jendela berdaun dua
+		for s: float in [-0.48, 0.48]:
+			kayu.kotak(Vector3(x + 1.0 + s, 0, 0.09), Vector3(0.08, 2.16, 0.16), KAYU.lightened(0.15))
+		kayu.kotak(Vector3(x + 1.0, 2.1, 0.09), Vector3(1.04, 0.08, 0.16), KAYU.lightened(0.15))
+		for s in 6:
+			p.kotak(Vector3(x + 0.7 + s * 0.12, 2.3, 0.105), Vector3(0.07, 0.24, 0.01), Color("2c3234"))
+		var j := Vector3(x + Lahan.JENDELA, 0.9, 0.06)
+		for s: float in [-0.7, 0.0, 0.7]:
+			kayu.kotak(j + Vector3(s, 0, 0.02), Vector3(0.07, 1.2, 0.12), KAYU.lightened(0.15))
+		for y: float in [-0.04, 1.17]:
+			kayu.kotak(j + Vector3(0, y, 0.03), Vector3(1.56, 0.07, 0.18), KAYU.lightened(0.15))
+		for s in 9:  # tralis
+			p.batang(j + Vector3(-0.62 + s * 0.155, 0, 0.04), j + Vector3(-0.62 + s * 0.155, 1.18, 0.04), 0.014, Color("e8e6e0"), 4)
+		if u:
+			(isi["kaca"] as Perakit).kotak(j + Vector3(0, 0, -0.04), Vector3(1.36, 1.17, 0.02), Color.WHITE)
+		else:
+			for s: float in [-1, 1]:  # daun jendela terbuka ke luar
+				kayu.kotak(j + Vector3(s * 0.78, 0.02, 0.36), Vector3(0.04, 1.13, 0.62), KAYU)
+				p.kotak(j + Vector3(s * 0.78, 0.12, 0.36), Vector3(0.045, 0.93, 0.44), Color("9fb9bd"))
+		for s: float in [-2.2, 0.1, 2.2]:  # siku kayu penyangga teritisan
+			kayu.batang(Vector3(x + s, 2.35, 0.1), Vector3(x + s, 2.85, 0.85), 0.07, KAYU)
+		p.kotak(Vector3(x + 0.28, 1.65, 0.12), Vector3(0.18, 0.26, 0.1), Color("3c4a55"))  # meteran
+		p.kotak(Vector3(x + 1.0, 0.0, 0.42), Vector3(0.8, 0.02, 0.45), Color("7d4a35"))
+		p.batang(Vector3(x + 1.0, 2.75, 0.5), Vector3(x + 1.0, 2.6, 0.5), 0.02, Color("2b2d2f"))
+		(isi["nyala"] as Perakit).bola(Vector3(x + 1.0, 2.54, 0.5), Vector3(0.05, 0.065, 0.05), Color("fff0cc"), 6, 10)
+	t.kotak(Vector3(0, 0, -dalam - 0.2), Vector3(lebar + 0.3, 2.95, 0.2), CAT.darkened(0.2))
+	t.kotak(Vector3(0, 2.85, -dalam / 2), Vector3(lebar * 3 + 0.9, 0.12, dalam + 0.3), Color("8d8a83"))
+	(isi["genteng"] as Perakit).limas(Vector3(-5.2, 2.92, -dalam / 2 - 0.1), Vector3(5.2, 4.75, -dalam / 2 + 0.1), 3.7, Color.WHITE, Color.WHITE)
+	(isi["genteng"] as Perakit).kotak(Vector3(0, 4.68, -dalam / 2), Vector3(10.5, 0.14, 0.34), Color("c98a6a"))
+	kayu.kotak(Vector3(0, 2.8, 0.98), Vector3(17.6, 0.18, 0.04), KAYU)
+	p.silinder(Vector3(-8.8, 2.84, 1.06), Vector3(8.8, 2.84, 1.06), 0.07, 0.07, Color("b9bdb8"), 8)
+	p.kotak(Vector3(0, -0.02, 0.6), Vector3(16.8, 0.035, 1.1), Color("a89f90"))  # teras semen
+	_tulis_papan(p, o + Vector3(-1.0, 2.36, 0.13))
+	# barang di teras
+	for d: Array in [[Vector3(1.75, 0.02, 0.4), "2b2d31"], [Vector3(1.98, 0.02, 0.38), "b3261e"]]:
+		for s: float in [-0.05, 0.05]:
+			p.kotak(d[0] + Vector3(s, 0, 0), Vector3(0.08, 0.03, 0.24), Color(d[1]))
+	for i in 2:
+		p.silinder(Vector3(2.35, 0, 0.4 + i * 0.36), Vector3(2.35, 0.42, 0.4 + i * 0.36), 0.15, 0.15, Color("4f9a4a"), 14)
+		p.silinder(Vector3(2.35, 0.42, 0.4 + i * 0.36), Vector3(2.35, 0.56, 0.4 + i * 0.36), 0.09, 0.08, Color("3f7f3b"), 12)
+	p.silinder(Vector3(-2.35, 0, 1.0), Vector3(-2.35, 0.3, 1.0), 0.14, 0.18, Color("3d8fb8"), 16)
+	for x: float in [-1.75, -0.35]:
+		_perabot("potted_plant_04", o + Vector3(x, 0.01, 0.42), x, 1.5)
+	# jemuran di halaman
+	for x: float in [-2.6, -1.5]:
+		p.batang(Vector3(x, 0, 1.55), Vector3(x, 1.5, 1.55), 0.035, Color("a9adb0"), 6)
+	p.batang(Vector3(-2.6, 1.48, 1.55), Vector3(-1.5, 1.48, 1.55), 0.02, Color("a9adb0"))
+	for i in 5:
+		p.kotak(Vector3(-2.45 + i * 0.2, 0.75 + (i % 2) * 0.15, 1.55), Vector3(0.17, 0.72 - (i % 2) * 0.15, 0.025), Color(["2f6fa8", "f0ece1", "b3261e", "6f8a5e", "e2a42a"][i]))
+	# gang: selokan, pipa, kabel, AC, pot, dan jemuran melintang dari tembok ke tembok
+	var ujung := 9.9
+	for s: float in [-1, 1]:
+		var x := s * 1.96
+		p.batang(Vector3(x, 0.35, 2.1), Vector3(x, 0.35, ujung), 0.06, Color("d9d6cc"), 6)
+		p.batang(Vector3(x, 2.6, 2.1), Vector3(x, 2.7, ujung), 0.03, Color("232426"), 4)
+		p.batang(Vector3(x, 2.52, 2.1), Vector3(x, 2.66, ujung), 0.02, Color("232426"), 4)
+		for z: float in [3.6, 7.2]:
+			p.batang(Vector3(x, 0.35, z), Vector3(x, 5.0, z), 0.07, Color("d9d6cc"), 6)
+		t.kotak(Vector3(s * 1.97, 0, 6.0), Vector3(0.05, 0.9, 7.9), Color("6f8f7a") if s < 0 else Color("a9684c"))
+	p.kotak(Vector3(1.55, -0.015, 6.0), Vector3(0.34, 0.03, 7.8), Color("3a3c3a"))
+	for i in 20:
+		p.kotak(Vector3(1.55, 0.0, 2.3 + i * 0.39), Vector3(0.36, 0.025, 0.16), Color("8c8a84"))
+	for z: float in [4.4, 6.4, 8.6]:
+		_perabot("potted_plant_04", o + Vector3(-1.62, 0.01, z), z, 1.6)
+	for k: Array in [[4.6, 3.6, 0], [6.6, 4.1, 3]]:
+		p.batang(Vector3(-1.98, k[1], k[0]), Vector3(1.98, k[1], k[0]), 0.014, Color("e8e6e0"), 3)
+		for i in 7:
+			var h: float = [0.62, 0.8, 0.5, 0.7, 0.62, 0.85, 0.55][i]
+			p.kotak(Vector3(-1.55 + i * 0.5, k[1] - h, k[0]), Vector3([0.4, 0.34, 0.3, 0.42][i % 4], h, 0.02), Color(["d9482b", "f0ece1", "3d8fb8", "2b3a55", "e6b533", "5ba363", "e9b7c0"][(i + k[2]) % 7]))
+	_ac_dinding(p, Vector3(1.98, 2.9, 5.5))
+	# papan di mulut gang
+	for x: float in [-1.9, 1.9]:
+		p.batang(Vector3(x, 0, ujung), Vector3(x, 3.0, ujung), 0.08, Color("4a4d50"))
+	p.kotak(Vector3(0, 2.62, ujung), Vector3(3.8, 0.46, 0.06), Color("f4f1e6"))
+	p.kotak(Vector3(0, 2.62, ujung + 0.005), Vector3(3.8, 0.05, 0.06), Color("9a1b22"))
+	_tulis("KONTRAKAN MPOK LEHA", o + Vector3(0, 2.92, ujung + 0.04), 3.2, 0.24, Color("9a1b22"))
+	_tulis("MASUK GANG 10 METER", o + Vector3(0, 2.73, ujung + 0.045), 1.6, 0.1, Color("2b2d2f"))
+	lampu_di(o + Vector3(1.0, 2.3, 0.9), 5.5, 1.5)
+	lampu_di(o + Vector3(0, 2.7, 7.0), 5.5, 1.1)
+	for b: String in isi:
+		pasang(isi[b], bahan[b], b != "nyala")
+
+func _tulis_papan(p: Perakit, di_dunia: Vector3) -> void:
+	p.kotak(di_dunia - p.ubah.origin - Vector3(0, 0.13, 0), Vector3(1.5, 0.28, 0.03), Color("f4f1e6"))
+	_tulis("KONTRAKAN MPOK LEHA", di_dunia + Vector3(0, 0.01, 0.02), 1.38, 0.18, Color("9a1b22"))
+
+func _ac_dinding(p: Perakit, o: Vector3) -> void:
+	p.kotak(o + Vector3(-0.18, 0, 0), Vector3(0.3, 0.56, 0.82), Color("dcdcd6"))
+	p.silinder(o + Vector3(-0.33, 0.28, -0.13), o + Vector3(-0.35, 0.28, -0.13), 0.22, 0.22, Color("45484a"), 18)
 
 ## Satu model tanaman digambar sekaligus di banyak tempat.
 func _tanam(nama: String, letak: Array[Transform3D]) -> void:

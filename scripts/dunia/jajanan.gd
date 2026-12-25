@@ -22,7 +22,7 @@ func _init(kota: Kota) -> void:
 	_parkir(1075, 3, 272, [1, 3, 0])
 	_parkir(2212, 5, 272, [2, 0, 3, 4, 1])
 	_parkir(2560, 4, 220, [1, 0, 5, 2])
-	for d: Array in [[3150, 50, 0], [3162, 100, 2], [3418, 170, 4], [3444, 170, 3]]:
+	for d: Array in [[3176, 50, 0], [3180, 100, 2], [3418, 170, 4], [3444, 170, 3]]:
 		_kota._kendaraan(Armada.motor(d[2], false), d[0], d[1], PI / 2 + 0.15)
 	_pasang()
 

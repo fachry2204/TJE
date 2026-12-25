@@ -185,7 +185,10 @@ func _process(delta: float) -> void:
 	jalanan.pusat = Kota.di(Lahan.CERMIN.x - Halte.TENGAH * Lahan.METER if kini == "utama2" else Halte.TENGAH * Lahan.METER, 827, 4) if Keadaan.utama(kini) else Kota.di(Antrean.pintu(2 if kini == "utara" else -2).x * Lahan.METER, 390 if kini == "utara" else 1260, 3)
 	# Musik latar mengalah kalau musik halte terdengar, supaya dua lagu tidak bertabrakan.
 	var musik := jarak_halte(kini, posisi) if keadaan.hidup("musik") else INF
-	var ada_musik := jalanan.putar_lagu(delta, musik, jarak_halte(kini, posisi))
+	# Selama Tamu Istimewa di halte, lagunya sendiri yang diputar, punya musik halte atau tidak.
+	var tamu_di_sini := not tamu.hadir.is_empty() and tamu.di == kini
+	var ada_musik := jalanan.putar_lagu(delta, jarak_halte(kini, posisi) if tamu_di_sini else musik, jarak_halte(kini, posisi), "musik_tamu" if tamu_di_sini else "musik_halte")
+	kota.kontrakan.maju(delta, posisi)
 	suara.musik.volume_db = move_toward(suara.musik.volume_db, -70.0 if ada_musik else -19.0, delta * 30)
 	if _celaka:
 		if not hud.sibuk():
@@ -475,15 +478,17 @@ func _tertabrak(k: Lalin.Kendaraan) -> void:
 func _yang_dekat() -> String:
 	if _kursi >= 0:
 		return "warkop"
-	var calon := {"leha": Lahan.LEHA, "kontrakan": Lahan.KONTRAKAN}
+	var calon := {"leha": Lahan.LEHA}
+	if keadaan.nunggak():
+		calon["kontrakan"] = Lahan.KONTRAKAN
 	if Lahan.tenda_ada():
 		calon["dirman"] = Lahan.dirman()
 	calon.merge(Lahan.JAJAN)
-	for t: String in Lahan.TOKO:
-		var pintu: Vector2 = Lahan.TOKO[t]
-		if pintu.y < 100:  # tokonya mundur di belakang tempat parkir, jadi terasa dari seluruh jalur ke pintunya
-			pintu.y = clampf(posisi.y, pintu.y, 200)
-		calon["toko_" + t] = pintu
+	var ruang := Lahan.di_ruang(posisi)
+	if ruang not in ["", "kontrakan"]:
+		return "toko_" + ruang
+	if ruang == "kontrakan":
+		return ruang
 	for i in Lahan.MEJA.size():
 		calon["kursi%d" % i] = Lahan.MEJA[i] + Lahan.KURSI
 	if not _masalah.is_empty():
@@ -526,7 +531,7 @@ func _petunjuk(dekat: String) -> String:
 		"leha": return "Ngobrol sama Mpok Leha"
 		"warkop": return "Pesan makan atau minum" + ("  (jalan untuk berdiri)" if _kursi >= 0 else "")
 		"bubur", "esteh", "gorengan": return "Beli " + str(DataGame.ambil("makanan")["penjual"][dekat]["judul"]).to_lower()
-		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Masuk kontrakan"
+		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Tidur atau rebahan"
 		"masalah": return "Urus: " + str(_masalah["judul"])
 		"penumpang": return "Ngobrol sama penumpang"
 		"pejalan": return "Ngobrol"
@@ -591,6 +596,7 @@ func _segarkan() -> void:
 		h.tandai_proyek("" if keadaan.proyek.is_empty() else "SEDANG DIBANGUN\n%s\nJadi %s" % [keadaan.nama_proyek(), keadaan.kapan_jadi()])
 	_kembali()
 	_halangan = kota.halangan()
+	Lahan.digembok = keadaan.nunggak()
 	dirman.position = Kota.di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
 	kota.bengkel.position = dirman.position
 	Lahan.bahan_ada = not keadaan.bangunan_lengkap()
@@ -887,7 +893,7 @@ func _tutup_buku() -> void:
 	if _kursi >= 0:
 		_kursi = -1
 		raka.berdiri()
-	posisi = Lahan.dirman() + Vector2(44, 10) if di_tenda else Lahan.KONTRAKAN + Vector2(0, 20)
+	posisi = Lahan.dirman() + Vector2(44, 10) if di_tenda else Lahan.KASUR
 	raka.position = Kota.di(posisi.x, posisi.y, Lahan.tinggi(posisi))
 	_pandang = raka.position
 	raka.rotation.y = 0.0
@@ -1121,6 +1127,8 @@ func _perintah_cp(apa: String) -> void:
 				keadaan.level_halte = keadaan.jenis()["tingkat"].size()
 				keadaan.dekor = keadaan.jenis()["dekor"].map(func(d: Dictionary) -> String: return d["id"])
 			keadaan.lewati_kunjungan()
+			rombongan.hilang()
+			_kunjungan = ""
 		"mutu":
 			for id: String in Keadaan.URUTAN:
 				keadaan.di(id)

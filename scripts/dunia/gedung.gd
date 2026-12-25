@@ -54,10 +54,6 @@ func buat(g: Dictionary, ke_utara := false) -> void:
 	dinding.kotak(Vector3(0, puncak + 0.75, -0.1), Vector3(w + 0.06, 0.07, 0.3), Color("cfc9bb"))
 	for s: float in [-1, 1]:
 		dinding.kotak(Vector3(s * (w / 2 - 0.1), puncak, -d / 2), Vector3(0.2, 0.6, d), cat.darkened(0.08))
-	if d > 5 and lantai < 5 and w < 9:
-		var r := _acak.randf_range(-0.25, 0.25) * w
-		_p("polos").kotak(Vector3(r, puncak, -d * 0.5), Vector3(1.3, 1.2, 1.3), Color("77736c"))
-		_p("polos").silinder(Vector3(r, puncak + 1.2, -d * 0.5), Vector3(r, puncak + 2.5, -d * 0.5), 0.6, 0.6, Color(["2b62c4", "2f5fb0", "3a74d8"][_acak.randi() % 3]), 16)
 	if g.has("inti"):
 		dinding.kotak(Vector3(0, 0, 0.1), Vector3(w * 0.17, puncak + 1.4, 0.6), Color(str(g["inti"])))
 		_p("dinding").limas(Vector3(-w / 2, puncak + 0.8, -d), Vector3(w / 2, puncak + 1.5, 0), 0.7, Color("8a3f2b"), Color("8a3f2b"))
@@ -70,6 +66,8 @@ func buat(g: Dictionary, ke_utara := false) -> void:
 		for i in lantai:
 			dinding.kotak(Vector3(0, dasar + i * t - 0.05, 0.05), Vector3(w, 0.24, 0.14), k)
 	_lantai_dasar(g, w, d, dasar, cat)
+	if not ke_utara and g["isi"] != "kosong":
+		_rinci(g, w, d, dasar, t, puncak, cat)
 	if g.has("papan"):
 		_papan(g["papan"], w, dasar + (g["papan"].get("lantai", 0) as float) * t)
 
@@ -160,23 +158,6 @@ func _papan(d: Dictionary, w: float, y: float) -> void:
 	l.transform = _ubah * Transform3D(Basis.IDENTITY, Vector3(-lw * 0.21 if d.has("logo") else 0.0, y + (0.1 if pita.size() else -0.04), 0.36))
 	_kota.add_child(l)
 
-## Satu kaus terpajang di dinding; merchandise memakai gambar kaus dari merek.json.
-func _kaus(di: Vector3, i: int, merch: bool) -> void:
-	var gelap := i % 6 in [0, 2, 3, 4]
-	var warna := (Color("17181a") if gelap else Color("ece9e0")) if merch else Color(str(WARNA_BARANG[(i * 3) % 8]))
-	var p := _p("polos")
-	p.kotak(di, Vector3(0.5, 0.68, 0.05), warna)
-	for s: float in [-1, 1]:
-		p.kotak(di + Vector3(s * 0.3, 0.4, 0), Vector3(0.17, 0.27, 0.05), warna, Basis(Vector3.BACK, s * 0.45))
-	var berkas := DataGame.teks("{kaus_%d}" % (i % 6 + 1)) if merch else ""
-	if berkas != "":
-		var g := Sprite3D.new()
-		g.texture = load(berkas)
-		g.pixel_size = minf(0.4 / g.texture.get_width(), 0.46 / g.texture.get_height())
-		g.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		g.transform = _ubah * Transform3D(Basis.IDENTITY, di + Vector3(0, 0.36, 0.035))
-		_kota.add_child(g)
-
 func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> void:
 	var isi: String = g["isi"]
 	var p := _p("dinding")
@@ -188,18 +169,22 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 			for s: float in [-1.1, 0, 1.1]:
 				_p("bingkai").kotak(Vector3(x + s, 0.3, 0.04), Vector3(0.07, 2.3, 0.06), Color("4a4d50"))
 		return
-	var dalam := 8.0 if isi == "showroom" else 3.4
+	var masuk := Lahan.RUANG.has(isi)  # isinya dirakit Ruang
+	var dalam := 8.0 if isi == "showroom" else (6.4 if masuk else 3.4)
 	var isian := _p("polos")
 	p.kotak(Vector3(0, 0, -(d + dalam) / 2), Vector3(w, h, d - dalam), cat.darkened(0.1))
 	for s: float in [-1, 1]:
 		p.kotak(Vector3(s * (w / 2 - 0.12), 0, -dalam / 2), Vector3(0.24, h, dalam), cat)
 	p.kotak(Vector3(0, h - 0.9, -TEBAL / 2), Vector3(w - 0.48, 0.9, TEBAL), cat)
-	_p("ubin").kotak(Vector3(0, 0, -dalam / 2 + 0.2), Vector3(w - 0.4, 0.06, dalam + 0.4), Color("e4e0d8"))
+	_p("ubin").kotak(Vector3(0, -0.05 if masuk else 0.0, -dalam / 2 + 0.2), Vector3(w - 0.4, 0.06, dalam + 0.4), Color("e4e0d8"))
 	isian.kotak(Vector3(0, h - 0.2, -dalam / 2), Vector3(w - 0.4, 0.1, dalam), Color("e8e6e0"))
 	if isi == "rolling":
 		_p("rolling").kotak(Vector3(0, 0.05, -0.14), Vector3(w - 0.5, h - 0.9, 0.06), Color("9aa3a6") if _acak.randf() < 0.5 else Color("6f8793"))
 		for s: float in [-1, 1]:
 			_p("bingkai").kotak(Vector3(s * (w / 2 - 0.28), 0, -0.08), Vector3(0.1, h - 0.9, 0.12), Color("5a5e60"))
+		return
+	if masuk:
+		_etalase(w, h - 0.95, Lahan.RUANG[isi]["pintu"])
 		return
 	for i in maxi(1, int(w / 3.5)):
 		var x := (i + 0.5) / maxi(1, int(w / 3.5)) * w - w / 2
@@ -230,39 +215,6 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 			_p("bening").kotak(Vector3(w * 0.12, 0.95, -0.85), Vector3(w * 0.45, 0.3, 0.5), Color(0.8, 0.95, 1, 0.22))
 			for i in 7:
 				isian.kotak(Vector3(w * (-0.05 + i * 0.055), 0.97, -0.85), Vector3(0.16, 0.14, 0.2), Color(str(WARNA_BARANG[(i * 3) % 8])))
-		"baju", "merch":
-			for r in 2:
-				for i in int((w - 0.8) / 0.95):
-					var x := (i + 0.5) * 0.95 - int((w - 0.8) / 0.95) * 0.475
-					_kaus(Vector3(x, 0.75 + r * 1.05, -2.9), i + r * 3, isi == "merch")
-			for s: float in [-1, 1]:  # gantungan baju di kiri dan kanan
-				var x := s * w * 0.26
-				isian.batang(Vector3(x - 0.7, 1.35, -1.5), Vector3(x + 0.7, 1.35, -1.5), 0.035, Color("8d9396"))
-				for k: float in [-0.7, 0.7]:
-					isian.batang(Vector3(x + k, 0.06, -1.5), Vector3(x + k, 1.35, -1.5), 0.035, Color("8d9396"))
-				for k in 10:
-					isian.kotak(Vector3(x - 0.6 + k * 0.133, 0.6, -1.5), Vector3(0.05, 0.7, 0.42), Color(str(WARNA_BARANG[(k * 3 + int(s)) % 8])) if isi == "baju" else [Color("17181a"), Color("ece9e0")][k % 2])
-		"sepatu":
-			for r in 4:
-				isian.kotak(Vector3(0, 0.55 + r * 0.5, -2.95), Vector3(w - 0.9, 0.04, 0.4), Color("d9c7a4"))
-				for i in int((w - 1.2) / 0.42):
-					var x := (i + 0.5) * 0.42 - int((w - 1.2) / 0.42) * 0.21
-					var c := Color(str(WARNA_BARANG[(i * 3 + r) % 8]))
-					for s: float in [-0.07, 0.07]:
-						isian.kotak(Vector3(x + s, 0.59 + r * 0.5, -2.9), Vector3(0.1, 0.03, 0.28), Color("f0eee8"))
-						isian.bola(Vector3(x + s, 0.65 + r * 0.5, -2.85), Vector3(0.05, 0.045, 0.12), c, 4, 8)
-						isian.kotak(Vector3(x + s, 0.62 + r * 0.5, -2.98), Vector3(0.085, 0.11, 0.1), c)
-			isian.kotak(Vector3(0, 0.06, -1.5), Vector3(1.6, 0.38, 0.45), Color("3a3d42"))
-		"hp":
-			for i in 3:
-				var x := (i - 1) * w * 0.29
-				isian.kotak(Vector3(x, 0.06, -1.4), Vector3(1.3, 0.85, 0.6), Color("eef0f2"))
-				for k in 4:
-					isian.kotak(Vector3(x - 0.45 + k * 0.3, 0.93, -1.3), Vector3(0.13, 0.25, 0.02), Color("15171b"), Basis(Vector3.RIGHT, -0.5))
-					_p("nyala").kotak(Vector3(x - 0.45 + k * 0.3, 0.945, -1.285), Vector3(0.11, 0.22, 0.012), [Color("3fa0d8"), Color("e0862f"), Color("52b06b"), Color("a05fc0")][(k + i) % 4], Basis(Vector3.RIGHT, -0.5))
-			for i in 3:
-				isian.kotak(Vector3((i - 1) * w * 0.29, 1.15, -3.05), Vector3(0.85, 1.35, 0.05), Color("15171b"))
-				_p("nyala").kotak(Vector3((i - 1) * w * 0.29, 1.2, -3.0), Vector3(0.77, 1.25, 0.03), [Color("3b7fc4"), Color("e8a13a"), Color("57b58a")][i])
 		"etalase":
 			_rak(Vector3(0, 0.3, -3.0), w - 1.0, 5)
 			for i in int(w / 2.4):
@@ -271,14 +223,143 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 				for r in 3:
 					for k in 9:
 						isian.kotak(Vector3(x - 0.76 + k * 0.19, 0.2 + r * 0.4, -1.5), Vector3(0.15, _acak.randf_range(0.18, 0.3), 0.22), Color(str(WARNA_BARANG[(k / 2 + r * 3 + i) % 8])))
-	if isi in ["etalase", "showroom", "baju", "merch", "sepatu", "hp"]:
-		var hk := h - 0.95
-		_p("bening").kotak(Vector3(0, 0.06, -0.12), Vector3(w - 0.5, hk, 0.02), Color(0.75, 0.88, 0.92, 0.2))
-		var n := maxi(3, int(w / 1.6))
+	if isi in ["etalase", "showroom"]:
+		_etalase(w, h - 0.95)
+
+## Kaca muka toko. `pintu` = tengah lubang pintu, INF kalau tokonya tidak bisa dimasuki.
+func _etalase(w: float, tinggi: float, pintu := INF) -> void:
+	const RANGKA := Color("2d2f32")
+	const PINTU := 0.72
+	var tepi := w / 2 - 0.25
+	var bidang := [[-tepi, tepi]] if pintu == INF else [[-tepi, pintu - PINTU], [pintu + PINTU, tepi]]
+	for b: Array in bidang:
+		var lebar: float = b[1] - b[0]
+		var x: float = (b[0] + b[1]) / 2
+		_p("bening").kotak(Vector3(x, 0.06, -0.12), Vector3(lebar, tinggi, 0.02), Color(0.75, 0.88, 0.92, 0.2))
+		var n := maxi(1, roundi(lebar / 1.5))
 		for i in n + 1:
-			_p("bingkai").kotak(Vector3(lerpf(-w / 2 + 0.28, w / 2 - 0.28, float(i) / n), 0.05, -0.12), Vector3(0.07, hk, 0.09), Color("2d2f32"))
-		for y: float in [0.05, 2.15, hk]:
-			_p("bingkai").kotak(Vector3(0, y, -0.12), Vector3(w - 0.5, 0.07, 0.09), Color("2d2f32"))
+			_p("bingkai").kotak(Vector3(lerpf(b[0] + 0.03, b[1] - 0.03, float(i) / n), 0.0, -0.12), Vector3(0.07, tinggi, 0.09), RANGKA)
+		for y: float in [0.0, 2.15]:
+			_p("bingkai").kotak(Vector3(x, y, -0.12), Vector3(lebar, 0.07, 0.09), RANGKA)
+	_p("bingkai").kotak(Vector3(0, tinggi, -0.12), Vector3(tepi * 2, 0.07, 0.09), RANGKA)
+	if pintu != INF:
+		_p("bingkai").kotak(Vector3(pintu, 2.15, -0.12), Vector3(PINTU * 2, 0.07, 0.09), RANGKA)
+		_p("bening").kotak(Vector3(pintu, 2.2, -0.12), Vector3(PINTU * 2, tinggi - 2.2, 0.02), Color(0.75, 0.88, 0.92, 0.2))
+
+## Yang membuat ruko tidak seperti kotak: pilar, kanopi, talang, tralis, topi jendela, atap, dan barang di atasnya.
+## Pilihannya dari letak ruko, jadi tiap ruko beda tapi selalu sama setiap dibuka.
+func _rinci(g: Dictionary, w: float, d: float, dasar: float, t: float, puncak: float, cat: Color) -> void:
+	var a := RandomNumberGenerator.new()
+	a.seed = int(g["x"]) * 7 + 3
+	var tembok := _p("dinding")
+	var p := _p("polos")
+	var lantai: int = g["lantai"]
+	var kaca: bool = g.get("kaca", false)
+	var pilar := cat.darkened(0.22) if a.randf() < 0.5 else cat.lerp(Color("f4f0e6"), 0.6)
+	for s: float in [-1, 1]:  # pilar menonjol dengan kaki batu dan bekas cipratan
+		tembok.kotak(Vector3(s * (w / 2 - 0.14), 0, 0.06), Vector3(0.28, puncak + 0.4, 0.14), pilar)
+		tembok.kotak(Vector3(s * (w / 2 - 0.14), 0, 0.08), Vector3(0.32, 0.55, 0.18), Color("6d6962"))
+	for i in range(1, lantai):  # lis tiap lantai
+		tembok.kotak(Vector3(0, dasar + i * t - 0.14, 0.08), Vector3(w, 0.16, 0.2), pilar)
+	# teras keramik dengan anak tangga
+	p.kotak(Vector3(0, -0.02, 0.45), Vector3(w - 0.06, 0.045, 0.9), Color(["b5a58c", "8f8a82", "a86b52", "c9c3b4"][a.randi() % 4]))
+	for i in int(w / 0.45):
+		p.kotak(Vector3(-w / 2 + 0.25 + i * 0.45, 0.026, 0.45), Vector3(0.012, 0.002, 0.88), Color("6f6a62"))
+	# talang pipa dari atap sampai tanah
+	var pipa := Color(["d9d6cc", "8f9698", "c4a58a"][a.randi() % 3])
+	var tx := (w / 2 - 0.36) * (1 if a.randf() < 0.5 else -1)
+	p.silinder(Vector3(tx, 0.15, 0.2), Vector3(tx, puncak + 0.1, 0.2), 0.045, 0.045, pipa, 8)
+	for y in range(1, int(puncak), 2):
+		p.kotak(Vector3(tx, y, 0.18), Vector3(0.13, 0.03, 0.12), Color("55585a"))
+	# meteran listrik dan pipa kabelnya
+	p.kotak(Vector3(-tx, 1.75, 0.18), Vector3(0.2, 0.3, 0.12), Color("3c4a55"))
+	p.kotak(Vector3(-tx, 1.88, 0.245), Vector3(0.12, 0.1, 0.01), Color("dfe8ea"))
+	p.batang(Vector3(-tx, 2.05, 0.16), Vector3(-tx, dasar + 0.7, 0.16), 0.025, Color("2a2b2d"), 5)
+	_kanopi(a, w, dasar - 0.72)
+	if not kaca and g["jendela"] > 0:
+		var bidang: float = w / g["jendela"]
+		var lj := minf(1.35, bidang * 0.62)
+		var tralis := a.randf() < 0.55
+		var besi := Color(["e8e6e0", "3a3d40", "5b7a6a"][a.randi() % 3])
+		var tirai := Color(["b0563f", "4f7a94", "d8c9a4", "6f8a5e"][a.randi() % 4])
+		for i in range(1, lantai):
+			for k: int in g["jendela"]:
+				var o := Vector3(-w / 2 + (k + 0.5) * bidang, dasar + (i - 1) * t + 0.95, 0)
+				tembok.kotak(o + Vector3(0, 1.45, 0.24), Vector3(lj + 0.35, 0.08, 0.5), pilar)
+				for s: float in [-1, 1]:  # gorden di balik kaca
+					if a.randf() < 0.65:
+						for v in 3:
+							p.kotak(o + Vector3(s * (lj / 2 - 0.1 - v * 0.09), 0.05, -0.2 + (v % 2) * 0.01), Vector3(0.085, 1.26, 0.01), tirai.darkened(0.12 * (v % 2)))
+				if tralis:
+					for v in 7:
+						p.batang(o + Vector3((v / 6.0 - 0.5) * lj, 0.02, 0.07), o + Vector3((v / 6.0 - 0.5) * lj, 1.33, 0.07), 0.016, besi, 4)
+					for y: float in [0.05, 0.45, 0.9, 1.3]:
+						p.batang(o + Vector3(-lj / 2, y, 0.07), o + Vector3(lj / 2, y, 0.07), 0.018, besi, 4)
+				elif a.randf() < 0.3:  # pot di ambang jendela
+					p.kotak(o + Vector3(-0.2, 0, 0.1), Vector3(0.4, 0.12, 0.13), Color("a3532f"))
+					for v in 5:
+						p.bola(o + Vector3(-0.36 + v * 0.08, 0.17, 0.1), Vector3(0.07, 0.09, 0.07), Color("3f7a3a").lightened(v * 0.04), 4, 6)
+	_atap(a, g, w, d, puncak, cat)
+
+func _kanopi(a: RandomNumberGenerator, w: float, y: float) -> void:
+	var p := _p("polos")
+	var lw := w - 0.35
+	match a.randi() % 3:
+		0:  # terpal bergaris dengan rumbai
+			var c := Color(["c8372b", "2f6fa8", "2f8a57", "d98a1f"][a.randi() % 4])
+			var n := int(lw / 0.3)
+			for i in n:
+				var x0 := -lw / 2 + i * lw / n
+				var x1 := x0 + lw / n
+				var k := c if i % 2 == 0 else Color("f1ede2")
+				p.segi4(Vector3(x0, y, 0.12), Vector3(x1, y, 0.12), Vector3(x1, y - 0.42, 1.25), Vector3(x0, y - 0.42, 1.25), k)
+				p.segi4(Vector3(x1, y - 0.01, 0.12), Vector3(x0, y - 0.01, 0.12), Vector3(x0, y - 0.43, 1.25), Vector3(x1, y - 0.43, 1.25), k.darkened(0.25))
+				p.kotak(Vector3((x0 + x1) / 2, y - 0.62, 1.25), Vector3(lw / n, 0.2, 0.012), k)
+		1:  # seng gelombang di atas rangka besi
+			_p("seng").kotak(Vector3(0, y - 0.22, 0.75), Vector3(lw, 0.03, 1.32), Color(["a9b0b2", "7f9a86", "a8705a"][a.randi() % 3]), Basis(Vector3.RIGHT, 0.24))
+			for s: float in [-0.46, 0.0, 0.46]:
+				p.batang(Vector3(s * lw, y - 0.55, 0.12), Vector3(s * lw, y - 0.36, 1.35), 0.045, Color("4a4d50"))
+				p.batang(Vector3(s * lw, y - 0.95, 0.12), Vector3(s * lw, y - 0.44, 1.0), 0.035, Color("4a4d50"))
+			p.batang(Vector3(-lw / 2, y - 0.4, 1.38), Vector3(lw / 2, y - 0.4, 1.38), 0.05, Color("4a4d50"))
+		2:  # dak beton dengan lampu di bawahnya
+			_p("dinding").kotak(Vector3(0, y - 0.18, 0.6), Vector3(lw, 0.13, 1.1), Color("b9b4a8"))
+			for s: float in [-0.28, 0.28]:
+				_p("nyala").kotak(Vector3(s * lw, y - 0.2, 0.7), Vector3(0.22, 0.02, 0.22), Color("fff2d8"))
+
+func _atap(a: RandomNumberGenerator, g: Dictionary, w: float, d: float, y: float, cat: Color) -> void:
+	var p := _p("polos")
+	var o := Vector3(0, y, -d * 0.35)
+	if g["lantai"] == 2 and a.randf() < 0.5:  # atap genteng menjorok ke depan
+		var g2 := _p("genteng")
+		var b := w / 2 + 0.05
+		var h := y + 2.0
+		g2.segi4(Vector3(-b, h, -d / 2), Vector3(b, h, -d / 2), Vector3(b, y + 0.72, 0.6), Vector3(-b, y + 0.72, 0.6))
+		g2.segi4(Vector3(b, h, -d / 2), Vector3(-b, h, -d / 2), Vector3(-b, y + 0.72, -d), Vector3(b, y + 0.72, -d))
+		g2.segi4(Vector3(-b, y + 0.7, 0.6), Vector3(b, y + 0.7, 0.6), Vector3(b, h - 0.02, -d / 2), Vector3(-b, h - 0.02, -d / 2), Color("6b5a4a"))
+		for s: float in [-1, 1]:
+			var k := [Vector3(s * w / 2, h - 0.03, -d / 2), Vector3(s * w / 2, y + 0.6, 0.1), Vector3(s * w / 2, y + 0.6, -d)]
+			_p("dinding").segi4(k[0], k[2 if s > 0 else 1], k[1 if s > 0 else 2], k[0], cat)
+			_p("dinding").segi4(k[0], k[1 if s > 0 else 2], k[2 if s > 0 else 1], k[0], cat)
+		p.kotak(Vector3(0, y + 0.62, 0.62), Vector3(w + 0.1, 0.13, 0.05), Color("6b4a35"))
+		return
+	elif a.randf() < 0.6:  # tiang cor menunggu lantai berikutnya
+		for x: float in [-w / 2 + 0.25, w / 2 - 0.25]:
+			_p("dinding").kotak(Vector3(x, y, -0.25), Vector3(0.3, 1.5, 0.3), Color("a5a19a"))
+			for k: Vector2 in [Vector2(-0.09, -0.09), Vector2(0.09, -0.09), Vector2(-0.09, 0.09), Vector2(0.09, 0.09)]:
+				p.batang(Vector3(x + k.x, y + 1.5, -0.25 + k.y), Vector3(x + k.x * 1.3, y + 2.15, -0.25 + k.y), 0.018, Color("7a4a32"), 4)
+	var tx := a.randf_range(-0.2, 0.2) * w
+	p.silinder(Vector3(tx, y + 1.2, -d * 0.6), Vector3(tx, y + 2.5, -d * 0.6), 0.6, 0.6, Color(["2b62c4", "2f5fb0", "3a74d8"][a.randi() % 3]), 16)
+	p.silinder(Vector3(tx, y + 2.5, -d * 0.6), Vector3(tx, y + 2.68, -d * 0.6), 0.6, 0.2, Color("2b62c4"), 16)
+	_p("polos").kotak(Vector3(tx, y, -d * 0.6), Vector3(1.3, 1.2, 1.3), Color("77736c"))
+	# antena TV dan parabola
+	var x := (a.randf() - 0.5) * w * 0.6
+	p.batang(o + Vector3(x, 0, 0), o + Vector3(x, 3.0, 0), 0.04, Color("8d9396"), 6)
+	for i in 7:
+		p.batang(o + Vector3(x - 0.42 + i * 0.13, 2.9, -0.3 + i * 0.015), o + Vector3(x - 0.42 + i * 0.13, 2.9, 0.3 - i * 0.015), 0.012, Color("b9bdbf"), 3)
+	p.batang(o + Vector3(x - 0.45, 2.9, 0), o + Vector3(x + 0.42, 2.9, 0), 0.018, Color("b9bdbf"), 4)
+	if a.randf() < 0.5:
+		p.silinder(o + Vector3(-x, 1.0, 0.8), o + Vector3(-x + 0.08, 1.12, 1.0), 0.03, 0.42, Color("d3d6d4"), 18)
+		p.batang(o + Vector3(-x, 0, 0.8), o + Vector3(-x, 1.0, 0.8), 0.05, Color("6b6f72"), 6)
 
 func _rak(p: Vector3, w: float, baris: int) -> void:
 	var b := _p("polos")

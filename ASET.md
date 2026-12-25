@@ -5,6 +5,7 @@
 | `aset/gambar/*` | Buatan sendiri, dihasilkan `alat/gambar.mjs` | Milik proyek |
 | `aset/suara/musik_halte.ogg` | Buatan sendiri, dihasilkan `alat/musik.py ... halte`. Cadangan musik halte untuk profil `aman` | Milik proyek |
 | `aset/merek/musik_halte.ogg` | Lagu band dari pemilik proyek, dikecilkan jadi 1,5 MB. Untuk main sendiri; sebelum game dibagikan ke umum perlu izin tertulis pemilik lagu dan rekamannya | Hak cipta pemilik lagu |
+| `aset/merek/musik_tamu.ogg` | Lagu band dari pemilik proyek, dikecilkan jadi 1,2 MB, diputar selama Tamu Istimewa di halte. Untuk main sendiri; sebelum game dibagikan ke umum perlu izin tertulis pemilik lagu dan rekamannya | Hak cipta pemilik lagu |
 | `aset/suara/latar.ogg` | Buatan sendiri, dihasilkan `alat/musik.py`. Bukan lagu D'MASIV | Milik proyek |
 | Efek suara | Dibuat saat game berjalan, `scripts/dunia/suara.gd` | Milik proyek |
 | `aset/suara/umum_*.ogg` | Suara buatan mesin (bukan rekaman orang), dihasilkan `alat/pengumuman.py` dengan model Supertonic 3 dari teks di `data/rute.json` | Model OpenRAIL-M, hasil suara tidak diklaim pembuat model |
