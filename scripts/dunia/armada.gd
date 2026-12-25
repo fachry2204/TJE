@@ -3,8 +3,10 @@ extends Node3D
 ## Satu kendaraan dari aset/model, menghadap +x. Roda berputar; badan mengangguk saat gas dan rem.
 
 const BUS := ["sag_biru", "diesel", "sag_merah", "byd"]
-const MOBIL := [["mpv", "5fb4d6", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "7b1f1d"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["sedan", "3a4652"], ["angkot", "2a78c4"], ["angkot", "f1f1ec"]]
-const MOTOR := [["motor", "b3261e"], ["motor_ojol", "26282c"], ["motor", "e6e2d8"], ["motor", "2b6c9b"], ["motor", "26282c"], ["motor_ojol", "8a8f94"]]
+const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "7b1f1d"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["sedan", "3a4652"], ["angkot", "2a78c4"], ["angkot", "f1f1ec"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"]]
+const MOTOR := [["matic", "b3261e"], ["matic_boks", "26282c", "ojol"], ["bebek", "1d3f7a"], ["matic", "e6e2d8"], ["matic", "26282c", "ojol", "warga3"], ["bebek", "26282c"], ["matic", "8a8f94", "ojol"], ["matic", "2b6c9b"], ["bebek", "8a1f1a"], ["matic", "e6e2d8", "ojol", "warga2"]]
+
+const HIJAU := "0d7a34"  ## helm dan jaket ojek online
 
 static var _cat: Dictionary = {}
 
@@ -67,8 +69,14 @@ static func mobil(ke: int) -> Armada:
 		k.size = Vector3(0.2, 0.15, 0.55)
 		k.material = Perakit.nyala
 		l.mesh = k
-		l.position = Vector3(-0.3, 1.76, 0)
+		l.position = Vector3(-0.3, 1.76 if d[0] == "mpv" else 1.52, 0)
 		n._badan.add_child(l)
+		for s: float in [1.0, -1.0]:
+			var t := Perakit.tulis("TAKSI", 0.62, 0.2, Color.WHITE if d[1] != "f3f3ef" else Color("1d5a9c"))
+			t.shaded = true
+			t.position = Vector3(-0.1, 0.66, 0.885 * s)
+			t.rotation.y = 0.0 if s > 0 else PI
+			n._badan.add_child(t)
 	return n
 
 static func motor(ke: int, penumpang := true) -> Armada:
@@ -76,17 +84,20 @@ static func motor(ke: int, penumpang := true) -> Armada:
 	var n := Armada.new(d[0], d[1])
 	n._lentur = 0.7
 	if penumpang:
-		var o := Orang.new("ojol" if d[0] == "motor_ojol" else str(Orang.WARGA[ke % Orang.WARGA.size()]), "", Orang.DUDUK_MOTOR, 0.86)
-		o.position.x = -0.3
-		o.rotation.y = PI / 2
-		n._badan.add_child(o)
-		var h: Node3D = (load("res://aset/model/helm.glb") as PackedScene).instantiate()
-		var m: MeshInstance3D = h.find_children("*", "MeshInstance3D")[0]
-		m.set_surface_override_material(0, _bahan_cat("0d7a34" if d[0] == "motor_ojol" else str(["1f2124", "e8e6e0", "8a2f2a", "2b6c9b"][ke % 4])))
-		o.di_kepala(h, Vector3.ZERO)
+		var ojol := d.size() > 2
+		n._naikkan("ojol" if ojol else str(Orang.WARGA[ke % Orang.WARGA.size()]), -0.3, 0.86, Orang.DUDUK_MOTOR, HIJAU if ojol else str(["1f2124", "e8e6e0", "8a2f2a", "2b6c9b"][ke % 4]))
+		if d.size() > 3:
+			n._naikkan(d[3], -0.66, 0.92, Orang.DUDUK_BONCENG, HIJAU)
 	else:
 		n._badan.rotation.x = 0.13  # bertumpu pada standar samping
 	return n
+
+func _naikkan(siapa: String, x: float, tinggi: float, pose: Dictionary, helm: String) -> void:
+	var o := Orang.new(siapa, "", pose, tinggi)
+	o.position.x = x
+	o.rotation.y = PI / 2
+	_badan.add_child(o)
+	o.pakai_helm(_bahan_cat(helm))
 
 ## `jarak` meter bingkai ini, `laju` m/detik.
 func jalan(jarak: float, laju: float, delta: float) -> void:

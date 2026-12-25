@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dncaoo8skghkc"
-path="res://.godot/imported/motor.glb-88f8c700f88ae32b3fe9239b7c9bfb3d.scn"
+uid="uid://jybep0onk4fs"
+path="res://.godot/imported/matic_boks.glb-27da8ee14ab12d51d5ba218f4f7fe190.scn"
 
 [deps]
 
-source_file="res://aset/model/motor.glb"
-dest_files=["res://.godot/imported/motor.glb-88f8c700f88ae32b3fe9239b7c9bfb3d.scn"]
+source_file="res://aset/model/matic_boks.glb"
+dest_files=["res://.godot/imported/matic_boks.glb-27da8ee14ab12d51d5ba218f4f7fe190.scn"]
 
 [params]
 

@@ -1,10 +1,10 @@
 """Membuat helm motor half-face. python helm.py FOLDER_HASIL
-Titik nol = pangkal tulang kepala; muka menghadap -y."""
+Titik nol = tulang kepala, 4,5 cm di bawah mata; muka menghadap -y. Ukuran dari kepala tokoh warga."""
 import sys, os, math
 import bpy
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-P = (0, -.035, .125)  # tengah kepala
+P = (0, .004, .045)  # tengah kepala
 
 
 def bahan(nama, warna, kasar, tembus=1.0):
@@ -34,14 +34,16 @@ def kulit(nama, m, jari, sudut, tinggi, ada, tebal):
     return o
 
 
-keliling = list(range(-180, 181, 10)); atas = [-52, -44, -34, -22, -10, 2, 14, 26, 38, 50, 62, 74, 89.5]
-muka = lambda s, t: abs(s) < 60 and t < 26 or abs(s) < 70 and t < -34
-bagian = [kulit("batok", bahan("cat", (.5, .5, .5), .25), (.121, .147, .142), keliling, atas, lambda s, t: not muka(s, t), .014),
-    kulit("lis", bahan("lis", (.02, .02, .022), .5), (.1235, .1495, .1445), keliling, [-55, -50], lambda s, t: abs(s) > 70, .02),
-    kulit("dahi", bpy.data.materials["lis"], (.1235, .1495, .1445), keliling, [24, 29], lambda s, t: abs(s) < 70, .006),
-    kulit("kaca", bahan("kaca", (.05, .07, .09), .05, .28), (.127, .157, .148), list(range(-70, 71, 10)), [-14, -4, 6, 16, 28], lambda s, t: True, .003)]
+keliling = [-180, -165, -150, -135, -120, -105, -90, -78, -66, -55, -44, -33, -22, -11, 0]; keliling += [-x for x in keliling[-2::-1]]
+atas = [-54, -46, -36, -24, -12, 0, 11, 22, 33, 44, 55, 66, 77, 89.5]
+R = (.108, .126, .131); luar = lambda d: tuple(r + d for r in R)
+lis = bahan("lis", (.02, .02, .022), .5)
+bagian = [kulit("batok", bahan("cat", (.5, .5, .5), .25), R, keliling, atas, lambda s, t: abs(s) > 66 or t > 22, .014),
+    kulit("bawah", lis, luar(.002), keliling, [-57, -52], lambda s, t: abs(s) > 66, .018),
+    kulit("dahi", lis, luar(.002), keliling, [20, 24], lambda s, t: abs(s) < 78, .006),
+    kulit("kaca", bahan("kaca", (.1, .13, .16), .05, .2), luar(.005), [x for x in keliling if abs(x) <= 78], [-26, -18, -8, 2, 12, 24], lambda s, t: True, .002)]
 for s in (-1, 1):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=.016, depth=.012, location=(s * .1235, P[1] - .035, P[2] + .02), rotation=(0, math.pi / 2, 0)); bpy.context.object.data.materials.append(bpy.data.materials["lis"]); bagian.append(bpy.context.object)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=.017, depth=.01, location=(s * (R[0] + .004), P[1] - .012, P[2] + .012), rotation=(0, math.pi / 2, 0)); bpy.context.object.data.materials.append(lis); bagian.append(bpy.context.object)
 bpy.ops.object.select_all(action="DESELECT")
 for o in bagian: o.select_set(True)
 bpy.context.view_layer.objects.active = bagian[0]; bpy.ops.object.join(); bpy.context.object.name = "Helm"
