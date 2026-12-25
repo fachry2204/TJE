@@ -100,6 +100,8 @@ func _pilihan(teks: String, kunci: String, nama: Array) -> void:
 		b.custom_minimum_size = Vector2(60, 46)
 		b.pressed.connect(func() -> void:
 			d[kunci] = posmod(d[kunci] + geser, nama.size())
+			if kunci == "kelamin" and d[kunci] == 1:
+				d["rambut"] = 0  # Kuncir pada daftar rambut perempuan.
 			_berubah())
 		h.add_child(b)
 		if geser < 0:
