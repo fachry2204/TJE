@@ -55,6 +55,7 @@ func _ready() -> void:
 	lalin.siapkan(benda, keadaan.armada)
 	lalin.marah.connect(_dimarahi)
 	lalin.menabrak.connect(_tertabrak)
+	antrean.keadaan = keadaan
 	benda.add_child(antrean)
 	benda.add_child(preman)
 	benda.add_child(pejalan)
@@ -145,6 +146,8 @@ func _process(delta: float) -> void:
 		return
 	pejalan.maju(delta, posisi, kamera.position)
 	antrean.maju(delta, {1: lalin.bus_berhenti(1), -1: lalin.bus_berhenti(-1)}, raka.position, keadaan, jalanan.hujan)
+	for p in kota.halte.pramusapa:
+		p.maju(delta, antrean)
 	if keadaan.sudah_mulai:
 		keadaan.ubah_puas(antrean.puas)
 	antrean.puas = 0.0
@@ -190,6 +193,8 @@ func _jalan(arah: Vector2, delta: float) -> void:
 	var terjepit := not Lahan.bisa_diinjak(awal, kota.halte.halangan)
 	for sumbu: Vector2 in [Vector2(gerak.x, 0), Vector2(0, gerak.y)]:
 		var tuju := posisi + sumbu
+		if not terjepit and Lahan.terjal(posisi, tuju):
+			continue
 		if lalin.di_titik(tuju) and not lalin.di_titik(posisi):
 			continue
 		if Lahan.bisa_diinjak(tuju, kota.halte.halangan) or (terjepit and Lahan.bisa_diinjak(tuju, [])):
@@ -311,7 +316,7 @@ func _petunjuk(dekat: String) -> String:
 		"bubur", "esteh", "gorengan": return "Beli " + str(DataGame.ambil("makanan")["penjual"][dekat]["judul"]).to_lower()
 		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Masuk kontrakan"
 		"masalah": return "Urus: " + str(_masalah["judul"])
-		"penumpang": return "Tanya penumpang"
+		"penumpang": return "Ngobrol sama penumpang"
 		"preman": return "Hadapi preman"
 	return "Duduk" if dekat.begins_with("kursi") else ""
 
@@ -394,13 +399,29 @@ func _interaksi(siapa: String) -> void:
 		"masalah": await _urus()
 		"preman": await _hadapi_preman()
 		"penumpang":
-			var kurang := keadaan.kekurangan().slice(0, 4)
-			var p := antrean.terdekat(raka.position)
-			p.hadap = 4.0
-			antrean.ucap(p, "Haltenya udah enak. Pertahankan!" if kurang.is_empty() else kurang.pick_random(), Color("9be58a") if kurang.is_empty() else Color.WHITE)
+			await _ngobrol(antrean.terdekat(raka.position))
 			return
 	_segarkan()
 	_simpan()
+
+## Waktu berhenti selama mengobrol, jadi penumpangnya tidak keburu naik bus.
+func _ngobrol(p: Antrean.Penumpang) -> void:
+	var ke_raka := raka.position - p.gambar.position
+	p.gambar.rotation.y = atan2(ke_raka.x, ke_raka.z)
+	raka.rotation.y = p.gambar.rotation.y + PI
+	p.hadap = 4.0
+	var foto := PanggungTokoh.new({"model": p.model}, true)
+	add_child(foto)
+	var lawan := [p.nama, foto.get_texture()]
+	await hud.dialog(antrean.sapaan(p), {}, lawan)
+	while true:
+		var tanya := antrean.pertanyaan(p)
+		var i := await hud.pilih(p.nama, "Mau bilang apa?", tanya.values() + ["Udah, makasih ya."])
+		if i >= tanya.size():
+			break
+		await hud.dialog(antrean.jawaban(p, tanya.keys()[i]), {}, lawan)
+	await hud.dialog(antrean.pamitan(), {}, lawan)
+	foto.queue_free()
 
 func _temui_dirman() -> void:
 	if not keadaan.sudah_mulai:

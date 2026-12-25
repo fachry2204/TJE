@@ -1,6 +1,7 @@
 class_name PanggungTokoh
 extends SubViewport
-## Panggung kecil berisi tokoh utama: seluruh badan untuk layar Buat Tokoh, atau wajah saja untuk dialog.
+## Panggung kecil berisi satu tokoh: seluruh badan untuk layar Buat Tokoh, atau wajah saja untuk dialog.
+## `d` = dandanan tokoh utama, atau {"model": nama} untuk orang lain.
 
 var putar := 0.35
 var _orang: Orang
@@ -37,7 +38,7 @@ func _init(d: Dictionary, wajah := false) -> void:
 func ganti(d: Dictionary) -> void:
 	if _orang:
 		_orang.free()
-	_orang = Orang.pemain(d)
+	_orang = Orang.new(d["model"]) if d.has("model") else Orang.pemain(d)
 	add_child(_orang)
 	if _wajah:
 		_orang._main.active = false

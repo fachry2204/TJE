@@ -170,7 +170,28 @@ const papanRambu = (jenis) => {
 const seng = (w, h) => { let o = kotak(0, 4, w, h - 4, '#2f7f9e') + ulang(Math.floor(w / 8), i => kotak(i * 8, 4, 3, h - 4, '#54a5c1') + kotak(i * 8 + 5, 4, 2, h - 4, '#1d5a73'));
   return o + kotak(0, 24, w, 13, '#f3efe3') + ulang(Math.ceil(w / 22), i => isi(`M${i * 22} 24h11l-8 13h-11z`, '#e2521f')) + kotak(0, 4, w, h - 4, '#3a2a18', 0, 'filter="url(#noda)" opacity=".4"') + kotak(0, 2, w, 5, '#8c6239', 1) + kotak(0, h - 5, w, 5, '#1b3b49', 0, 'opacity=".6"') + kotak(-1, 0, 7, h, '#8c6239', 1) + kotak(w - 6, 0, 7, h, '#6f4b2a', 1); };
 const muka = (warna, mulut, alis = '') => bulat(48, 48, 43, warna, 'stroke="#1b1b1d" stroke-width="6"') + lonjong(33, 41, 6, 8, '#1b1b1d') + lonjong(63, 41, 6, 8, '#1b1b1d') + garis(mulut, '#1b1b1d', 7) + alis;
+// Gambar makanan, 64 x 64. Nama berkas = nama menu di data/makanan.json.
+const piring = (o) => lonjong(32, 46, 29, 11, '#b9c4c8') + lonjong(32, 44, 29, 11, '#f7f7f2') + lonjong(32, 43.5, 22, 7.5, '#e2e6e4') + o;
+const gelas = (warna, sedotan, x = 0) => isi(`M${15 - x} ${10 - x}H${49 + x}L${45 + x * .6} 59H${19 - x * .6}Z`, '#dff1f5', 'opacity=".55"') + isi(`M${17 - x} 19H${47 + x}L${44 + x * .6} 57H${20 - x * .6}Z`, warna) + ulang(3, i => `<g transform="rotate(${i * 25 - 20} ${24 + i * 8} ${25 + i % 2 * 5})">${kotak(20 + i * 8, 21 + i % 2 * 5, 8, 8, '#fff', 2, 'opacity=".55"')}</g>`) + garis('M41 60L46 3', sedotan, 3.5) + garis('M22 24L24 50', '#fff', 2.5, 'opacity=".6"');
+const cangkir = (warna) => lonjong(30, 55, 25, 6, '#d7dcda') + garis('M46 29Q61 28 57 39Q54 46 44 45', '#f3f1ea', 5) + isi('M10 24H50Q50 52 36 54H24Q10 52 10 24Z', '#f3f1ea') + lonjong(30, 25, 20, 6.5, '#dcd8cc') + lonjong(30, 26, 17, 5, warna) + garis('M23 15Q19 10 23 4M34 15Q30 10 34 4', '#fff', 2.5, 'opacity=".7"');
+const telor = (x, y) => lonjong(x, y, 11, 7, '#fff') + bulat(x, y - 1, 4.2, '#ffb41f');
+const timun = ulang(3, i => bulat(49 - i * 3, 45 - i * 4, 4.2, '#4f9a3c') + bulat(49 - i * 3, 45 - i * 4, 3, '#cfe8a8'));
+const nasi = (warna, bintik) => isi('M12 44Q14 19 32 18Q50 19 52 44Q32 52 12 44Z', warna) + ulang(16, i => kotak(18 + (i * 11) % 28, 25 + (i * 7) % 18, 3.4, 1.8, bintik[i % bintik.length], .9));
+const MENU = {
+  kopi_hitam: cangkir('#2b1710'), kopi_susu: cangkir('#b07a4d'), teh_tawar: cangkir('#d9983f'),
+  es_teh_manis: gelas('#b9601c', '#e2392f'), es_teh_jumbo: gelas('#b9601c', '#2f9d4c', 6), es_jeruk: gelas('#ff9d1c', '#2f9d4c') + bulat(17, 14, 10, '#f98a12') + bulat(17, 14, 7.6, '#ffc65a') + garis('M17 7V21M10 14H24M12 9L22 19M22 9L12 19', '#f98a12', 1.4),
+  gorengan: piring(isi('M8 42L20 24L31 41Z', '#d08a2c') + isi('M30 44L43 23L56 42Z', '#c57a1f') + lonjong(31, 41, 13, 7, '#e5a842') + garis('M22 40L27 38M34 43L39 40M40 34L46 34', '#8f5312', 2)) + garis('M50 50L58 45', '#d62a1f', 4) + garis('M58 45L61 42', '#3d8a35', 3),
+  bakwan: piring(lonjong(22, 38, 15, 9, '#d8932f') + lonjong(41, 40, 15, 9, '#e3a63f') + ulang(10, i => garis(`M${12 + i * 4} ${34 + (i * 5) % 9}l5 2`, i % 2 ? '#5f9c3a' : '#f2782a', 2))),
+  tempe_mendoan: piring(`<g transform="rotate(-9 32 36)">${kotak(8, 27, 32, 18, '#dba047', 5)}${kotak(24, 31, 31, 17, '#ecc06a', 5)}${ulang(8, i => bulat(29 + (i % 4) * 7, 36 + (i >> 2) * 7, 2, '#c98f3a'))}${ulang(4, i => garis(`M${31 + i * 6} 40l3 -2`, '#4c9437', 1.8))}</g>`),
+  pisang_goreng: piring(ulang(3, i => garis(`M${12 + i * 5} ${41 - i * 6}Q${30 + i * 4} ${50 - i * 6} ${46 + i * 4} ${33 - i * 6}`, '#b56f18', 11) + garis(`M${12 + i * 5} ${40 - i * 6}Q${30 + i * 4} ${48 - i * 6} ${46 + i * 4} ${32 - i * 6}`, '#e9aa3b', 7))),
+  roti_bakar: piring(isi('M8 40L15 21Q32 12 49 21L56 40Q32 48 8 40Z', '#a8651f') + isi('M12 38L18 23Q32 16 46 23L52 38Q32 44 12 38Z', '#f0c987') + garis('M19 26L45 36M27 21L50 30M14 33L34 41', '#5a2c12', 3) + kotak(27, 26, 10, 7, '#ffe36b', 2)),
+  mi_goreng_telor: piring(isi('M10 44Q14 24 32 24Q50 24 54 44Q32 52 10 44Z', '#d18a2a') + ulang(6, i => garis(`M${12 + i * 3} ${44 - i * 3}Q${26 + i} ${32 + i * 3} ${38 + i * 2} ${43 - i * 2}T${52 - i} ${41 - i}`, i % 2 ? '#f0bd55' : '#a9651a', 2.2)) + telor(33, 27) + garis('M15 40l6 -3M46 42l5 -4', '#3f9238', 3)),
+  nasi_goreng: piring(nasi('#c9742a', ['#f0b46a', '#4c9437', '#d6382a']) + telor(32, 23) + timun),
+  nasi_uduk: piring(nasi('#fbf8ea', ['#e2dcc4']) + isi('M15 33Q32 20 49 33Q32 27 15 33Z', '#f3bf3d') + ulang(5, i => garis(`M${22 + i * 5} 24l3 -3`, '#a4561c', 2.4)) + timun),
+  bubur_ayam: isi('M4 32H60Q58 57 40 59H24Q6 57 4 32Z', '#d8402f') + isi('M4 32H60L59 38H5Z', '#fff', 'opacity=".3"') + lonjong(32, 32, 28, 9, '#f3f1ea') + lonjong(32, 32, 24, 7, '#fbf3d6') + ulang(6, i => garis(`M${18 + i * 4} ${32 + i % 2 * 3}l6 -2`, '#d39a4e', 2.6)) + ulang(6, i => bulat(16 + i * 6, 30 + (i * 5) % 7, 1.6, '#4c9437')) + garis('M41 29L57 14', '#c9ced0', 3.4),
+};
 const HASIL = [
+  ...Object.entries(MENU).map(([n, svg]) => [`menu_${n}`, 64, 64, 2, svg]),
   ['muka_senang', 96, 96, 1, muka('#4fd16b', 'M28 59Q48 80 68 59')], ['muka_biasa', 96, 96, 1, muka('#ffcb3d', 'M32 66H64')], ['muka_marah', 96, 96, 1, muka('#f2503b', 'M30 72Q48 54 66 72', garis('M22 25L41 33M74 25L55 33', '#1b1b1d', 6))],
   ...Object.keys(BUS).map(j => [`bus_${j}`, 480, 340, 3, busLembar(j)]),
   ['bus_kecil', 480, 340, 3, busKecilLembar()],

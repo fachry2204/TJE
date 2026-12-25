@@ -100,11 +100,6 @@ func _buat_atas() -> void:
 	_akar.add_child(j)
 	var m := Gaya.tombol("Kelola")
 	m.custom_minimum_size = Vector2(78, 32)
-	for b: Button in [j, m]:
-		b.add_theme_font_size_override("font_size", 14)
-		for n: String in ["normal", "hover", "pressed", "focus"]:
-			var k: StyleBox = b.get_theme_stylebox(n)
-			k.set_content_margin_all(4)
 	m.focus_mode = Control.FOCUS_NONE
 	m.tooltip_text = "Bangun, dekorasi, pegawai, laporan (M)"
 	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -318,14 +313,19 @@ func potret_pemain(d: Dictionary) -> void:
 	_potret = PanggungTokoh.new(d, true)
 	add_child(_potret)
 
-func dialog(baris: Array, tambahan: Dictionary = {}) -> void:
+## `lawan` = [nama, gambar wajah] untuk orang yang tidak punya potret tetap, dipakai baris "penumpang".
+func dialog(baris: Array, tambahan: Dictionary = {}, lawan: Array = []) -> void:
 	_dialog_aktif = true
 	_mulai_sibuk()
 	_dialog.visible = true
 	var tokoh: Dictionary = DataGame.ambil("dialog/bab1")["tokoh"]
 	for b: Dictionary in baris:
-		_nama.text = DataGame.teks(tokoh[b["siapa"]])
-		_wajah.texture = _potret.get_texture() if b["siapa"] == "raka" else load("res://aset/gambar/potret_%s.png" % b["siapa"])
+		if b["siapa"] == "penumpang":
+			_nama.text = lawan[0]
+			_wajah.texture = lawan[1]
+		else:
+			_nama.text = DataGame.teks(tokoh[b["siapa"]])
+			_wajah.texture = _potret.get_texture() if b["siapa"] == "raka" else load("res://aset/gambar/potret_%s.png" % b["siapa"])
 		_isi.text = DataGame.teks(b["teks"], tambahan)
 		_isi.visible_ratio = 0.0
 		bicara.emit()
@@ -339,10 +339,10 @@ func _buka(judul: String, lebar: float) -> VBoxContainer:
 	pusat.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var p := PanelContainer.new()
 	p.custom_minimum_size.x = lebar
-	p.add_theme_stylebox_override("panel", Gaya.kotak(Color("262220"), 14, 28))
+	p.add_theme_stylebox_override("panel", Gaya.kotak(Color("262220"), 12, 18))
 	var kolom := VBoxContainer.new()
-	kolom.add_theme_constant_override("separation", 14)
-	var j := Gaya.tulisan(judul, 34, Gaya.KREM, true)
+	kolom.add_theme_constant_override("separation", 10)
+	var j := Gaya.tulisan(judul, 22, Gaya.KREM, true)
 	kolom.add_child(j)
 	p.add_child(kolom)
 	pusat.add_child(p)
@@ -358,13 +358,13 @@ func _tutup() -> void:
 	_jendela = null
 
 func laporan(judul: String, baris: Array, tombol: String) -> void:
-	var kolom := _buka(judul, 460)
+	var kolom := _buka(judul, 340)
 	for b: Array in baris:
 		var h := HBoxContainer.new()
-		var kiri := Gaya.tulisan(b[0], 22, Color("cfc3ae"))
+		var kiri := Gaya.tulisan(b[0], 15, Color("cfc3ae"))
 		kiri.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(kiri)
-		h.add_child(Gaya.tulisan(b[1], 24, Gaya.KREM, true))
+		h.add_child(Gaya.tulisan(b[1], 16, Gaya.KREM, true))
 		kolom.add_child(h)
 	var t := Gaya.tombol(tombol)
 	kolom.add_child(t)
@@ -374,8 +374,8 @@ func laporan(judul: String, baris: Array, tombol: String) -> void:
 
 ## Mengembalikan nomor tombol yang dipilih.
 func pilih(judul: String, cerita: String, opsi: Array) -> int:
-	var kolom := _buka(judul, 560)
-	var c := Gaya.tulisan(cerita, 20, Color("cfc3ae"))
+	var kolom := _buka(judul, 400)
+	var c := Gaya.tulisan(cerita, 15, Color("cfc3ae"))
 	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	kolom.add_child(c)
 	for i in opsi.size():
@@ -390,7 +390,7 @@ func pilih(judul: String, cerita: String, opsi: Array) -> int:
 
 ## Panel manager. Selesai saat ditutup.
 func kelola(k: Keadaan, tab: int) -> void:
-	var kolom := _buka("Kelola halte", 900)
+	var kolom := _buka("Kelola halte", 620)
 	kolom.add_child(PanelKelola.new(k, tab))
 	var tutup := Gaya.tombol("Tutup")
 	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
@@ -399,15 +399,21 @@ func kelola(k: Keadaan, tab: int) -> void:
 	await _dipilih
 	_tutup()
 
+static func gambar_menu(nama: String) -> String:
+	return "res://aset/gambar/menu_%s.png" % nama.to_lower().replace(" ", "_")
+
 ## Daftar jajanan. Mengembalikan nomor pilihan, atau -1 kalau selesai.
 func jajan(judul: String, menu: Array, k: Keadaan) -> int:
-	var kolom := _buka(judul, 560)
-	kolom.add_theme_constant_override("separation", 8)
-	kolom.add_child(Gaya.tulisan("Energi %d/100     Kas %s" % [roundi(k.energi), DataGame.rupiah(k.kas)], 20, Color("cfc3ae")))
+	var kolom := _buka(judul, 340)
+	kolom.add_theme_constant_override("separation", 5)
+	kolom.add_child(Gaya.tulisan("Energi %d/100     Kas %s" % [roundi(k.energi), DataGame.rupiah(k.kas)], 14, Color("cfc3ae")))
 	for i in menu.size():
 		var m: Array = menu[i]
-		var b := Gaya.tombol("%s   +%d energi   %s" % [m[0], int(m[2]), DataGame.rupiah(int(m[1]))], false)
-		b.custom_minimum_size.y = 46
+		var b := Gaya.tombol("%s\n+%d energi   %s" % [m[0], int(m[2]), DataGame.rupiah(int(m[1]))], false)
+		b.icon = load(gambar_menu(m[0]))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_constant_override("icon_max_width", 38)
+		b.add_theme_constant_override("h_separation", 12)
 		b.disabled = k.kas < int(m[1]) or k.energi >= 100
 		b.pressed.connect(func() -> void: _dipilih.emit(str(i)))
 		kolom.add_child(b)
@@ -422,8 +428,8 @@ func jajan(judul: String, menu: Array, k: Keadaan) -> int:
 func jeda() -> void:
 	if sibuk():
 		return
-	var kolom := _buka("Jeda", 420)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 18, Color("cfc3ae")))
+	var kolom := _buka("Jeda", 330)
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)
@@ -440,7 +446,7 @@ func jeda() -> void:
 
 ## Panel admin. Selesai saat ditutup.
 func game_cp(k: Keadaan, uji: Callable) -> void:
-	var kolom := _buka("Game CP", 800)
+	var kolom := _buka("Game CP", 640)
 	var panel := PanelCp.new(k)
 	panel.uji.connect(func(apa: String) -> void:
 		_tutup()

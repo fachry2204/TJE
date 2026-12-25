@@ -6,7 +6,7 @@ const LEBAR_DUNIA := 4000.0
 const DIRMAN := Vector2(1812, 815)
 const KONTRAKAN := Vector2(1570, 222)  ## depan pintu, di ujung gang
 const LEHA := Vector2(1865, 376)
-const RATNA := Vector2(1530, 862)
+const RATNA := Vector2(1892, 835)
 ## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
 static var tingkat := 1
 const ZEBRA := Rect2(2010, 440, 110, 775)
@@ -42,6 +42,10 @@ static func tinggi(p: Vector2) -> float:
 	if tingkat >= 2 and p.y > 736 and p.y < 920 and p.x > Halte.X0 * METER and p.x < Halte.RAMP * METER and (p.x < Halte.X1 * METER or p.y < 809):
 		return lerpf(Halte.LANTAI, 0.17, clampf((p.x / METER - Halte.X1 - 1.4) / (Halte.RAMP - Halte.X1 - 1.4), 0, 1))
 	return 0.0 if p.y > 450 and p.y < 1205 and absf(p.y - TENGAH_JALAN) > setengah_median(p.x) else 0.15
+
+## Beda tinggi yang tidak bisa dilangkahi: tepi peron dan sisi ramp.
+static func terjal(dari: Vector2, ke: Vector2) -> bool:
+	return absf(tinggi(ke) - tinggi(dari)) > 0.3
 
 static func setengah_median(x: float) -> float:
 	if x > LAYANG or (x > BUKAAN.x and x < BUKAAN.y):

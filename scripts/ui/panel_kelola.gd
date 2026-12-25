@@ -9,23 +9,23 @@ var _k: Keadaan
 var _tab := 0
 var _gulung := ScrollContainer.new()
 var _isi: VBoxContainer
-var _kepala := Gaya.tulisan("", 20, Color("ffc21c"), true)
+var _kepala := Gaya.tulisan("", 15, Color("ffc21c"), true)
 var _tombol_tab: Array[Button] = []
 
 func _init(k: Keadaan, tab: int) -> void:
 	_k = k
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", 8)
 	var baris := HBoxContainer.new()
 	baris.add_theme_constant_override("separation", 8)
 	for i in TAB.size():
 		var b := Gaya.tombol(TAB[i], false)
-		b.custom_minimum_size = Vector2(140, 48)
+		b.custom_minimum_size = Vector2(96, 32)
 		b.pressed.connect(func() -> void: _buka(i))
 		baris.add_child(b)
 		_tombol_tab.append(b)
 	add_child(baris)
 	add_child(_kepala)
-	_gulung.custom_minimum_size.y = 360
+	_gulung.custom_minimum_size.y = 300
 	_gulung.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(_gulung)
 	_buka(tab)
@@ -40,7 +40,7 @@ func _buka(tab: int) -> void:
 		_isi.queue_free()
 	_isi = VBoxContainer.new()
 	_isi.size_flags_horizontal = SIZE_EXPAND_FILL
-	_isi.add_theme_constant_override("separation", 8)
+	_isi.add_theme_constant_override("separation", 5)
 	_gulung.add_child(_isi)
 	_kepala.text = "Kas %s      Kepuasan %d%%" % [DataGame.rupiah(_k.kas), roundi(_k.kepuasan)]
 	if not _k.proyek.is_empty():
@@ -54,33 +54,33 @@ func _buka(tab: int) -> void:
 	_gulung.set_deferred("scroll_vertical", tetap)
 
 func _judul(teks: String, ket := "") -> void:
-	_isi.add_child(Gaya.tulisan(teks, 22, Gaya.ORANYE, true))
+	_isi.add_child(Gaya.tulisan(teks, 16, Gaya.ORANYE, true))
 	if ket != "":
-		_isi.add_child(Gaya.tulisan(ket, 17, REDUP))
+		_isi.add_child(Gaya.tulisan(ket, 13, REDUP))
 
 ## `aksi` kosong = hanya keterangan di kanan.
 func _baris(nama: String, ket: String, tombol: String, bisa := false, aksi := Callable()) -> void:
 	var kotak := PanelContainer.new()
-	kotak.add_theme_stylebox_override("panel", Gaya.kotak(Color("322d2a"), 8, 10))
+	kotak.add_theme_stylebox_override("panel", Gaya.kotak(Color("322d2a"), 6, 7))
 	var h := HBoxContainer.new()
 	var kiri := VBoxContainer.new()
 	kiri.size_flags_horizontal = SIZE_EXPAND_FILL
 	kiri.alignment = BoxContainer.ALIGNMENT_CENTER
-	kiri.add_child(Gaya.tulisan(nama, 20, Gaya.KREM, true))
+	kiri.add_child(Gaya.tulisan(nama, 15, Gaya.KREM, true))
 	if ket != "":
-		var l := Gaya.tulisan(ket, 16, REDUP)
+		var l := Gaya.tulisan(ket, 13, REDUP)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		kiri.add_child(l)
 	h.add_child(kiri)
 	if aksi.is_valid():
 		var b := Gaya.tombol(tombol, bisa)
-		b.custom_minimum_size = Vector2(210, 46)
+		b.custom_minimum_size = Vector2(140, 32)
 		b.size_flags_vertical = SIZE_SHRINK_CENTER
 		b.disabled = not bisa
 		b.pressed.connect(aksi)
 		h.add_child(b)
 	elif tombol != "":
-		h.add_child(Gaya.tulisan(tombol, 19, Color("ffc21c"), true))
+		h.add_child(Gaya.tulisan(tombol, 14, Color("ffc21c"), true))
 	kotak.add_child(h)
 	_isi.add_child(kotak)
 

@@ -260,6 +260,8 @@ func _init() -> void:
 		an._acak.seed = 3
 		an.atur_jumlah(12, 12)
 		var ka := Keadaan.new()
+		an.keadaan = ka
+		var barat := Antrean.kunci("kecil", -1)
 		ka.sudah_mulai = true
 		ka.menunggu = 12
 		var naik := {}
@@ -283,19 +285,50 @@ func _init() -> void:
 				turun = turun or p.keadaan == "pulang"
 				melayang = melayang or p.gambar.visible and (p.gambar.position.y > 1.1 or p.gambar.position.y < 0.1)
 		cek(naik.size() >= 5 and turun, "tingkat %d: penumpang antre, naik satu-satu, dan ada yang turun" % t)
-		cek(an.baris[-1].size() > 0 and an.baris[-1].all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre") and an.baris[-1].any(func(p: Antrean.Penumpang) -> bool: return p.marah), "tingkat %d: yang kelamaan menunggu jadi marah" % t)
+		cek(an.baris[barat].size() > 0 and an.baris[barat].all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre") and an.baris[barat].any(func(p: Antrean.Penumpang) -> bool: return p.marah), "tingkat %d: yang kelamaan menunggu jadi marah" % t)
 		cek(not curang and ka.penumpang_hari >= 5 and ka.masuk_hari == ka.penumpang_hari * 15000, "tingkat %d: penumpang dan uang bertambah hanya saat ada yang naik" % t)
 		cek(absi(an.jumlah_antre() - int(ka.menunggu)) <= 2 or an.jumlah_antre() >= 9, "tingkat %d: antrean di layar sama dengan angka Menunggu" % t)
 		cek(not melayang and an.orang.size() == 12, "tingkat %d: kaki penumpang di lantai, jumlahnya tetap" % t)
 		an.atur_jumlah(40, 12)
 		an.atur_jumlah(3, 12)
-		cek(an.orang.size() == 3 and an.baris[1].size() + an.baris[-1].size() <= 3, "tingkat %d: jumlah penumpang bisa naik turun" % t)
+		cek(an.orang.size() == 3 and an.baris[1].size() + an.baris[-1].size() + an.baris[2].size() + an.baris[-2].size() <= 3, "tingkat %d: jumlah penumpang bisa naik turun" % t)
 		var wajah := an.orang[0]
 		wajah.tunggu = 2; var w1 := an.suasana(wajah); wajah.tunggu = 30; var w2 := an.suasana(wajah); wajah.tunggu = 60
 		cek([w1, w2, an.suasana(wajah)] == ["senang", "biasa", "marah"], "tingkat %d: wajah senang, biasa, lalu marah" % t)
+		wajah.keadaan = "luar"; an._antre(wajah); wajah.tunggu = 60
+		var boleh := an.pertanyaan(wajah).has("maaf")
+		var kata := an.sapaan(wajah) + an.pamitan()
+		for q: String in an.pertanyaan(wajah):
+			kata += an.jawaban(wajah, q)
+		cek(boleh and an.suasana(wajah) == "biasa" and not an.pertanyaan(wajah).has("maaf") and wajah.nama != "" and kata.all(func(b: Dictionary) -> bool: return b["teks"] != "" and not DataGame.teks(b["teks"]).contains("{")), "tingkat %d: bisa ngobrol sama penumpang, yang marah reda setelah dimintai maaf" % t)
 		cek(an.tema(99, ka, 0) == "marah" and an.tema(30, ka, 0) == "kesal", "tingkat %d: ucapan ikut lama menunggu" % t)
+		an.atur_jumlah(8, 12, 8)
+		ka.menunggu = 8
+		var pr := Pramusapa.new(Orang.new("pramusapa1"), 0)
+		root.add_child(pr.gambar)
+		var rumah := pr.gambar.position
+		var dilayani := {}
+		var jauh := 0.0
+		var pulang := false
+		var jatuh := false
+		for n in 60 * 120:
+			an.maju(1 / 60.0, {1: [], -1: []}, Vector3.ZERO, ka, 0.0)
+			pr.maju(1 / 60.0, an)
+			if pr.melayani and pr._jalur.is_empty():
+				dilayani[pr.melayani] = pr.gambar.position.distance_to(pr.melayani.gambar.position)
+			jauh = maxf(jauh, pr.gambar.position.distance_to(rumah))
+			pulang = pulang or not dilayani.is_empty() and pr.gambar.position.distance_to(rumah) < 0.1
+			jatuh = jatuh or pr.gambar.position.y < 0.1 or pr.gambar.position.y > 1.1
+		cek(dilayani.size() >= 2 and dilayani.values().max() < 1.5 and jauh > 3 and pulang and not jatuh, "tingkat %d: pramusapa keliling melayani lalu kembali ke pintu masuk" % t)
+		pr.gambar.queue_free()
+		ka.armada = ["kecil", "byd"]
+		cek(an._dilayani() == ([2, -1] if t > 1 else [1, -1]) and Antrean.kunci("byd", 1) == 1, "tingkat %d: bus kecil dari bawah setelah ada peron, bus besar dari peron" % t)
 		an.queue_free()
+	cek([1, -1].all(func(a: int) -> bool: return Lahan.bisa_diinjak(Antrean.pintu(a * 2) * Lahan.METER, []) and Lahan.tinggi(Antrean.pintu(a * 2) * Lahan.METER) < 0.3), "bus stop kecil ada di pelataran bawah")
+	cek(Lahan.terjal(Vector2(1400, 780), Vector2(1400, 830)) and Lahan.terjal(Vector2(1310, 870), Vector2(1345, 870)) and range(1310, 1690, 5).all(func(x: int) -> bool: return not Lahan.terjal(Vector2(x, 776), Vector2(x + 5, 776))), "ramp bisa dinaiki, tapi tidak bisa jatuh dari sisinya")
 	Lahan.tingkat = 1
+
+	cek(DataGame.ambil("makanan")["penjual"].values().all(func(p: Dictionary) -> bool: return p["menu"].all(func(m: Array) -> bool: return ResourceLoader.exists(Hud.gambar_menu(m[0])))), "semua menu punya gambar")
 
 	print("Preman")
 	var ap := RandomNumberGenerator.new()

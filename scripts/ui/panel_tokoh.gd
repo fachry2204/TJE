@@ -45,7 +45,7 @@ func _init() -> void:
 	var bawah := HBoxContainer.new()
 	bawah.add_theme_constant_override("separation", 10)
 	for t: Array in [["Kembali", false, batal.emit], ["Acak", false, _acak], ["Mulai main", true, func() -> void: selesai.emit(Tokoh.rapikan(d))]]:
-		var b := Gaya.tombol(t[0], t[1])
+		var b := Gaya.tombol(t[0], t[1], true)
 		b.custom_minimum_size.x = 150
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		b.pressed.connect(t[2])
@@ -96,7 +96,7 @@ func _pilihan(teks: String, kunci: String, nama: Array) -> void:
 	tengah.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tengah.size_flags_horizontal = SIZE_EXPAND_FILL
 	for geser: int in [-1, 1]:
-		var b := Gaya.tombol("<" if geser < 0 else ">", false)
+		var b := Gaya.tombol("<" if geser < 0 else ">", false, true)
 		b.custom_minimum_size = Vector2(60, 46)
 		b.pressed.connect(func() -> void:
 			d[kunci] = posmod(d[kunci] + geser, nama.size())

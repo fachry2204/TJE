@@ -9,14 +9,14 @@ var kas := SpinBox.new()
 func _init(k: Keadaan) -> void:
 	add_theme_constant_override("separation", 12)
 	var gulung := ScrollContainer.new()
-	gulung.custom_minimum_size = Vector2(760, 400)
+	gulung.custom_minimum_size = Vector2(600, 330)
 	gulung.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var kolom := VBoxContainer.new()
 	kolom.size_flags_horizontal = SIZE_EXPAND_FILL
 	kolom.add_theme_constant_override("separation", 8)
 	gulung.add_child(kolom)
 	add_child(gulung)
-	kolom.add_child(Gaya.tulisan("Permainan ini", 22, Gaya.ORANYE, true))
+	kolom.add_child(Gaya.tulisan("Permainan ini", 16, Gaya.ORANYE, true))
 	_atur(level, 1, DataGame.ambil("halte")["tingkat"].size(), 1, k.level_halte)
 	level.value_changed.connect(func(v: float) -> void: k.level_halte = int(v))
 	kolom.add_child(_baris("Level halte", level))
@@ -30,7 +30,7 @@ func _init(k: Keadaan) -> void:
 		tombol.add_child(b)
 	kolom.add_child(tombol)
 	for g: Dictionary in DataGame.ambil("cp")["bagian"]:
-		kolom.add_child(Gaya.tulisan(g["judul"], 22, Gaya.ORANYE, true))
+		kolom.add_child(Gaya.tulisan(g["judul"], 16, Gaya.ORANYE, true))
 		for a: Array in g["isi"]:
 			var s := SpinBox.new()
 			_atur(s, a[2], a[3], a[4], DataGame.nilai(g["berkas"], a[0]))
@@ -42,11 +42,11 @@ func _atur(s: SpinBox, dari: float, sampai: float, langkah: float, nilai: float)
 	s.max_value = sampai
 	s.step = langkah
 	s.set_value_no_signal(nilai)
-	s.custom_minimum_size = Vector2(210, 44)
+	s.custom_minimum_size = Vector2(170, 30)
 
 func _baris(teks: String, s: SpinBox) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	var l := Gaya.tulisan(teks, 19, Color("cfc3ae"))
+	var l := Gaya.tulisan(teks, 14, Color("cfc3ae"))
 	l.size_flags_horizontal = SIZE_EXPAND_FILL
 	h.add_child(l)
 	h.add_child(s)

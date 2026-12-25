@@ -18,10 +18,10 @@ func _ready() -> void:
 	var ada := Simpanan.ada()
 	var pertama: Button
 	if ada:
-		pertama = Gaya.tombol("Lanjutkan")
+		pertama = Gaya.tombol("Lanjutkan", true, true)
 		pertama.pressed.connect(_mulai.bind(false))
 		kolom.add_child(pertama)
-	var baru := Gaya.tombol("Main baru", not ada)
+	var baru := Gaya.tombol("Main baru", not ada, true)
 	baru.pressed.connect(func() -> void:
 		if ada and not _yakin:
 			_yakin = true
@@ -30,7 +30,7 @@ func _ready() -> void:
 		_buat_tokoh())
 	kolom.add_child(baru)
 	if not OS.has_feature("web"):
-		var keluar := Gaya.tombol("Keluar", false)
+		var keluar := Gaya.tombol("Keluar", false, true)
 		keluar.pressed.connect(get_tree().quit)
 		kolom.add_child(keluar)
 	(pertama if pertama else baru).grab_focus()

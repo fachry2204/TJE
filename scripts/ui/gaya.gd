@@ -25,20 +25,22 @@ static func tulisan(teks: String, ukuran: int, warna := KREM, tebal := false) ->
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
-static func tombol(teks: String, utama := true) -> Button:
+## `besar` hanya untuk halaman depan dan pilih tokoh; jendela di dalam permainan memakai yang kecil.
+static func tombol(teks: String, utama := true, besar := false) -> Button:
 	var b := Button.new()
 	b.text = teks
-	b.custom_minimum_size = Vector2(230, 56)
+	b.custom_minimum_size = Vector2(230, 56) if besar else Vector2(120, 34)
 	b.add_theme_font_override("font", TEBAL)
-	b.add_theme_font_size_override("font_size", 22)
+	b.add_theme_font_size_override("font_size", 22 if besar else 15)
+	var isi := 12 if besar else 7
 	var dasar := ORANYE if utama else Color("3a3532")
 	for n: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		b.add_theme_color_override(n, HITAM if utama else KREM)
-	b.add_theme_stylebox_override("normal", kotak(dasar, 8, 12))
-	b.add_theme_stylebox_override("hover", kotak(dasar.lightened(0.15), 8, 12))
-	b.add_theme_stylebox_override("pressed", kotak(dasar.darkened(0.2), 8, 12))
-	var f := kotak(Color.TRANSPARENT, 8, 12)
-	f.set_border_width_all(3)
+	b.add_theme_stylebox_override("normal", kotak(dasar, 8, isi))
+	b.add_theme_stylebox_override("hover", kotak(dasar.lightened(0.15), 8, isi))
+	b.add_theme_stylebox_override("pressed", kotak(dasar.darkened(0.2), 8, isi))
+	var f := kotak(Color.TRANSPARENT, 8, isi)
+	f.set_border_width_all(3 if besar else 2)
 	f.border_color = KREM
 	b.add_theme_stylebox_override("focus", f)
 	return b

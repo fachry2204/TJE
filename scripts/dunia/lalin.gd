@@ -18,6 +18,8 @@ const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
 const BADAN := 10.0  ## setengah lebar orang
 const PELAN := 60.0  ## di bawah laju ini kendaraan masih sempat berhenti, di atasnya bisa menabrak
 const HALTE_X := 760.0
+## Setelah halte berperon, angkot dan bus kecil (lantainya rendah) berhenti di pelataran bawah samping ramp: x pintu tiap arah.
+const HENTI_BAWAH := {1: 1664.0, -1: 1416.0}
 const LAMA_BERHENTI := 7.5  ## cukup untuk dua orang turun dan antrean naik satu-satu
 const PINTU := {"kecil": 126.0}  ## pintu depan bus kecil di muka titik tengahnya; bus lain memakai pintu tengah
 
@@ -183,6 +185,9 @@ static func y_di(jenis: String, i: int, x: float) -> float:
 		return y
 	return lerpf(y, TENGAH + GESER[jenis] * (-1 if i == 2 else 1), smoothstep(PINDAH.x, PINDAH.y, x))
 
+static func di_bawah(model: String) -> bool:
+	return Lahan.tingkat >= 2 and PANJANG_BUS.has(model)
+
 static func x_dari(s: float, arah: int) -> float:
 	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
 
@@ -207,7 +212,7 @@ func maju(delta: float, raka: Vector2) -> void:
 			for g in garis:
 				if depan <= g + 6:
 					ruang = minf(ruang, g - depan)
-			var halte: float = x_dari(HALTE_X, arah) - PINTU.get(k.model, 0.0)
+			var halte: float = x_dari(HENTI_BAWAH[arah] if di_bawah(k.model) else HALTE_X, arah) - PINTU.get(k.model, 0.0)
 			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
 				ruang = minf(ruang, halte - k.s)
 				if halte - k.s < 6:

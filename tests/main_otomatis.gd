@@ -101,16 +101,28 @@ func _main() -> void:
 	d = current_scene
 	while paused: await process_frame
 	await ke(Vector2(1570, 412)); await ke(Vector2(1862, 418)); await ketuk(KEY_F); await obrolan("02_mpok_leha")
-	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 800)); await ke(Vector2(1640, 850)); await ke(Vector2(1560, 850)); await foto("03_konter")
+	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 800)); await ke(Vector2(1950, 862)); await ke(Vector2(1915, 855))
 	await ketuk(KEY_F); await obrolan("04_bu_ratna")
 	if not d.keadaan.sudah_mulai: await _salah("belum serah terima")
+	await ke(Vector2(1640, 850)); await ke(Vector2(1560, 850)); await foto("03_konter")
 	d._masalah_nanti = 0.0; await jeda(0.2)
 	if d._masalah.is_empty(): await _salah("masalah tidak muncul")
 	await ke(d._masalah["titik"] + Vector2(20, 0)); await ketuk(KEY_F); await foto("05_masalah")
 	var puas: float = d.keadaan.kepuasan
 	await ketuk(KEY_ENTER); await jeda(0.2)
 	if not d._masalah.is_empty() or d.keadaan.kepuasan <= puas: await _salah("masalah tidak beres")
-	await ke(Vector2(1700, 850)); await ke(Vector2(1860, 850)); await ketuk(KEY_F)
+	await ke(Vector2(1000, 850))
+	for n in 200:
+		if d.antrean.terdekat(d.raka.position): break
+		var antre: Array = d.antrean.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty())
+		if antre.is_empty(): await jeda(0.3)
+		else: await ke(Vector2(antre[0].gambar.position.x, antre[0].gambar.position.z) * 40, 45.0)
+	await ketuk(KEY_F); await jeda(0.3)
+	while d.hud._jendela == null: await ketuk(KEY_F)
+	await klik("Menurut kamu"); await ketuk(KEY_F); await foto("05b_penumpang")
+	while d.hud._jendela == null: await ketuk(KEY_F)
+	await klik("Udah, makasih"); await obrolan()
+	await ke(Vector2(1300, 850)); await ke(Vector2(1700, 850)); await ke(Vector2(1830, 850)); await ketuk(KEY_F)
 	await jeda(0.3)
 	while d.hud._jendela == null: await ketuk(KEY_F)
 	await foto("06_kelola"); await klik("Suruh bangun"); await klik("Tutup"); await obrolan()

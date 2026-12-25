@@ -4,6 +4,37 @@
   "marah_detik": 46,
   "puas_marah": -0.3,
   "puas_cepat": 0.2,
+  "perempuan": ["warga3", "warga5", "fans3", "fans4"],
+  "nama": {"L": ["Iqbal", "Ilham", "Teguh", "Hendra", "Arif", "Rudi", "Galih", "Wahyu", "Bang Udin", "Pak Warno"], "P": ["Wulan", "Nabila", "Citra", "Rani", "Fitri", "Desi", "Bu Endang", "Mbak Tari"]},
+  "pramusapa": {
+    "sabar_detik": 18, "puas": 0.15,
+    "sapa": ["Selamat datang di halte.", "Silakan masuk, Kak.", "Halo, hati-hati langkahnya.", "Selamat datang. Antre di sebelah sini ya."],
+    "layani": ["Ada yang bisa dibantu, Kak?", "Busnya sudah dekat, sabar sebentar ya.", "Mau ke mana? Saya bantu cek busnya.", "Kartunya sudah siap, Kak?", "Kalau capek berdiri, bilang saya ya."],
+    "balas": ["Oh, makasih infonya.", "Makasih, Mbak-Mas petugas.", "Oke, saya tunggu deh.", "Wah, dilayani. Berasa VIP.", "Sip, makasih ya."]
+  },
+  "obrolan": {
+    "sapa": {
+      "senang": ["Eh, {sapa} manager. Ada apa nih?", "Halo {sapa} {pemain}. Tumben turun langsung.", "Pagi-siang-sore, {sapa}. Saya nyapa sekalian semua."],
+      "biasa": ["Iya, {sapa}? Saya lagi nunggu bus nih.", "Eh, {sapa} manager. Busnya masih di jalan, ya?", "Boleh, asal jangan lama. Nanti saya ditinggal bus."],
+      "marah": ["Nah, ini dia managernya! Busnya mana?!", "{sapa}, saya nunggu dari tadi. Dari tadi!", "Mau ngobrol? Saya maunya bus, {sapa}!"]
+    },
+    "tanya": {
+      "kurang": "Menurut kamu, halte ini kurang apa?",
+      "tujuan": "Mau ke mana hari ini?",
+      "lama": "Udah lama nunggunya?",
+      "maaf": "Maaf ya, busnya saya usahakan lebih cepat."
+    },
+    "lengkap": ["Udah enak kok. Pertahankan aja.", "Nggak ada. Saya malah betah nunggu di sini."],
+    "dicatat": ["Oke, saya catat. Makasih sudah jujur.", "Siap, saya masukkan daftar.", "Noted. Pelan-pelan saya beresin."],
+    "tujuan": ["Ke Blok M, kerja. Kalau telat dipotong, kalau cepat nggak ditambah.", "Pulang ke Ciledug. Nasi di rumah udah manggil.", "Ke Tegal Mampang, mau interview. Doain ya.", "Ke kampus. Dosennya telat, saya nggak boleh.", "Ke rumah mertua. Makanya nggak buru-buru.", "Ke pasar. Cabai lagi turun, harus gerak cepat.", "Jemput anak. Dia pulang jam segini, saya juga baru inget."],
+    "lama": {
+      "senang": ["Baru aja sampai. Belum sempat ngeluh.", "Baru. Pegelnya belum mulai."],
+      "biasa": ["Lumayan. Udah selesai baca semua spanduk toko di seberang.", "Yah, cukup buat nyesel nggak bawa kursi."],
+      "marah": ["Lama banget! Tadi saya masih muda!", "Dari jaman {sapa} belum jadi manager, rasanya!"]
+    },
+    "maaf": ["...Ya udah. Yang penting beneran ditambah busnya.", "Oke, saya pegang omongannya, {sapa}.", "Hmm. Baru kali ini ada manager minta maaf. Ya udah, saya tunggu."],
+    "pamit": ["Sip. Hati-hati nyeberangnya, {sapa}.", "Makasih udah nanya, {sapa}.", "Oke. Salam buat supir busnya."]
+  },
   "ucapan": {
     "tunggu": [
       "Bentar lagi kayaknya.",

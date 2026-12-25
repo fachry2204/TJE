@@ -16,7 +16,7 @@ const ABU := Color("6f7178")
 const TUA := Color("4c4e55")
 const PUTIH := Color("e3e6e6")
 const KREM := Color("e6dfc6")
-const POS := {"pramusapa": [Vector2(620, 800), Vector2(900, 860)], "loket": [Vector2(1130, 898), Vector2(1170, 898)], "konter": [Vector2(1165, 757), Vector2(1135, 757)], "security": [Vector2(1290, 868), Vector2(420, 868)], "cleaning": [Vector2(560, 868), Vector2(980, 790)]}
+const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "konter": [Vector2(1165, 757), Vector2(1135, 757)], "security": [Vector2(1290, 868), Vector2(420, 868)], "cleaning": [Vector2(560, 868), Vector2(980, 790)]}
 
 var kota: Kota
 var tingkat := 0
@@ -27,6 +27,7 @@ var _isi := Node3D.new()
 var _huruf: Node3D
 var _daftar := ""  ## pegawai yang sedang terpasang
 var _pegawai: Array[Orang] = []
+var pramusapa: Array[Pramusapa] = []
 var _tukang: Array[Orang] = []
 var _papan := Label3D.new()
 var _acak := RandomNumberGenerator.new()
@@ -41,7 +42,7 @@ func _init(k: Kota) -> void:
 	_papan.pixel_size = 0.0024
 	_papan.modulate = Color("ffc21c")
 	_papan.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_papan.position = Vector3(X1 + 1.6, 2.35, 21.8)
+	_papan.position = Vector3(X1 + 1.6, 2.35, 21.0)
 	_papan.visible = false
 	add_child(_papan)
 
@@ -123,13 +124,11 @@ func _balok(x: float, y: float, w: float, d: float) -> void:
 
 func _dasar(p: Perakit, t: int) -> void:
 	if t < 2:
-		for sisi: float in [1.0, -1.0]:  # satu tiang tiap arah, tepat di depan moncong bus yang berhenti
-			var t0 := Vector3(Lalin.HALTE_X / Lahan.METER + sisi * 1.2, 0.15, Z0 + 0.35 if sisi > 0 else Z1 - 0.35)
-			p.batang(t0, t0 + Vector3(0, 2.7, 0), 0.08, Color("8d9396"))
-			p.kotak(t0 + Vector3(0, 2.0, 0), Vector3(0.9, 0.75, 0.06), Color("1f78d1"))
-			for s: float in [-1.0, 1.0]:
-				_tulis("BUS\nSTOP", t0 + Vector3(0, 2.375, 0.05 * s), 0.7, 0.6, Color.WHITE, 0.0 if s > 0 else PI)
+		_tanda(p, Vector2(Lalin.HALTE_X / Lahan.METER + 1.2, Z0 + 0.35))
+		_tanda(p, Vector2(Lalin.HALTE_X / Lahan.METER - 1.2, Z1 - 0.35))
 		return
+	_tanda(p, Vector2(Lalin.HENTI_BAWAH[1] / Lahan.METER - 0.8, Z0 + 0.25))
+	_tanda(p, Vector2(Lalin.HENTI_BAWAH[-1] / Lahan.METER - 1.2, Z1 - 0.35))
 	p.kotak(Vector3(TENGAH, 0.1, ZT), Vector3(X1 - X0, LANTAI - 0.1, Z1 - Z0), Color("6a6c71"))
 	p.kotak(Vector3(TENGAH, LANTAI - 0.06, ZT), Vector3(X1 - X0 + 0.1, 0.08, Z1 - Z0 + 0.1), Color("a9a59a"))
 	if t < 4:  # belum ada dinding: garis kuning dan pagar rendah di tepi
@@ -141,6 +140,14 @@ func _dasar(p: Perakit, t: int) -> void:
 					p.batang(Vector3(a, LANTAI + 0.9, z), Vector3(a + RUAS, LANTAI + 0.9, z), 0.05, KREM)
 					for x: float in [a, a + RUAS]:
 						p.batang(Vector3(x, LANTAI, z), Vector3(x, LANTAI + 0.9, z), 0.05, KREM)
+
+## Tiang BUS STOP di depan moncong bus yang berhenti.
+func _tanda(p: Perakit, di: Vector2) -> void:
+	var t0 := Vector3(di.x, 0.15, di.y)
+	p.batang(t0, t0 + Vector3(0, 2.7, 0), 0.08, Color("8d9396"))
+	p.kotak(t0 + Vector3(0, 2.0, 0), Vector3(0.9, 0.75, 0.06), Color("1f78d1"))
+	for s: float in [-1.0, 1.0]:
+		_tulis("BUS\nSTOP", t0 + Vector3(0, 2.375, 0.05 * s), 0.7, 0.6, Color.WHITE, 0.0 if s > 0 else PI)
 
 func _ramp(p: Perakit) -> void:
 	var bidang := PackedVector2Array([Vector2(X1, 0.1), Vector2(RAMP, 0.1), Vector2(RAMP, 0.17), Vector2(X1 + 1.4, LANTAI), Vector2(X1, LANTAI)])
@@ -364,15 +371,19 @@ func atur_pegawai(daftar: Array) -> void:
 	for o in _pegawai:
 		o.queue_free()
 	_pegawai.clear()
+	pramusapa.clear()
 	var ke := {}
 	for p: Dictionary in daftar:
 		var j: Dictionary = DataGame.ambil("halte")["pegawai"]["jabatan"].filter(func(x: Dictionary) -> bool: return x["id"] == p["jabatan"])[0]
 		var i: int = ke.get(p["jabatan"], 0)
 		ke[p["jabatan"]] = i + 1
 		var o := Orang.new(j["model"][0 if p["nama"] in j["perempuan"] else 1], "tunggu")
-		var t: Vector2 = POS["konter" if p["jabatan"] == "loket" and tingkat < 5 else p["jabatan"]][i]
-		o.position = Kota.di(t.x, t.y, lantai(tingkat) + 0.02)
-		o.rotation.y = PI if t.y > 830 else 0.0
+		if p["jabatan"] == "pramusapa":
+			pramusapa.append(Pramusapa.new(o, i))
+		else:
+			var t: Vector2 = POS["konter" if p["jabatan"] == "loket" and tingkat < 5 else p["jabatan"]][i]
+			o.position = Kota.di(t.x, t.y, lantai(tingkat) + 0.02)
+			o.rotation.y = PI if t.y > 830 else 0.0
 		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"]], 0.6, 0.13, Color("ffe9a6"))
 		l.outline_size = 16
 		l.alpha_cut = Label3D.ALPHA_CUT_DISABLED  # garis tepi menutupi huruf kalau dipotong
@@ -400,7 +411,7 @@ func tandai_proyek(teks: String) -> void:
 	elif _tukang.is_empty():
 		for i in 2:
 			var o := Orang.new("raka")
-			o.position = Vector3(X1 + 1.0 + i * 1.7, 0.15, 21.7 + i * 0.4)
+			o.position = Vector3(X1 + 1.0 + i * 1.7, 0.15, 20.9 + i * 0.3)
 			o.rotation.y = -PI / 2 if i == 0 else PI
 			var p := Perakit.new()
 			p.batang(Vector3(0, 0.08, -0.08), Vector3(0, 0.08, 0.26), 0.034, Color("a87443"), 10)
