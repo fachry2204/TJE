@@ -43,6 +43,7 @@ func jeda(s: float) -> void:
 	await create_timer(s).timeout
 
 func foto(nama: String) -> void:
+	if DisplayServer.get_name() == "headless": return  # tanpa layar: alurnya saja yang diuji
 	await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(folder.path_join(nama + ".png"))
@@ -52,10 +53,10 @@ func ke(p: Vector2, dekat := 7.0) -> void:
 	var mulai := Time.get_ticks_msec()
 	d.ikut_belok = false
 	d.putar = 0.0
-	tombol(KEY_SHIFT, true)
 	while d.posisi.distance_to(p) > dekat:
 		var s: Vector2 = p - d.posisi
-		tombol(KEY_D, s.x > 5); tombol(KEY_A, s.x < -5); tombol(KEY_S, s.y > 5); tombol(KEY_W, s.y < -5)
+		tombol(KEY_SHIFT, s.length() > 40)
+		tombol(KEY_D, s.x > 3); tombol(KEY_A, s.x < -3); tombol(KEY_S, s.y > 3); tombol(KEY_W, s.y < -3)
 		await process_frame
 		if Time.get_ticks_msec() - mulai > 30000:
 			_salah("tersangkut di %s menuju %s" % [d.posisi, p])
@@ -70,7 +71,7 @@ func obrolan(nama_foto := "") -> void:
 		await ketuk(KEY_F)
 		await foto(nama_foto)
 	while d.hud.sibuk():
-		await ketuk(KEY_F if d.hud._jendela == null else KEY_FNTER)
+		await ketuk(KEY_F if d.hud._jendela == null else KEY_ENTER)
 
 func kerjakan(l: String) -> void:
 	await ke(Vector2(1764, 875)); await ketuk(KEY_F)
@@ -116,7 +117,7 @@ func kerjakan(l: String) -> void:
 				if i == 0: await foto("06_rambu")
 				if ceroboh: await ketuk(KEY_RIGHT)
 				for n in i: await ketuk(KEY_RIGHT)
-				await ketuk(KEY_FNTER)
+				await ketuk(KEY_ENTER)
 		await jeda(0.15)
 	await jeda(1.2)
 	await obrolan("07_pak_dirman_" + l if l == "pagar" else "")
@@ -124,7 +125,7 @@ func kerjakan(l: String) -> void:
 func _main() -> void:
 	change_scene_to_file("res://scenes/ui/menu.tscn")
 	await jeda(1.0); await foto("01_menu")
-	await ketuk(KEY_FNTER); await jeda(1.0)
+	current_scene._mulai(true); await jeda(1.0)
 	d = current_scene
 	await ke(Vector2(1570, 412)); await ke(Vector2(1862, 418)); await foto("02_pagi_warung")
 	await ketuk(KEY_F); await obrolan("02b_mpok_leha")
@@ -164,7 +165,7 @@ func _main() -> void:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.6); await foto("09_" + w[1])
 	d.keadaan.menit = 1319.5
-	await jeda(1.0); await foto("10_tutup_buku"); await ketuk(KEY_FNTER)
+	await jeda(1.0); await foto("10_tutup_buku"); await ketuk(KEY_ENTER)
 	if d.keadaan.hari != 2: _salah("hari tidak berganti")
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
