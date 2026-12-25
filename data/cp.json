@@ -15,6 +15,11 @@
       ["sewa_mingguan", "Sewa kontrakan per minggu (Rp)", 0, 10000000, 50000],
       ["armada/maksimal", "Bus paling banyak", 1, 12, 1],
       ["masalah/batas_menit", "Batas waktu masalah (menit game)", 10, 300, 5]]},
+    {"judul": "Jalanan", "berkas": "jalanan", "isi": [
+      ["macet/jeda_mobil", "Macet: jeda antarmobil lolos (detik)", 5, 60, 1],
+      ["macet/jeda_motor", "Macet: jeda antarmotor lolos (detik)", 2, 30, 1],
+      ["banjir/deras", "Hujan sekeras ini bikin banjir (0-1)", 0.3, 1, 0.05],
+      ["banjir/detik_surut", "Lama banjir surut (detik)", 5, 300, 5]]},
     {"judul": "Preman", "berkas": "preman", "isi": [
       ["minta_min", "Uang diminta paling sedikit (Rp)", 25000, 500000, 5000],
       ["minta_max", "Uang diminta paling banyak (Rp)", 25000, 500000, 5000],

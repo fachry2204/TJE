@@ -47,6 +47,7 @@ var _seru := Perakit.tulis("!", 0.5, 1.0, Color("ff5a36"))
 @onready var suara: Suara = $Suara
 var jalanan: SuaraKota
 var _hujan_tuju := 0.0
+var _banjir := 0.0
 var _hujan_ganti := 0.0  ## detik main sampai cuaca berubah
 var raka: Orang
 var _igram_sampai := 0.0
@@ -72,6 +73,7 @@ func _ready() -> void:
 	lalin.marah.connect(_dimarahi)
 	lalin.menabrak.connect(_tertabrak)
 	antrean.keadaan = keadaan
+	antrean.lalin = lalin
 	antrean.transform = Lahan.pose()
 	preman.transform = Lahan.pose()
 	benda.add_child(antrean)
@@ -175,15 +177,17 @@ func _process(delta: float) -> void:
 		_segarkan()
 		_simpan()
 	kota.set_jam(keadaan.menit / 60.0)
+	_urus_macet()
 	var menyeberang: Array[Vector2] = []
 	for p in kota.halte.pramusapa:
 		menyeberang.append(Vector2(p.gambar.global_position.x, p.gambar.global_position.z) * Lahan.METER)
 	if preman.gambar.visible:
 		menyeberang.append(Vector2(preman.gambar.global_position.x, preman.gambar.global_position.z) * Lahan.METER)
+	menyeberang.append_array(antrean.menyeberang())
 	lalin.maju(delta, posisi, menyeberang)
 	if _celaka:
 		return
-	pejalan.maju(delta, posisi, kamera.position)
+	pejalan.maju(delta, posisi, kamera.position, jalanan.hujan)
 	antrean.maju(delta, {1: lalin.bus_berhenti(1), -1: lalin.bus_berhenti(-1), 2: lalin.bus_berhenti(2), -2: lalin.bus_berhenti(-2)}, antrean.to_local(raka.position), keadaan, jalanan.hujan)
 	for p in kota.halte.pramusapa:
 		p.maju(delta, antrean)
@@ -216,7 +220,7 @@ func _process(delta: float) -> void:
 	if dekat != "" and hud.interaksi_ditekan():
 		_interaksi(dekat)
 
-## Hujan lewat sesekali. Baru suasana; pengaruhnya ke penumpang dan banjir dikerjakan di M3.
+## Hujan lewat sesekali. Kalau deras, jalan depan kampus terendam dan baru surut setelah reda.
 func _urus_hujan(delta: float) -> void:
 	if _hujan_ganti <= 0:
 		_hujan_ganti = _acak.randf_range(240, 540)
@@ -226,7 +230,24 @@ func _urus_hujan(delta: float) -> void:
 		_hujan_ganti = _acak.randf_range(60, 140) if _hujan_tuju > 0 else 0.0
 	jalanan.hujan = move_toward(jalanan.hujan, _hujan_tuju, delta * 0.2)
 	kota.mendung = jalanan.hujan
+	var deras := jalanan.hujan >= DataGame.nilai("jalanan", "banjir/deras")
+	_banjir = move_toward(_banjir, float(deras), delta / DataGame.nilai("jalanan", "banjir/detik_naik" if deras else "banjir/detik_surut"))
+	kota.banjir = _banjir
 	kota.becek(delta)
+
+## Macet di jam berangkat dan pulang kerja, atau karena banjir. Bus ikut tertahan, jadi penumpang makin lama menunggu.
+func _urus_macet() -> void:
+	var jam := keadaan.menit / 60.0
+	var macet: bool = (DataGame.ambil("jalanan")["macet"]["jam"] as Array).any(func(j: Array) -> bool: return jam >= j[0] and jam < j[1])
+	if macet and not lalin.macet:
+		hud.toast("Jam %s kerja, jalan mulai macet. Bus bakal telat." % ("berangkat" if jam < 12 else "pulang"))
+	var banjir := _banjir > (0.25 if lalin.banjir else 0.5)
+	if banjir != lalin.banjir:
+		hud.toast("Banjir di depan kampus! Mobil nggak bisa lewat, macet parah." if banjir else "Banjir surut. Jalan depan kampus sudah bisa dilewati.")
+	lalin.macet = macet
+	lalin.banjir = banjir
+	antrean.macet = macet
+	antrean.banjir = banjir
 
 func _jalan(arah: Vector2, delta: float) -> void:
 	var laju := LAJU
@@ -798,7 +819,8 @@ func _tampilkan_tamu() -> void:
 	var dasar := int(keadaan.tingkat()["penumpang"])
 	keadaan.pengali_tamu = tamu.pengali()
 	antrean.tamu = tamu.hadir.map(func(i: int) -> String: return tamu.nama([i]))
-	antrean.atur_jumlah(tamu.penumpang(dasar), dasar, int(keadaan.menunggu))
+	var di_jalan := 4 if Kota.ringan() else 8  # yang sedang berjalan ke dan dari halte
+	antrean.atur_jumlah(tamu.penumpang(dasar) + di_jalan, dasar + di_jalan, int(keadaan.menunggu))
 	var kini := str(keadaan.level_halte, tamu.hadir)
 	if kini == _tamu_kini:
 		return

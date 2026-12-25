@@ -83,7 +83,7 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 		_tawarkan_ojek(telinga)
 	_jeda_klakson -= delta
 	if _jeda_klakson <= 0:
-		_jeda_klakson = randf_range(5, 15)
+		_jeda_klakson = randf_range(5, 15) * (0.25 if _lalin.macet or _lalin.banjir else 1.0)
 		_bunyikan_klakson()
 
 ## Musik halte: penuh di dalam, makin pelan sampai hilang 28 m dari halte. `jarak` INF = tidak ada musik.

@@ -15,6 +15,7 @@ class Orangnya:
 	var sisi: int
 	var arah: float
 	var laju: float
+	var gaya := randi() % 5  ## saat hujan: 0 kehujanan dan bergegas, 1-3 payung, 4 jas hujan
 
 var orang: Array[Orangnya] = []
 
@@ -38,10 +39,10 @@ func siapkan(sekitar: float) -> void:
 			add_child(o.gambar)
 			orang.append(o)
 
-func maju(delta: float, raka: Vector2, kamera: Vector3) -> void:
+func maju(delta: float, raka: Vector2, kamera: Vector3, hujan := 0.0) -> void:
 	for o in orang:
 		var dulu := o.p
-		o.p.x += o.arah * o.laju * delta
+		o.p.x += o.arah * o.laju * (2.4 if hujan > 0.25 and o.gaya == 0 else 1.0) * delta
 		if o.p.x * o.arah > (Lahan.LEBAR_DUNIA + UJUNG if o.arah > 0 else UJUNG):
 			o.p.x = -UJUNG if o.arah > 0 else Lahan.LEBAR_DUNIA + UJUNG
 			dulu = o.p
@@ -55,5 +56,6 @@ func maju(delta: float, raka: Vector2, kamera: Vector3) -> void:
 		var gerak := o.p - dulu
 		if gerak != Vector2.ZERO:
 			o.gambar.rotation.y = lerp_angle(o.gambar.rotation.y, atan2(gerak.x, gerak.y), minf(delta * 8, 1))
+		o.gambar.hujan(0 if hujan <= 0.25 else 2 if o.gaya == 4 else mini(o.gaya, 1))
 		if o.gambar.position.distance_to(kamera) < 34.0:  # lebih jauh dari ini orangnya tidak digambar
 			o.gambar.langkah(gerak.length() / Lahan.METER, delta)

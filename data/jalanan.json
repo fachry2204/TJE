@@ -1,5 +1,7 @@
 {
   "biaya_rs": {"mobil": 1000000, "bus": 1000000, "motor": 500000},
+  "macet": {"jam": [[6.5, 9], [16.5, 19]], "jeda_mobil": 16, "jeda_motor": 6},
+  "banjir": {"deras": 0.8, "detik_naik": 40, "detik_surut": 45},
   "teriak": {
     "motor": ["Woi! Nyebrang liat-liat!", "Mata dipake, Bang!", "Buset, nyelonong aja!", "Minggir woi, rem gue blong nih!", "Zebra cross noh di sono!"],
     "mobil": ["Woi, mau mati lu?!", "Jalanan bapak lu apa?!", "Nyebrang di zebra cross dong!", "Punya mata nggak sih?!", "Cat mobil gue baru nih!"],

@@ -9,12 +9,23 @@ var ubah := Transform3D.IDENTITY  ## dipakai untuk menghadapkan bangunan ke sela
 func _init() -> void:
 	_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 
+## Debu dan bekas air di semua permukaan, supaya tidak ada yang tampak baru keluar dari pabrik.
+static func kotori(m: BaseMaterial3D, meter: float) -> void:
+	m.detail_enabled = true
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.detail_albedo = load("res://aset/pbr/noda.jpg")
+	m.uv2_triplanar = true
+	m.uv2_triplanar_sharpness = 6.0
+	m.uv2_scale = Vector3.ONE / meter
+
 static func bahan(kasar := 0.85) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
 	m.roughness = kasar
 	m.metallic_specular = 0.3
+	kotori(m, 4.0)
 	return m
 
 ## Bahan foto (Poly Haven) yang menempel menurut letak di dunia, dikalikan warna tiap sisi.
@@ -32,6 +43,7 @@ static func foto(nama: String, meter := 2.0, relief := 1.0) -> ORMMaterial3D:
 	m.uv1_scale = Vector3.ONE / meter
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
+	kotori(m, 9.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return m
 

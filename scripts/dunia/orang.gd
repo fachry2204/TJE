@@ -14,6 +14,8 @@ const DUDUK_BONCENG := {"UpLeg": Vector3(.32, -.3, 1), "Leg": Vector3(0, -1, -.1
 
 static var _gerak: AnimationLibrary
 static var _bahan_kaus: Dictionary = {}
+const WARNA_HUJAN := ["1f3f73", "a3232b", "3d7ea6", "2c7a53", "d9a21b", "6b3f7d"]
+static var _mesh_hujan: Dictionary = {}
 
 var alat: BoneAttachment3D  ## pegangan di tangan kanan
 var _tulang: Skeleton3D
@@ -23,6 +25,9 @@ var _diam := 1.0
 var _lama := 0.0
 var _model: Node3D
 var _berdiri_y := 0.0
+var _gaya_hujan := 0  ## 0 biasa, 1 payung, 2 jas hujan
+var _benda_hujan: MeshInstance3D
+var _akhiran := ""  ## "_payung" = gerakan dengan tangan kanan memegang payung
 
 static func sembarang(r: RandomNumberGenerator, fans := false) -> String:
 	return "fans%d" % r.randi_range(1, 5) if fans else str(WARGA[r.randi() % WARGA.size()])
@@ -38,6 +43,10 @@ static func _ambil_gerak() -> AnimationLibrary:
 			_tegakkan(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0])
 		for n in _gerak.get_animation_list():
 			_luruskan_tangan(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0], n)
+		for n in _gerak.get_animation_list():
+			var a: Animation = _gerak.get_animation(n).duplicate(true)
+			_angkat_payung(a, asal.find_children("*", "Skeleton3D")[0])
+			_gerak.add_animation(n + "_payung", a)
 		asal.free()
 	return _gerak
 
@@ -81,6 +90,21 @@ static func _luruskan_tangan(a: Animation, t: Skeleton3D, gerak: String) -> void
 				var maju := (_maju_paha(a, t, seberang, a.track_get_key_time(i, k)) - 0.15) * ayun if ayun > 0 else 0.0
 				tuju = _menggantung(t, t.get_bone_parent(b), maju, gerak == "lari").inverse() * _menggantung(t, b, maju, gerak == "lari")
 			a.track_set_key_value(i, k, (a.track_get_key_value(i, k) as Quaternion).slerp(tuju, 0.95 if lengan else 0.75))
+
+static func _angkat_payung(a: Animation, t: Skeleton3D) -> void:
+	for i in a.get_track_count():
+		var nama := a.track_get_path(i).get_concatenated_subnames()
+		if a.track_get_type(i) == Animation.TYPE_ROTATION_3D and nama in ["RightArm", "RightForeArm", "RightHand"]:
+			var b := t.find_bone(nama)
+			var q := _pegang(t, t.get_bone_parent(b)).inverse() * _pegang(t, b)
+			for k in a.track_get_key_count(i):
+				a.track_set_key_value(i, k, q)
+
+## Arah tulang lengan kanan di ruang tokoh saat memegang gagang payung di depan dada.
+static func _pegang(t: Skeleton3D, b: int) -> Quaternion:
+	var dasar := t.get_bone_global_rest(b).basis
+	var arah: Vector3 = {"RightArm": Vector3(-0.22, -1, 0.12), "RightForeArm": Vector3(0.12, 0.62, 0.8), "RightHand": Vector3(0.15, 0.75, 0.6)}.get(t.get_bone_name(b), dasar.y)
+	return (Quaternion(dasar.y.normalized(), arah.normalized()) * dasar.get_rotation_quaternion()).normalized()
 
 ## Seberapa jauh paha terayun ke depan pada saat `w`.
 static func _maju_paha(a: Animation, t: Skeleton3D, paha: String, w: float) -> float:
@@ -297,6 +321,50 @@ func berdiri() -> void:
 	_model.position.y = _berdiri_y
 	_main.play(_santai, 0.2)
 
+## Perlengkapan hujan: 0 tidak ada, 1 payung, 2 jas hujan. Hanya untuk tokoh yang berdiri.
+func hujan(gaya: int) -> void:
+	if gaya == _gaya_hujan:
+		return
+	_gaya_hujan = gaya
+	if _benda_hujan:
+		_benda_hujan.queue_free()
+		_benda_hujan = null
+	_akhiran = "_payung" if gaya == 1 else ""
+	_diam = 0.0  # gerakan diam dipasang lagi dengan tangan yang benar
+	if gaya == 0:
+		return
+	_benda_hujan = MeshInstance3D.new()
+	var kunci := [gaya, WARNA_HUJAN.pick_random()]
+	if not _mesh_hujan.has(kunci):
+		_mesh_hujan[kunci] = _payung(Color(kunci[1])) if gaya == 1 else _jas(Color(kunci[1]))
+	_benda_hujan.mesh = _mesh_hujan[kunci]
+	_benda_hujan.visibility_range_end = 34
+	if gaya == 1:
+		_benda_hujan.transform.basis = Basis(_pegang(_tulang, _tulang.find_bone("RightHand")).inverse() * Quaternion(Vector3.UP, Vector3(0.12, 1, -0.24).normalized()))
+		alat.add_child(_benda_hujan)
+	else:  # ukurannya mengikuti tinggi bahu, jadi pas juga untuk anak-anak
+		var bahu := (_model.global_transform.affine_inverse() * _tulang.global_transform * _tulang.get_bone_global_rest(_tulang.find_bone("LeftArm"))).origin
+		_benda_hujan.scale = Vector3(1, 1, 0.78) * bahu.y / 1.33
+		_benda_hujan.position.y = 0.085 * _tulang.motion_scale
+		_model.add_child(_benda_hujan)
+
+static func _payung(warna: Color) -> ArrayMesh:
+	var p := Perakit.new()
+	p.silinder(Vector3(0, -0.14, 0), Vector3(0, 0.92, 0), 0.009, 0.009, Color("3a3c40"), 6)
+	p.silinder(Vector3(0, -0.2, 0), Vector3(0, -0.06, 0), 0.017, 0.017, Color("2a1d14"), 6)
+	p.silinder(Vector3(0, 0.66, 0), Vector3(0, 0.80, 0), 0.58, 0.40, warna, 8)
+	p.silinder(Vector3(0, 0.80, 0), Vector3(0, 0.88, 0), 0.40, 0.02, warna, 8)
+	return p.mesh()
+
+## Ponco kelelawar: longgar dari bahu sampai lutut, dengan tudung.
+static func _jas(warna: Color) -> ArrayMesh:
+	var p := Perakit.new()
+	p.silinder(Vector3(0, 0.62, 0), Vector3(0, 1.16, 0), 0.40, 0.34, warna, 14)
+	p.silinder(Vector3(0, 1.16, 0), Vector3(0, 1.36, 0), 0.34, 0.27, warna, 14)
+	p.silinder(Vector3(0, 1.36, 0), Vector3(0, 1.47, 0), 0.27, 0.09, warna, 14)
+	p.bola(Vector3(0, 1.56, -0.035), Vector3(0.135, 0.17, 0.125), warna, 7, 12)
+	return p.mesh(Perakit.kilap)
+
 func ayun_palu() -> void:
 	_main.play("palu", 0.08, 3.2)
 	_main.seek(0.5)
@@ -307,17 +375,17 @@ func langkah(jarak: float, delta: float) -> bool:
 		return false
 	_diam = _diam + delta if jarak <= 0.0 else 0.0
 	if _diam > 0.08:
-		if _main.current_animation != _santai:
-			_main.play(_santai, 0.25)
+		if _main.current_animation != _santai + _akhiran:
+			_main.play(_santai + _akhiran, 0.25)
 		return false
 	if jarak <= 0.0:
 		return false
 	var laju := jarak / delta
 	var gaya := "lari" if laju > 3.0 else "jalan"
-	if _main.current_animation != gaya:
-		_main.play(gaya, 0.18)
+	if _main.current_animation != gaya + _akhiran:
+		_main.play(gaya + _akhiran, 0.18)
 	_main.speed_scale = 1.0
-	_main.play(gaya, -1, laju / float(LAJU[gaya]))
+	_main.play(gaya + _akhiran, -1, laju / float(LAJU[gaya]))
 	var t := _main.current_animation_position / _main.current_animation_length
 	var tapak := int(t * 2) != int(_lama * 2)
 	_lama = t

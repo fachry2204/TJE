@@ -15,6 +15,7 @@
 | `aset/model/ojol2.glb`, `aset/model/tamu1.glb`, `aset/model/tamu3.glb` | Dibuat pemilik proyek lewat Meshy, diringankan dan diberi rangka oleh `alat/blender/meshy.py` | Mengikuti paket Meshy pemilik. PERLU DICEK sebelum rilis |
 | Tokoh lain gaya baru di `aset/model` | Buatan sendiri, dipahat `alat/blender/tokoh.py`; tangan, kaki, dan rangka dari MakeHuman/MPFB | Milik proyek; MakeHuman CC0 |
 | Kendaraan di `aset/model`, termasuk `bus_kecil.glb` | Buatan sendiri, `alat/blender/kendaraan.py` | Milik proyek |
+| `aset/pbr/noda.jpg` | Buatan sendiri, `alat/noda.py` | Milik proyek |
 | `aset/font/Barlow-*.ttf` | Barlow, The Barlow Project Authors | SIL OFL 1.1 (`aset/font/OFL.txt`) |
 
 Letak dan ukuran bangunan mengacu ke OpenStreetMap (ODbL, © kontributor OpenStreetMap).

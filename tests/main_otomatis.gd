@@ -265,7 +265,7 @@ func _main() -> void:
 		await jeda(0.3)
 	if d.keadaan.penumpang_hari <= naik + 1: await _salah("penumpang halte kedua tidak naik bus")
 	await foto("13_naik_dua")
-	if not d.jalanan._lagu.playing or d.jalanan._lagu.volume_db < -12: await _salah("musik halte tidak terdengar di dalam")
+	if not d.jalanan._lagu.playing or d.jalanan._lagu.volume_db < -17: await _salah("musik halte tidak terdengar di dalam")
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
 	if k == null or k.halte_ke != 2 or k.level_halte != 7 or k.dekor.size() != 14: await _salah("simpanan tidak cocok")

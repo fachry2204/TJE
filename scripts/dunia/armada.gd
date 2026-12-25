@@ -55,6 +55,7 @@ func _init(model: String, warna := "") -> void:
 	_jari = _roda[0].position.y
 	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 70)
 	var g: MeshInstance3D = _badan
+	_poles(g.mesh)
 	for i in g.mesh.get_surface_count():
 		# Lampu depan motor wajib menyala siang malam; lampu mobil dan bus ikut Kota.set_jam.
 		if g.mesh.surface_get_material(i).resource_name == "lampu":
@@ -64,12 +65,26 @@ func _init(model: String, warna := "") -> void:
 			if g.mesh.surface_get_material(i).resource_name == "cat":
 				g.set_surface_override_material(i, _bahan_cat(warna))
 
+## Kaca memantulkan langit, dan bodi tidak semulus mobil baru. Bahannya dipakai bersama, jadi cukup sekali per model.
+static func _poles(m: Mesh) -> void:
+	for i in m.get_surface_count():
+		var b := m.surface_get_material(i) as StandardMaterial3D
+		if b == null or b.detail_enabled:
+			continue
+		match b.resource_name:
+			"kaca":
+				b.metallic = 0.55
+				b.roughness = 0.06
+			"putih", "livery", "rinci", "cat", "plastik":
+				Perakit.kotori(b, 9.0)
+
 static func _bahan_cat(warna: String) -> StandardMaterial3D:
 	if not _cat.has(warna):
 		var b := StandardMaterial3D.new()
-		b.albedo_color = Color(warna)
-		b.metallic = 0.25
-		b.roughness = 0.34
+		b.albedo_color = Color(warna) * 0.88
+		b.metallic = 0.4
+		b.roughness = 0.24
+		Perakit.kotori(b, 9.0)
 		b.clearcoat_enabled = true
 		b.clearcoat = 0.9
 		b.clearcoat_roughness = 0.06
@@ -206,12 +221,18 @@ static func motor(ke: int, penumpang := true) -> Armada:
 		n._badan.rotation.x = 0.13  # bertumpu pada standar samping
 	return n
 
-func _naikkan(siapa: String, x: float, tinggi: float, pose: Dictionary, helm: String) -> void:
+func _naikkan(siapa: String, x: float, tinggi: float, pose: Dictionary, helm: String) -> Orang:
 	var o := Orang.new(siapa, "", pose, tinggi)
 	o.position.x = x
 	o.rotation.y = PI / 2
 	_badan.add_child(o)
 	o.pakai_helm(_bahan_cat(helm))
+	return o
+
+## Ojek online yang sedang mengantar orang ini. Mengembalikan [motor, yang dibonceng].
+static func ojek(siapa: String) -> Array:
+	var n := motor(6)
+	return [n, n._naikkan(siapa, -0.66, 0.92, Orang.DUDUK_BONCENG, HIJAU)]
 
 ## Dua daun melipat ke dalam seperti pintu bus, satu daun (angkot) menggeser ke belakang.
 func buka_pintu(buka: bool, delta: float) -> void:

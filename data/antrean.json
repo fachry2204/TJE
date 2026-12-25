@@ -1,4 +1,5 @@
 {
+  "ojek": 0.25,
   "senang_detik": 14,
   "kesal_detik": 26,
   "marah_detik": 46,
@@ -90,6 +91,10 @@
     "naik_cepat": ["Wih, cepet juga busnya. Mantap!", "Baru dateng langsung naik. Rezeki!", "Gini dong, nggak pake lama.", "Makasih ya, Pak. Lancar hari ini."],
     "naik_lama": ["Akhirnya!", "Alhamdulillah, dateng juga.", "Nah, gitu kek dari tadi.", "Semoga dapet duduk."],
     "turun": ["Kiri, Bang! Eh, ini bus ya.", "Sampai juga. Laper.", "Permisi, numpang lewat.", "Makasih, Pak Sopir!", "Ke kampus lewat mana ya?"],
+    "ojek": ["Makasih, Bang. Bintang lima ya!", "Sini aja, Bang. Haltenya di seberang.", "Pas ya, Bang. Makasih!"],
+    "macet": ["Macet lagi, macet lagi. Jam segini mah gitu.", "Busnya kelihatan tuh, tapi nggak maju-maju.", ["Bilang apa ke bos nih?", "Bilang macet. Tiap hari juga percaya."], "Mending jalan kaki, serius deh."],
+    "marah_macet": ["Woi, jalan dong! Udah macet, busnya nggak ada!", "Tiap jam kerja begini terus! Siapa yang ngatur sih?!", "Telat lagi gue! Potong gaji lagi!", "Bus kejebak macet terus, kapan nyampenya?!"],
+    "banjir": ["Depan kampus kerendem, mobil nggak bisa lewat!", "Banjir lagi! Got-nya mampet kali.", ["Busnya bisa lewat nggak?", "Mobil aja mundur semua, Bang."], "Alamat nginep di halte ini mah."],
     "hujan": ["Yah, ujan. Jemuran gue!", "Payung ketinggalan, komplit dah.", ["Neduh sini, Mbak.", "Makasih, Mas. Basah semua nih."], "Kalau ujan gini pasti macet."],
     "siang": ["Panas bener, kayak di wajan.", "Es teh seberang manggil-manggil nih.", "Keringetan duluan sebelum nyampe."],
     "pagi": ["Masih ngantuk, udah harus ngantor.", "Baru bangun, udah pengen pulang.", "Belum ngopi, jangan diajak ngomong dulu."],

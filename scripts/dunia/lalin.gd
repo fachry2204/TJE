@@ -53,8 +53,17 @@ class Kendaraan:
 	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
 	var gambar: Armada
 	var jeda_marah := 0.0
+	var lolos := false  ## sudah lewat titik macet
 
 var _tahu_bulat := true  ## satu mobil Tahu Bulat selalu ada di jalan
+
+## Jam berangkat dan pulang kerja: kendaraan hanya lolos satu-satu di titik ini, jadi antreannya memanjang ke depan halte.
+var macet := false
+## Jalan depan kampus terendam: tidak ada yang bisa lewat.
+var banjir := false
+const SUMBAT := {1: 2420.0, -1: 330.0}  ## koordinat halte pertama
+const BANJIR := {1: -110.0, -1: 480.0}  ## tepi genangan dari tiap arah
+var _jeda_lolos := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
 ## Tiap lajur terurut dari yang paling depan.
 var lajur: Array[Array] = []
@@ -102,6 +111,7 @@ func atur_bus(armada: Array) -> void:
 func _ke_belakang(k: Kendaraan, isi: Array, luar: float) -> void:
 	k.s = minf(-luar, isi[-1].s - isi[-1].panjang / 2 - k.panjang / 2 - randf_range(120, 420))
 	k.henti = -1.0
+	k.lolos = false
 
 func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
 	var k := Kendaraan.new()
@@ -176,6 +186,14 @@ func buka_pandangan(kamera: Vector3) -> void:
 		for k: Kendaraan in l:
 			k.gambar.visible = not _kotak(k).grow(0.1).has_point(kamera)
 
+## Tidak ada badan kendaraan di zebra cross halte, sisi utara atau selatan.
+func zebra_kosong(utara: bool) -> bool:
+	for i: int in ([0, 1, 2] if utara else [3, 4, 5]):
+		for k: Kendaraan in lajur[i]:
+			if absf(x_dari(k.s, LAJUR[i]["arah"]) - Lahan.ZEBRA.get_center().x) < (k.panjang + Lahan.ZEBRA.size.x) / 2 + 17:  # moncong yang sudah lewat garis henti
+				return false
+	return true
+
 static func _kotak(k: Kendaraan) -> AABB:
 	var u := Vector3(k.panjang / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.lewat] / Lahan.METER)
 	return AABB(k.gambar.position - Vector3(u.x / 2, 0, u.z / 2), u)
@@ -216,6 +234,11 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 		for z: Rect2 in [Lahan.ZEBRA, Lahan.ZEBRA_KAMPUS]:
 			if ([raka] + penyeberang).any(func(o: Vector2) -> bool: return z.has_point(o) and (o.y < 745 if arah > 0 else o.y > 905)):
 				garis.append(x_dari(z.position.x if arah > 0 else z.end.x, arah) - 24)
+		if banjir:
+			garis.append(x_dari(BANJIR[arah], arah))
+		var sumbat := x_dari(Lahan.ke_halte(Vector2(SUMBAT[-arah if Lahan.kedua else arah], 0)).x, arah)
+		var mulut := x_dari(Lahan.ZEBRA.position.x if arah > 0 else Lahan.ZEBRA.end.x, arah) - 24
+		_jeda_lolos[i] -= delta
 		for n in isi.size():
 			var k: Kendaraan = isi[n]
 			var depan: float = k.s + k.panjang / 2
@@ -225,6 +248,14 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 			for g in garis:
 				if depan <= g + 6:
 					ruang = minf(ruang, g - depan)
+			if macet and not k.lolos and depan <= sumbat + 6:
+				ruang = minf(ruang, sumbat - depan)
+				if _jeda_lolos[i] <= 0 and sumbat - depan < 30:
+					k.lolos = true
+					_jeda_lolos[i] = DataGame.nilai("jalanan", "macet/jeda_motor" if k.jenis == "motor" else "macet/jeda_mobil")
+			# Kalau di seberang belum ada tempat, tidak berhenti di atas zebra cross.
+			if n > 0 and depan <= mulut + 6 and isi[n - 1].laju < 40 and isi[n - 1].s - isi[n - 1].panjang / 2 < mulut + Lahan.ZEBRA.size.x + 48 + k.panjang:
+				ruang = minf(ruang, mulut - depan)
 			var halte: float = x_dari(Lahan.ke_halte(Vector2(henti_bawah(-arah if Lahan.kedua else arah) if di_bawah(k.model) else HALTE_X, 0)).x, arah) - PINTU.get(k.model, 0.0)
 			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
 				ruang = minf(ruang, halte - k.s)

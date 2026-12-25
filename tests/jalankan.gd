@@ -284,13 +284,78 @@ func _init() -> void:
 	Lahan.tingkat = 1
 	cek([500, 900, 1300, 1600].all(func(x: int) -> bool: return range(440, 1210, 3).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(x, y), []))), "dari halte awal bisa langsung menyeberang ke dua sisi")
 
+	print("Macet dan banjir")
+	var arus := {}
+	for apa: String in ["lancar", "macet", "banjir"]:
+		seed(7)
+		var lj := Lalin.new()
+		lj.siapkan(null, ["byd", "byd"])
+		for n in 60 * 60: lj.maju(1 / 60.0, Vector2.ZERO)
+		lj.macet = apa == "macet"
+		lj.banjir = apa == "banjir"
+		var laju_rata := 0.0
+		var tembus := false
+		var di_banjir := 0
+		for n in 60 * 120:
+			lj.maju(1 / 60.0, Vector2.ZERO)
+			for i in 6:
+				for j in lj.lajur[i].size():
+					var v: Lalin.Kendaraan = lj.lajur[i][j]
+					laju_rata += v.laju / 400000
+					if j > 0: tembus = tembus or lj.lajur[i][j - 1].s - v.s < (lj.lajur[i][j - 1].panjang + v.panjang) / 2
+					var xk := Lalin.x_dari(v.s, Lalin.LAJUR[i]["arah"])
+					if n > 60 * 25 and xk > -60 and xk < 430: di_banjir += 1
+		arus[apa] = laju_rata
+		cek(not tembus and (di_banjir == 0) == (apa == "banjir"), "%s: kendaraan tidak saling tembus%s" % [apa, ", tidak ada yang lewat genangan" if apa == "banjir" else ""])
+		lj.free()
+	cek(arus["macet"] < arus["lancar"] * 0.75 and arus["banjir"] < arus["macet"], "jam kerja jalan melambat, banjir macet parah")
+	for dua: bool in [false, true]:
+		seed(7)
+		Lahan.tingkat = 7
+		Lahan.kedua = dua
+		var lz := Lalin.new()
+		lz.siapkan(null, ["byd", "byd"])
+		var az := Antrean.new()
+		root.add_child(az)
+		az.keadaan = Keadaan.new()
+		az.lalin = lz
+		az._data = az._data.duplicate()
+		az._data["ojek"] = 1.0
+		az.keadaan.armada = ["byd", "byd"]
+		az.keadaan.sudah_mulai = true
+		az.atur_jumlah(16, 16)
+		var ketabrak := 0
+		var sampai := 0
+		var jalan_bebas := 0.0
+		var ojek := false
+		for n in 60 * 150:
+			az.keadaan.menunggu = 12
+			lz.maju(1 / 60.0, Vector2.ZERO, az.menyeberang())
+			az.maju(1 / 60.0, {}, Vector3.ZERO, az.keadaan, 1.0)
+			ojek = ojek or az._ojek != null
+			jalan_bebas += 1.0 if az.menyeberang().is_empty() else 0.0
+			for p in az.orang:
+				var zp := Vector2(p.gambar.position.x, p.gambar.position.z)
+				if p.keadaan == "antre" and p != az._diantar and Antrean._di_zebra(zp) and lz.di_titik(Lahan.ke_halte(zp * Lahan.METER)): ketabrak += 1
+		sampai = az.baris[1].filter(func(p: Antrean.Penumpang) -> bool: return p.jalur.is_empty()).size() + az.baris[-1].filter(func(p: Antrean.Penumpang) -> bool: return p.jalur.is_empty()).size()
+		cek(ketabrak == 0 and sampai >= 8 and jalan_bebas > 60 * 60 and ojek, "halte %d: penumpang menyeberang bergiliran tanpa ditabrak dan sampai di peron, ada yang diantar ojek (%d, %d, %d)" % [2 if dua else 1, ketabrak, sampai, jalan_bebas / 60])
+		var kiri := az.orang.map(func(p: Antrean.Penumpang) -> int: return p.gambar._gaya_hujan)
+		cek(kiri.all(func(g: int) -> bool: return g != 1), "halte %d: payung ditutup di bawah atap" % (2 if dua else 1)) if az.orang.all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "luar" or p.jalur.is_empty()) else null
+		az.queue_free()
+		lz.free()
+	Lahan.kedua = false
+	Lahan.tingkat = 1
+
 	print("Antrean")
 	for t: int in [1, 7]:
 		Lahan.tingkat = t
 		var an := Antrean.new()
 		root.add_child(an)
+		an.lalin = Lalin.new()
+		an.lalin.siapkan()
+		for l in an.lalin.lajur: l.clear()
 		an._acak.seed = 3
-		an.atur_jumlah(12, 12)
+		an.atur_jumlah(20, 12)
 		var ka := Keadaan.new()
 		an.keadaan = ka
 		var barat := Antrean.kunci("kecil", -1)
@@ -300,6 +365,9 @@ func _init() -> void:
 		var curang := false
 		var turun := false
 		var melayang := false
+		var hilang_di_halte := false
+		var lewat_zebra := false
+		var tampak := {}
 		for n in 60 * 130:
 			var w := n / 60.0
 			# Bus tiap 40 detik, pintu terbuka 7,5 detik, hanya ke timur; sisi barat dibiarkan menunggu.
@@ -315,12 +383,18 @@ func _init() -> void:
 			curang = curang or (ka.penumpang_hari > dulu_hari and not an.orang.any(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "naik"))
 			for p in an.orang:
 				turun = turun or p.keadaan == "pulang"
-				melayang = melayang or p.gambar.visible and (p.gambar.position.y > 1.1 or p.gambar.position.y < 0.1)
+				melayang = melayang or p.gambar.visible and (p.gambar.position.y > 1.1 or absf(p.gambar.position.y - Antrean._tinggi(p.sisi, Vector2(p.gambar.position.x, p.gambar.position.z))) > 0.4)
+				var gp := p.gambar.position
+				if n > 0 and tampak.has(p) and tampak[p][0] != p.gambar.visible and tampak[p][1] != "naik" and not (p.gambar.visible and p.keadaan == "pulang"):
+					hilang_di_halte = hilang_di_halte or absf(gp.z - 20.7) < 9
+				lewat_zebra = lewat_zebra or Antrean._di_zebra(Vector2(gp.x, gp.z))
+				tampak[p] = [p.gambar.visible, p.keadaan]
 		cek(naik.size() >= 5 and turun, "tingkat %d: penumpang antre, naik satu-satu, dan ada yang turun" % t)
 		cek(an.baris[barat].size() > 0 and an.baris[barat].all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre") and an.baris[barat].any(func(p: Antrean.Penumpang) -> bool: return p.marah), "tingkat %d: yang kelamaan menunggu jadi marah" % t)
 		cek(not curang and ka.penumpang_hari >= 5 and ka.masuk_hari == ka.penumpang_hari * 15000, "tingkat %d: penumpang dan uang bertambah hanya saat ada yang naik" % t)
 		cek(absi(an.jumlah_antre() - int(ka.menunggu)) <= 2 or an.jumlah_antre() >= 9, "tingkat %d: antrean di layar sama dengan angka Menunggu" % t)
-		cek(not melayang and an.orang.size() == 12, "tingkat %d: kaki penumpang di lantai, jumlahnya tetap" % t)
+		cek(not hilang_di_halte and lewat_zebra, "tingkat %d: penumpang jalan kaki lewat zebra cross, tidak muncul atau hilang di halte" % t)
+		cek(not melayang and an.orang.size() == 20, "tingkat %d: kaki penumpang di lantai, jumlahnya tetap" % t)
 		an.atur_jumlah(40, 12)
 		an.atur_jumlah(3, 12)
 		cek(an.orang.size() == 3 and an.baris[1].size() + an.baris[-1].size() + an.baris[2].size() + an.baris[-2].size() <= 3, "tingkat %d: jumlah penumpang bisa naik turun" % t)

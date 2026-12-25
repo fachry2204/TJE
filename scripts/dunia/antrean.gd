@@ -8,6 +8,11 @@ const PAS := 0.78  ## jarak antarorang dalam antrean
 const PER_SISI := 10  ## antrean lebih panjang dari ini menabrak tong sampah dan loket
 const MASUK := Vector2(41.0, 19.4)
 const LAJU := 1.5
+const LAJU_JALAN := 1.9  ## di trotoar dan zebra cross
+## Tempat penumpang muncul dan menghilang: gang kontrakan, gerbang showroom, dan ujung kedua trotoar.
+const JAUH: Array[Vector2] = [Vector2(80, 8.9), Vector2(80, 32.2)]
+const TROTOAR := {1: 8.9, -1: 32.2}
+const TURUN_OJEK := Vector2(55.6, 30.7)
 const DENGAR := 14.0  ## ucapan hanya dibuat sedekat ini dari pemain
 
 class Penumpang:
@@ -26,6 +31,9 @@ class Penumpang:
 	var ucapan: Label3D
 	var model := ""
 	var nama := ""
+	var rute: Array[Vector2] = []  ## jalur lengkap dari tempat muncul, untuk berbalik di tengah jalan
+	var tahan := false  ## di tepi zebra cross, menunggu giliran
+	var gaya := 0  ## saat hujan: 0 lari kehujanan, 1 payung, 2 jas hujan
 	var tujuan := ""  ## jawabannya sama selama ia masih orang yang sama
 
 var orang: Array[Penumpang] = []
@@ -36,11 +44,22 @@ var puas := 0.0
 var _data: Dictionary = DataGame.ambil("antrean")
 var _bus := {1: {}, -1: {}, 2: {}, -2: {}}  ## kunjungan yang sedang berjalan: sisa muat dan jeda naik
 var keadaan: Keadaan
+var lalin: Lalin
 var _jeda_datang := 0.0
 var _acak := RandomNumberGenerator.new()
 var _bicara := 2.0
 var tamu: Array = []  ## nama Tamu Istimewa yang sedang di halte; selama ada, semua penumpang senang dan membicarakannya
 var _terakhir: Array = []
+var macet := false
+var banjir := false
+var _hujan := 0.0
+var _pemain := Vector3.ZERO
+var _zebra := 0.0  ## detik; di atas 0 = giliran penumpang menyeberang, supaya jalan tidak tertahan terus
+var _ojek: Armada
+var _bonceng: Orang
+var _diantar: Penumpang
+var _laju_ojek := 0.0
+var _jeda_ojek := 0.0
 
 ## `jumlah` = orang yang disiapkan untuk ditampilkan; yang benar-benar terlihat mengikuti Keadaan.menunggu.
 func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
@@ -72,6 +91,9 @@ func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 		_antre(p)
 		# Yang pertama sudah berdiri di tempatnya, supaya halte tidak kosong saat game dibuka.
 		p.jalur.clear()
+		if p == _diantar:
+			_diantar = null
+		p.gambar.visible = true
 		var t := _tempat(p)
 		p.gambar.position = titik(t)
 		p.tunggu = _acak.randf_range(0, 14)
@@ -130,13 +152,9 @@ func _tempat(p: Penumpang) -> Vector2:
 		return pintu(p.sisi) + Vector2((i % 8 + 0.5) * PAS, -ke_bus(p.sisi) * 0.7 * (i / 8 + 1))
 	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 6) * 1.3), Halte.ZT + p.sisi * (-0.55 - 0.3 * (i / 6 % 2)))
 
-## Jalan dari ramp ke dalam: lewat celah gate paling utara. Yang naik dari trotoar datang dari gang kontrakan atau gerbang showroom.
+## Jalan dari ramp ke dalam: lewat celah gate paling utara.
 static func jalan_masuk(sisi: int) -> Array[Vector2]:
-	var j: Array[Vector2] = []
-	if absi(sisi) == 2:
-		j.append(Vector2(_gang(), 9.0) if sisi > 0 else Vector2(24, 32.2))
-		return j
-	j.append(Vector2(32.6, 19.6))
+	var j: Array[Vector2] = [Vector2(32.6, 19.6)]
 	j.append_array([Vector2(29.6, 19.66), Vector2(27.9, 19.66)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
 	if sisi < 0:
 		j.append(Vector2(27.3, 21.3))
@@ -145,9 +163,52 @@ static func jalan_masuk(sisi: int) -> Array[Vector2]:
 static func _gang() -> float:
 	return 45.75 if Lahan.kedua else 39.25
 
-## Tempat orang muncul dan menghilang.
-static func asal(sisi: int) -> Vector2:
-	return MASUK if absi(sisi) == 1 else Vector2(_gang(), 4.4) if sisi > 0 else Vector2(24, 34.5)
+## Ujung trotoar dipakai hanya kalau jauh dari pemain, supaya tidak ada yang muncul di depan mata.
+func _asal(sisi: int) -> Vector2:
+	var a: Array[Vector2] = [Vector2(_gang(), 4.4), Vector2(24, 34.5)]
+	a.append_array(JAUH.filter(func(t: Vector2) -> bool: return t.distance_to(Vector2(_pemain.x, _pemain.z)) > 34))
+	if absi(sisi) == 2:  # ke bus kecil: langsung dari trotoar yang sama
+		a = a.filter(func(t: Vector2) -> bool: return (t.y < 20) == (sisi > 0))
+	return a[_acak.randi() % a.size()]
+
+## Seluruh jalan kaki dari `mulai`: trotoar, zebra cross, ramp, sampai lewat gate; atau sampai trotoar tempat bus kecil berhenti.
+func _rute(sisi: int, mulai: Vector2) -> Array[Vector2]:
+	var r: Array[Vector2] = [mulai]
+	var tepi := 1 if mulai.y < 20 else -1
+	if not mulai in JAUH and mulai != TURUN_OJEK:
+		r.append(Vector2(mulai.x, TROTOAR[tepi]))
+	if absi(sisi) == 1 or signi(sisi) != tepi:
+		var x := _acak.randf_range(50.95, 51.5)
+		r.append(Vector2(x, r[-1].y))
+		r.append(Vector2(x, MASUK.y if absi(sisi) == 1 else TROTOAR[signi(sisi)]))
+	if absi(sisi) == 1:
+		r.append(MASUK)
+		r.append_array(jalan_masuk(sisi))
+	return r
+
+## Di aspal zebra cross. Zebra-nya simetris, jadi sama untuk kedua halte.
+static func _di_zebra(t: Vector2) -> bool:
+	t *= Lahan.METER
+	return Lahan.ZEBRA.has_point(t) and (t.y < 745 or t.y > 905)
+
+## Titik peta yang harus ditunggu kendaraan: yang sedang menyeberang, dan yang sudah dapat giliran di tepi jalan.
+func menyeberang() -> Array[Vector2]:
+	var h: Array[Vector2] = []
+	for p in orang:
+		if p.keadaan == "luar" or p == _diantar:
+			continue
+		var t := Vector2(p.gambar.position.x, p.gambar.position.z)
+		if p.tahan and _zebra > 0:
+			t = t.move_toward(p.jalur[0], 1.0)
+		if _di_zebra(t):
+			h.append(Lahan.ke_halte(t * Lahan.METER))
+	return h
+
+## Di bawah atap halte, kanopi ramp, atau kanopi trotoar.
+func _teduh(t: Vector2) -> bool:
+	if t.y > Halte.Z0 and t.y < Halte.Z1:
+		return Lahan.tingkat >= 2 and t.x < (Halte.X1 + 0.5 if t.y > 20.4 else 50.0)
+	return keadaan and "kanopi" in keadaan.dekor and [2, -2].any(func(s: int) -> bool: return absf(t.x - pintu(s).x - 2.05) < 4.3 and absf(t.y - pintu(s).y) < 1.2)
 
 func _antre(p: Penumpang) -> void:
 	var ada := _dilayani()
@@ -156,19 +217,65 @@ func _antre(p: Penumpang) -> void:
 	if p.keadaan != "antre":  # orang baru, bukan yang pindah baris
 		p.nama = _pilih(_data["nama"]["P" if p.model in _data["perempuan"] else "L"])
 		p.tujuan = _pilih(_data["obrolan"]["tujuan"])
+		p.gaya = [0, 1, 1, 1, 2, 2][_acak.randi() % 6]
 	p.keadaan = "antre"
 	p.tunggu = 0.0
 	p.marah = false
 	p.dilayani = false
 	p.ditenangkan = false
 	baris[p.sisi].append(p)
-	p.jalur = jalan_masuk(p.sisi)
-	p.gambar.position = titik(asal(p.sisi))
+	var naik_ojek := _ojek == null and _acak.randf() < float(_data["ojek"])
+	p.rute = _rute(p.sisi, TURUN_OJEK if naik_ojek else _asal(p.sisi))
 	p.beli = 0.0
 	if absi(p.sisi) == 1 and Lahan.tingkat >= 5 and keadaan and "gate" in keadaan.dekor and _acak.randf() < 0.3:
-		p.jalur.insert(1, Halte.KARTU)
+		p.rute.insert(p.rute.find(MASUK) + 2, Halte.KARTU)
 		p.beli = 3.0
-	p.gambar.visible = true
+	p.jalur = p.rute.slice(1)
+	p.gambar.position = titik(p.rute[0])
+	p.gambar.visible = not naik_ojek
+	if naik_ojek:
+		_panggil_ojek(p)
+
+func _panggil_ojek(p: Penumpang) -> void:
+	_diantar = p
+	var o := Armada.ojek(p.model)
+	_ojek = o[0]
+	_bonceng = o[1]
+	_ojek.position = Vector3(90, 0, 29.72)
+	_ojek.rotation.y = PI
+	_laju_ojek = 6.0
+	add_child(_ojek)
+
+## Ojek menepi sebelum zebra cross, menurunkan penumpangnya, lalu pergi.
+func _urus_ojek(delta: float, ada_bus: bool) -> void:
+	if _ojek == null:
+		return
+	if _diantar and (not _diantar in orang or _diantar.keadaan != "antre"):
+		_diantar = null
+		_jeda_ojek = 0.0
+	var x := _ojek.position.x
+	var sisa := INF
+	if _diantar:
+		sisa = x - TURUN_OJEK.x
+	elif _jeda_ojek > 0:
+		_jeda_ojek -= delta
+		sisa = 0.0
+	elif x > 53.5 and (_zebra > 0 or orang.any(func(q: Penumpang) -> bool: return q.keadaan != "luar" and _di_zebra(Vector2(q.gambar.position.x, q.gambar.position.z)))):
+		sisa = maxf(x - 54.0, 0)
+	elif x > 43 and ada_bus:
+		sisa = x - 43.0
+	_laju_ojek = minf(move_toward(_laju_ojek, 6.0, delta * 2.5), sqrt(6.0 * sisa) + 0.15 if sisa > 0.03 else 0.0)
+	_ojek.position.x -= _laju_ojek * delta
+	_ojek.jalan(_laju_ojek * delta, _laju_ojek, delta)
+	if _diantar and sisa <= 0.03:
+		_bonceng.visible = false
+		_diantar.gambar.visible = true
+		_ucap_acak(_diantar, "ojek")
+		_diantar = null
+		_jeda_ojek = 2.0
+	elif x < 8:
+		_ojek.queue_free()
+		_ojek = null
 
 func _keluar(p: Penumpang) -> void:
 	p.keadaan = "luar"
@@ -180,15 +287,27 @@ func _keluar(p: Penumpang) -> void:
 ## `bus` = bus yang pintunya sedang terbuka untuk tiap kunci `baris`: [id, sisa detik], atau kosong.
 func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: float) -> void:
 	keadaan = k
+	_hujan = hujan
+	_pemain = pemain
+	_zebra -= delta
+	if _zebra < -8 and orang.any(func(p: Penumpang) -> bool: return p.tahan):
+		_zebra = 6.5
+	_urus_ojek(delta, not (bus.get(-2, []) as Array).is_empty())
 	_pindahkan()
 	_samakan(delta)
 	for sisi: int in baris:
 		_urus_bus(sisi, bus.get(sisi, []), delta)
 	for p in orang:
 		p.hadap -= delta
+		if p == _diantar:
+			continue
+		if p.keadaan != "luar":
+			var basah := hujan > 0.25 and (p.gaya == 2 or not _teduh(Vector2(p.gambar.position.x, p.gambar.position.z)))
+			p.gambar.hujan(p.gaya if basah else 0)
 		match p.keadaan:
 			"antre":
-				p.tunggu += delta
+				if p.jalur.is_empty():
+					p.tunggu += delta
 				if not tamu.is_empty():
 					p.tunggu = minf(p.tunggu, float(_data["senang_detik"]) / 2)
 					p.marah = false
@@ -200,7 +319,12 @@ func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: flo
 					p.gambar.langkah(0.0, delta)
 					p.gambar.rotation.y = lerp_angle(p.gambar.rotation.y, 0.0, minf(delta * 7, 1))
 				else:
+					var di_jalan := not p.jalur.is_empty()
 					_gerak(p, _tempat(p), delta, pemain)
+					if di_jalan and p.jalur.is_empty():  # antre menurut siapa yang sampai duluan
+						var b: Array = baris[p.sisi]
+						b.erase(p)
+						b.insert(b.filter(func(q: Penumpang) -> bool: return q.jalur.is_empty()).size(), p)
 				_pasang_muka(p)
 			"naik", "pulang":
 				if _gerak(p, p.jalur[-1], delta, pemain):
@@ -236,7 +360,7 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 		return
 	baris[sisi].pop_front()
 	# Kalau yang menunggu lebih banyak dari yang sanggup ditampilkan, satu orang di layar mewakili rombongannya.
-	var rombongan := mini(b["muat"], maxi(1, roundi(keadaan.menunggu / (jumlah_antre() + 1))))
+	var rombongan := mini(b["muat"], maxi(1, roundi(keadaan.menunggu / (orang.filter(func(q: Penumpang) -> bool: return q.keadaan == "antre" and q.jalur.is_empty()).size() + 1))))
 	keadaan.naik(rombongan)
 	b["muat"] -= rombongan
 	p.muka.visible = false
@@ -260,6 +384,8 @@ static func _tinggi(sisi: int, t: Vector2) -> float:
 
 func _turun(p: Penumpang, sisi: int, ke: int, model: String) -> void:
 	p.sisi = sisi
+	p.jalur.clear()
+	p.gaya = [0, 1, 1, 1, 2, 2][_acak.randi() % 6]
 	var t := Vector2(pintu(sisi).x, _dalam_bus(sisi, model) - ke_bus(sisi) * ke * 0.6)
 	p.gambar.position = Vector3(t.x, _tinggi(sisi, t), t.y)
 	_pulang(p)
@@ -275,7 +401,7 @@ func _samakan(delta: float) -> void:
 	while jumlah_antre() > ceili(keadaan.menunggu):
 		var sisi: int = baris.keys().reduce(func(a: int, b: int) -> int: return b if baris[b].size() > baris[a].size() else a)
 		var p: Penumpang = baris[sisi].pop_back()
-		if jumlah_antre() > perlu + 4:  # habis tidur: tidak perlu kelihatan bubar
+		if p == _diantar or jumlah_antre() > perlu + 4:  # habis tidur: tidak perlu kelihatan bubar
 			_keluar(p)
 		else:
 			_pulang(p)
@@ -307,24 +433,30 @@ func hitung_suasana() -> Dictionary:
 			h[suasana(p)] += 1
 	return h
 
-## Berjalan keluar lewat ramp.
+## Berjalan keluar lewat ramp dan zebra cross. Yang belum sampai halte berbalik lewat jalan yang sudah ditempuh.
 func _pulang(p: Penumpang) -> void:
 	p.keadaan = "pulang"
 	p.muka.visible = false
-	p.jalur = jalan_masuk(p.sisi)
+	p.jalur = _rute(p.sisi, _asal(p.sisi)) if p.jalur.is_empty() else p.rute.slice(0, p.rute.size() - p.jalur.size())
 	p.jalur.reverse()
-	p.jalur.append(asal(p.sisi))
+	p.rute = []
 
 ## Melangkah ke titik jalur berikutnya, lalu ke `akhir`. Mengembalikan true kalau sudah sampai.
 func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool:
 	var g := p.gambar
 	var dulu := Vector2(g.position.x, g.position.z)
 	var tuju: Vector2 = akhir if p.jalur.is_empty() else p.jalur[0]
-	var kini := dulu.move_toward(tuju, LAJU * (1.35 if p.keadaan == "naik" else 1.0) * delta)
+	var laju := LAJU * (1.35 if p.keadaan == "naik" else 1.0)
+	if p.keadaan != "naik" and not (dulu.y > Halte.Z0 and dulu.y < Halte.Z1 and dulu.x < Halte.RAMP) and not p.jalur.is_empty():
+		laju = 3.4 if _hujan > 0.25 and p.gaya == 0 else LAJU_JALAN
+	var kini := dulu.move_toward(tuju, laju * delta)
+	p.tahan = _di_zebra(kini) and not _di_zebra(dulu) and (_zebra <= 0 or _zebra > 5.2 or not lalin.zebra_kosong(Lahan.ke_halte(kini * Lahan.METER).y < 827))
+	if p.tahan:
+		kini = dulu
 	if kini == tuju and not p.jalur.is_empty() and p.jalur.size() > (0 if p.keadaan == "antre" else 1):
 		p.jalur.pop_front()
 	var y := _tinggi(p.sisi, kini)
-	g.position = Vector3(kini.x, lerpf(g.position.y, maxf(y, 0.17), minf(delta * 12, 1)), kini.y)
+	g.position = Vector3(kini.x, lerpf(g.position.y, y, minf(delta * 12, 1)), kini.y)
 	var geser := kini - dulu
 	g.langkah(geser.length(), delta)
 	var arah := g.rotation.y
@@ -352,13 +484,17 @@ func _celetuk(pemain: Vector3, k: Keadaan, hujan: float) -> void:
 ## Hal yang dibicarakan: kesal dan marah kalau lama, selain itu cuaca, jam, kebersihan, pujian, atau obrolan biasa.
 func tema(tunggu: float, k: Keadaan, hujan: float) -> String:
 	if tunggu > float(_data["marah_detik"]):
-		return "marah"
+		return "marah_macet" if (macet or banjir) and _acak.randf() < 0.5 else "marah"
 	if tunggu > float(_data["kesal_detik"]):
 		return "kesal"
 	if not tamu.is_empty() and _acak.randf() < 0.85:
 		return "tamu"
 	var jam := k.menit / 60.0
 	var t: Array[String] = ["tunggu", "tunggu"]
+	if banjir:
+		t.append_array(["banjir", "banjir"])
+	elif macet:
+		t.append_array(["macet", "macet"])
 	if hujan > 0.3:
 		t.append("hujan")
 	elif jam >= 11 and jam < 15:
@@ -386,7 +522,7 @@ func _ucap_acak(p: Penumpang, jenis: String) -> void:
 	_terakhir.append(u)
 	if _terakhir.size() > 14:
 		_terakhir.pop_front()
-	var warna: Color = {"marah": Color("ff7a5c"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "fasilitas": Color("9be58a"), "tamu": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
+	var warna: Color = {"marah": Color("ff7a5c"), "marah_macet": Color("ff7a5c"), "banjir": Color("ffc46b"), "macet": Color("ffc46b"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "fasilitas": Color("9be58a"), "tamu": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
 	if u is String:
 		ucap(p, u, warna)
 		return

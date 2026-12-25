@@ -3,6 +3,7 @@ render_mode cull_disabled, depth_draw_never;
 // Air tipis di aspal: tepi tak beraturan, memantulkan langit, dan beriak kena tetes hujan.
 uniform float basah = 1.0;
 uniform float hujan = 1.0;
+uniform float keruh = 0.0; // 1 = air banjir berlumpur
 varying vec3 dunia;
 
 float acak(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -26,8 +27,9 @@ void fragment() {
 	vec2 g = (riak(dunia.xz * 2.6, 0.0) + riak(dunia.xz * 3.7, 0.5)) * 0.35 * hujan;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(g.x, 1.0, g.y)), 0.0)).xyz);
 	// Logam dengan warna mengikuti sudut pandang = pantulan air yang makin kuat dari samping.
-	METALLIC = 1.0;
+	METALLIC = 1.0 - keruh * 0.75;
 	ALBEDO = vec3(mix(0.22, 0.95, pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5)));
+	ALBEDO = mix(ALBEDO, mix(vec3(0.44, 0.34, 0.23) * (0.8 + n * 0.4), vec3(0.72, 0.72, 0.70), pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6)), keruh);
 	ROUGHNESS = 0.05;
-	ALPHA = smoothstep(0.0, 0.12, isi) * 0.92;
+	ALPHA = smoothstep(0.0, 0.12, isi) * mix(0.92, 0.98, keruh);
 }

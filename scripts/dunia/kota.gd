@@ -20,6 +20,8 @@ var _menyala: Array[StandardMaterial3D] = []
 var _aspal: ORMMaterial3D
 var _genangan := MeshInstance3D.new()
 var basah := 0.0  ## 0 kering, 1 jalan tergenang; naik saat hujan, kering pelan-pelan
+var banjir := 0.0  ## 0 surut, 1 jalan depan kampus terendam
+var _banjir: MeshInstance3D
 var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
@@ -181,11 +183,11 @@ func _cahaya() -> void:
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.ambient_light_color = Color("6a7db0")
-	_env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	_env.tonemap_white = 6.0
-	_env.tonemap_exposure = 0.72
+	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	_env.tonemap_agx_contrast = 1.45
+	_env.tonemap_exposure = 0.86
 	_env.fog_enabled = true
-	_env.fog_density = 0.0022
+	_env.fog_density = 0.0055
 	_env.fog_sky_affect = 0.0
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.35
@@ -194,12 +196,13 @@ func _cahaya() -> void:
 	_env.ssao_radius = 1.4
 	_env.ssao_intensity = 2.2
 	_env.adjustment_enabled = true
-	_env.adjustment_saturation = 1.06
+	_env.adjustment_saturation = 1.0
 	_env.adjustment_contrast = 1.04
 	var w := WorldEnvironment.new()
 	w.environment = _env
 	add_child(w)
 	_matahari.shadow_enabled = true
+	_matahari.shadow_opacity = 0.78  # langit berasap melunakkan bayangan
 	_matahari.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	_matahari.directional_shadow_max_distance = 90
 	_matahari.shadow_bias = 0.03
@@ -215,7 +218,7 @@ func _cahaya() -> void:
 		_matahari.shadow_bias = 0.08
 		_matahari.shadow_normal_bias = 2.5
 		# Renderer ringan menampilkan langit lebih gelap dan matahari lebih keras.
-		_langit.set_shader_parameter("kuat", 2.2)
+		_langit.set_shader_parameter("kuat", 1.45)
 	add_child(_matahari)
 
 func set_jam(jam: float) -> void:
@@ -235,12 +238,12 @@ func set_jam(jam: float) -> void:
 			_langit.set_shader_parameter("mendung", mendung)
 			_langit.set_shader_parameter("sore", sore)
 			terang *= 1.0 - mendung * 0.45
-			_env.fog_light_color = Color("c4d3de").lerp(Color("e2b795"), sore)
+			_env.fog_light_color = Color("d6d3ca").lerp(Color("e2b795"), sore)
 			_env.fog_light_energy = maxf(terang, 0.05) * 0.8
-			_env.ambient_light_energy = lerpf(a[5], b[5], t) * (1.0 + (1.0 - minf(terang, 1.0)) * (1.2 if ringan() else 0.0))
+			_env.ambient_light_energy = 1.35 * lerpf(a[5], b[5], t) * (1.0 + (1.0 - minf(terang, 1.0)) * (1.2 if ringan() else 0.0))
 			_env.ambient_light_sky_contribution = clampf(terang * 1.6, 0.25, 1.0)
 			_matahari.light_color = (a[3] as Color).lerp(b[3], t)
-			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.72 if ringan() else 1.0) * (1.0 - mendung * 0.85)
+			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.6 if ringan() else 0.8) * (1.0 - mendung * 0.85)
 			var malam := lerpf(a[6], b[6], t)
 			Armada.lampu.emission_energy_multiplier = malam * 2.0
 			for m in _menyala:
@@ -283,17 +286,24 @@ func _tanah() -> void:
 		for x in range(-1200, 7200, 100):
 			if x + 50 > SIMPANG.x and x < SIMPANG.y:
 				continue
-			datar.call(cat, x, x + 50, (y[0] + y[1]) / 2.0 - 2, (y[0] + y[1]) / 2.0 + 2, 0.008, Color("dcdad0"))
-		var tepi: float = y[0] + 8 if y[0] < 700 else y[1] - 11
-		datar.call(cat, -1200, 7200, tepi, tepi + 3, 0.008, Color("d8d6cc"))
+			datar.call(cat, x, x + 50, (y[0] + y[1]) / 2.0 - 2, (y[0] + y[1]) / 2.0 + 2, 0.008, Color("c4c1b5"))
+		var tepi: float = y[0] + 17 if y[0] < 700 else y[1] - 20
+		# got beton di tepi jalan, dan sambungan cor memanjang
+		var got: float = 450.0 if y[0] < 700 else 1191.0
+		for x in range(-1200, 7200, 120):
+			if x + 120 <= SIMPANG.x or x >= SIMPANG.y:
+				var k := _acak.randf_range(0.72, 0.95)
+				datar.call(beton, x, x + 118, got, got + 14, 0.005, Color("a39c8c") * k)
+		datar.call(cat, 440, 7200, y[0] + 186.0, y[0] + 187.4, 0.0075, Color("4a4945"))
+		datar.call(cat, -1200, 7200, tepi, tepi + 3, 0.008, Color("bdbaae"))
 		for i in 12:
 			var yy: float = y[0] + 12 + i * 21.8
-			datar.call(cat, 2010, 2120, yy, yy + 12, 0.009, Color("e6e4da"))
+			datar.call(cat, 2010, 2120, yy, yy + 12, 0.009, Color("cfccc0"))
 	for i in 34:
-		datar.call(cat, 170, 280, 462 + i * 21.8, 474 + i * 21.8, 0.009, Color("e6e4da"))
+		datar.call(cat, 170, 280, 462 + i * 21.8, 474 + i * 21.8, 0.009, Color("cfccc0"))
 	for z: Rect2 in [Lahan.ZEBRA, Lahan.ZEBRA_KAMPUS]:
-		datar.call(cat, z.position.x - 30, z.position.x - 22, 455, 725, 0.009, Color("e6e4da"))
-		datar.call(cat, z.end.x + 22, z.end.x + 30, 930, 1200, 0.009, Color("e6e4da"))
+		datar.call(cat, z.position.x - 30, z.position.x - 22, 455, 725, 0.009, Color("cfccc0"))
+		datar.call(cat, z.end.x + 22, z.end.x + 30, 930, 1200, 0.009, Color("cfccc0"))
 	# pelat beton simpang: celah melintang tiap 5 m, celah memanjang tiap lajur
 	datar.call(beton, SIMPANG.x, SIMPANG.y, 450, 1205, 0.0, Color("aaa69c"))
 	for x in range(int(SIMPANG.x), int(SIMPANG.y) + 1, 200):
@@ -331,7 +341,7 @@ func _tanah() -> void:
 		var t1 := pusat + Vector2(cos(a1) * Lahan.UJUNG_BULAT, sin(a1) * 97.5)
 		beton.segi4(di(t0.x, t0.y, 0.15), di(t1.x, t1.y, 0.15), di(pusat.x, pusat.y, 0.15), di(pusat.x, pusat.y, 0.15))
 		var tg := (t0 + t1) / 2
-		cat.kotak(di(tg.x, tg.y, -0.02), Vector3(t0.distance_to(t1) * M, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"), Basis(Vector3.UP, -(t1 - t0).angle()))
+		cat.kotak(di(tg.x, tg.y, -0.02), Vector3(t0.distance_to(t1) * M, 0.2, 0.16), Color("b5b1a6") if i % 2 else Color("45443f"), Basis(Vector3.UP, -(t1 - t0).angle()))
 	for d: Array in [[318, 782], [316, 812]]:
 		beton.silinder(di(d[0], d[1], 0.15), di(d[0], d[1], 0.7), 0.24, 0.34, Color("a5a299"), 16)
 		beton.silinder(di(d[0], d[1], 0.7), di(d[0], d[1], 0.78), 0.38, 0.38, Color("a5a299"), 16)
@@ -348,7 +358,7 @@ func _tanah() -> void:
 		for a: Array in [[-1200.0, Lahan.BUKAAN.x], [345.0, r.x], [r.x, r.y], [r.y, Lahan.LAYANG]]:
 			var g0 := T + s * (Lahan.setengah_median(a[0]) + 9.5) - 1.5
 			var g1 := T + s * (Lahan.setengah_median(a[1]) + 9.5) - 1.5
-			cat.segi4(di(a[0], g0, 0.008), di(a[1], g1, 0.008), di(a[1], g1 + 3, 0.008), di(a[0], g0 + 3, 0.008), Color("d8d6cc"))
+			cat.segi4(di(a[0], g0, 0.008), di(a[1], g1, 0.008), di(a[1], g1 + 3, 0.008), di(a[0], g0 + 3, 0.008), Color("bdbaae"))
 	datar.call(paving, 1990, 2140, 730, 925, 0.156)
 	datar.call(aspal, r.x, B, 730, 925, 0.0)
 	datar.call(cat, 1650, 2010, 772, 784, 0.158, Color("e0ac2c"))
@@ -359,13 +369,13 @@ func _tanah() -> void:
 		datar.call(beton, g[0], g[1], 1328, 1386, 0.154)
 	datar.call(beton, A, B, 1385, 4200, 0.15)
 	for i in 28:
-		datar.call(cat, 1560 + i * 88, 1564 + i * 88, 1420, 1600, 0.158, Color("dcdad0"))
+		datar.call(cat, 1560 + i * 88, 1564 + i * 88, 1420, 1600, 0.158, Color("c4c1b5"))
 	# kanstin beton bercat hitam putih, tiap potong satu meter
 	for y: float in [447, 1202]:
 		for i in 200:
 			if y < 500 and i > 55 and i < 60:  # jalan masuk kampus
 				continue
-			cat.kotak(di(i * 40 - 1980, y, -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
+			cat.kotak(di(i * 40 - 1980, y, -0.02), Vector3(0.985, 0.2, 0.16), Color("b5b1a6") if i % 2 else Color("45443f"))
 		cat.kotak(di(-3000, y, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
 		cat.kotak(di(7800, y, -0.02), Vector3(90, 0.19, 0.16), Color("a9a69c"))
 	for s: float in [-1.0, 1.0]:
@@ -375,7 +385,7 @@ func _tanah() -> void:
 			if x > Lahan.BUKAAN.x and x < 345:
 				continue
 			var serong := atan2(97.5 - Lahan.PEMISAH, r.y - r.x) if x > r.x and x < r.y else 0.0
-			cat.kotak(di(x, T + s * (Lahan.setengah_median(x) - 3), -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"), Basis(Vector3.UP, s * serong))
+			cat.kotak(di(x, T + s * (Lahan.setengah_median(x) - 3), -0.02), Vector3(0.985, 0.2, 0.16), Color("b5b1a6") if i % 2 else Color("45443f"), Basis(Vector3.UP, s * serong))
 	cat.kotak(di(Lahan.LAYANG - 3, T, -0.02), Vector3(0.16, 0.2, 0.75), Color("d9d7cd"))
 	# pot semen di atas separator
 	for x in range(int(r.y) + 60, int(Lahan.LAYANG) - 60, 260):
@@ -387,10 +397,11 @@ func _tanah() -> void:
 		cat.silinder(di(x, 620, -0.05), di(x, 620, 0.006), 0.36, 0.36, Color("4a4b4c"), 20)
 	var f_aspal := Perakit.foto("asphalt_02", 5.0, 1.0)
 	_aspal = f_aspal
+	f_aspal.normal_scale = 0.6
 	_siapkan_genangan()
 	becek(0.0)
 	var f_cat := Perakit.foto("painted_plaster_wall", 1.6, 1.0)
-	f_cat.albedo_color = Color(1.35, 1.35, 1.35)
+	f_cat.albedo_color = Color(1.15, 1.15, 1.15)
 	var f_beton := Perakit.foto("concrete_wall_008", 5.0, 0.8)
 	f_beton.albedo_color = Color(0.92, 0.92, 0.95)
 	var f_paving := Perakit.foto("concrete_pavers_02", 2.4, 1.0)
@@ -419,6 +430,23 @@ func _siapkan_genangan() -> void:
 	_genangan.material_override = m
 	_genangan.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_genangan)
+	# Banjir depan kampus: satu lembar air keruh yang naik sampai menutup trotoar.
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const KOTAK := Rect2(-2.6, 6.8, 13.6, 27.0)
+	const PETAK := Vector2i(14, 26)
+	for i in PETAK.x * PETAK.y:
+		for t: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var u := Vector2(Vector2i(i % PETAK.x, i / PETAK.x) + t) / Vector2(PETAK)
+			var tepi := minf(minf(u.x, 1 - u.x) * KOTAK.size.x, minf(u.y, 1 - u.y) * KOTAK.size.y)
+			st.set_normal(Vector3.UP)
+			st.set_color(Color(1, 1, 1, clampf(tepi / 2.2, 0, 1)))
+			st.add_vertex(Vector3(KOTAK.position.x + u.x * KOTAK.size.x, 0, KOTAK.position.y + u.y * KOTAK.size.y))
+	_banjir = MeshInstance3D.new()
+	_banjir.mesh = st.commit()
+	_banjir.material_override = m.duplicate()
+	_banjir.material_override.set_shader_parameter("keruh", 0.75)
+	_banjir.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_banjir)
 
 ## Penuh setelah sekitar 25 detik hujan, kering lagi dalam semenit setelah reda.
 func becek(delta: float) -> void:
@@ -426,7 +454,11 @@ func becek(delta: float) -> void:
 	_genangan.visible = basah > 0.02
 	_genangan.material_override.set_shader_parameter("basah", basah)
 	_genangan.material_override.set_shader_parameter("hujan", mendung)
-	var t := lerpf(0.94, 0.72, basah)
+	_banjir.visible = banjir > 0.02
+	_banjir.position.y = 0.26 * banjir
+	_banjir.material_override.set_shader_parameter("basah", minf(banjir * 2, 1))
+	_banjir.material_override.set_shader_parameter("hujan", mendung)
+	var t := lerpf(1.12, 0.8, basah)
 	_aspal.albedo_color = Color(t, t, t)
 
 # ---------- Gedung ----------
@@ -481,7 +513,7 @@ func _kantor() -> void:
 	for i in Lahan.PARKIR.size():
 		var m := Lahan.PARKIR[i]
 		for s: float in [-1.0, 1.0]:
-			g.kotak(di(m.x + s * 47, m.y, 0.15), Vector3(0.09, 0.012, 4.9), Color("e6e4da"))
+			g.kotak(di(m.x + s * 47, m.y, 0.15), Vector3(0.09, 0.012, 4.9), Color("cfccc0"))
 		if i != 3:  # satu petak kosong
 			_kendaraan(Armada.mobil([7, 4, 6, 0, 15, 14][i]), m.x, m.y, PI / 2 if i % 2 else -PI / 2)
 	pasang(g)
@@ -504,7 +536,7 @@ func _layang() -> void:
 		var ha := Lahan.tinggi_layang(a)
 		var hb := Lahan.tinggi_layang(b)
 		jalan.segi4(naik.call(a, y0, 0.02), naik.call(b, y0, 0.02), naik.call(b, y1, 0.02), naik.call(a, y1, 0.02))
-		p.segi4(naik.call(a, 826, 0.03), naik.call(a + 30, 826, 0.03), naik.call(a + 30, 829, 0.03), naik.call(a, 829, 0.03), Color("dcdad0"))
+		p.segi4(naik.call(a, 826, 0.03), naik.call(a + 30, 826, 0.03), naik.call(a + 30, 829, 0.03), naik.call(a, 829, 0.03), Color("c4c1b5"))
 		# kanstin hitam putih di kaki dinding, lalu dinding sampai setinggi jalan
 		for sisi: float in [-1.0, 1.0]:
 			var luar := y0 if sisi < 0 else y1
@@ -542,7 +574,7 @@ func _layang() -> void:
 	for sisi: float in [-1.0, 1.0]:
 		var luar := y0 if sisi < 0 else y1
 		for i in 5:
-			p.kotak(di(x0 - 16 - i * 22, luar + sisi * -(6 + i * 1.5), 0.0), Vector3(0.14, 0.012, 0.75 - i * 0.12), Color("e6e4da"), Basis(Vector3.UP, sisi * 0.7))
+			p.kotak(di(x0 - 16 - i * 22, luar + sisi * -(6 + i * 1.5), 0.0), Vector3(0.14, 0.012, 0.75 - i * 0.12), Color("cfccc0"), Basis(Vector3.UP, sisi * 0.7))
 	# rambu petunjuk hijau di atas tiang
 	var t := di(x0 - 20, y0 + 6, 0)
 	p.silinder(t, t + Vector3(0, 7.6, 0), 0.13, 0.11, Color("8d9396"), 10)
@@ -776,7 +808,8 @@ func _tanam(nama: String, letak: Array[Transform3D]) -> void:
 			b.alpha_scissor_threshold = 0.4
 			b.cull_mode = BaseMaterial3D.CULL_BACK
 			b.backlight_enabled = true
-			b.backlight = Color(0.2, 0.26, 0.06)
+			b.backlight = Color(0.12, 0.16, 0.05)
+			b.albedo_color = Color(0.72, 0.74, 0.7)
 			b.roughness = 1.0
 			b.metallic_specular = 0.1
 		mesh.surface_set_material(i, b)
