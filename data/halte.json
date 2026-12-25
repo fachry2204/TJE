@@ -4,15 +4,16 @@
   "sewa_mingguan": 350000,
   "jam_ramai": [[5, 0.5], [6, 1.0], [7, 1.4], [9, 0.8], [11, 0.5], [15, 0.7], [16, 1.2], [17, 1.5], [19, 0.8], [21, 0.3], [22, 0.2]],
   "tingkat": [
-    {"nama": "Konter biasa", "per_jam": 60, "penumpang": 2, "puas": 25},
-    {"nama": "Peron dan ramp", "per_jam": 110, "penumpang": 3, "puas": 31, "biaya": 5000000, "jam": 8, "kurang": "Penumpang masih nunggu di tanah, sejajar aspal."},
-    {"nama": "Rangka dan atap", "per_jam": 190, "penumpang": 4, "puas": 39, "biaya": 8000000, "jam": 12, "kurang": "Nggak ada atap. Panas kepanasan, hujan kehujanan."},
-    {"nama": "Dinding kaca dan pintu peron", "per_jam": 280, "penumpang": 5, "puas": 46, "biaya": 12000000, "jam": 18, "kurang": "Belum ada dinding dan pintu. Bus lewat, debunya masuk."},
-    {"nama": "Gate tap dan loket", "per_jam": 400, "penumpang": 6, "puas": 53, "biaya": 18000000, "jam": 24, "kurang": "Bayar masih di satu meja. Antreannya mengular."},
-    {"nama": "Listrik, lampu, layar jadwal", "per_jam": 520, "penumpang": 7, "puas": 60, "biaya": 25000000, "jam": 24, "kurang": "Malam gelap, dan nggak ada yang tahu bus kapan datang."},
-    {"nama": "Papan nama dan cat baru", "per_jam": 680, "penumpang": 8, "puas": 66, "biaya": 30000000, "jam": 18, "kurang": "Haltenya sudah bagus, tapi catnya polos dan namanya belum ada."}
+    {"nama": "Konter biasa", "per_jam": 60, "penumpang": 6, "puas": 25},
+    {"nama": "Peron dan ramp", "per_jam": 110, "penumpang": 7, "puas": 31, "biaya": 5000000, "jam": 8, "kurang": "Penumpang masih nunggu di tanah, sejajar aspal."},
+    {"nama": "Rangka dan atap", "per_jam": 190, "penumpang": 8, "puas": 39, "biaya": 8000000, "jam": 12, "kurang": "Nggak ada atap. Panas kepanasan, hujan kehujanan."},
+    {"nama": "Dinding kaca dan pintu peron", "per_jam": 280, "penumpang": 9, "puas": 46, "biaya": 12000000, "jam": 18, "kurang": "Belum ada dinding dan pintu. Bus lewat, debunya masuk."},
+    {"nama": "Gate tap dan loket", "per_jam": 400, "penumpang": 10, "puas": 53, "biaya": 18000000, "jam": 24, "kurang": "Bayar masih di satu meja. Antreannya mengular."},
+    {"nama": "Listrik, lampu, layar jadwal", "per_jam": 520, "penumpang": 11, "puas": 60, "biaya": 25000000, "jam": 24, "kurang": "Malam gelap, dan nggak ada yang tahu bus kapan datang."},
+    {"nama": "Papan nama dan cat baru", "per_jam": 680, "penumpang": 12, "puas": 66, "biaya": 30000000, "jam": 18, "kurang": "Haltenya sudah bagus, tapi catnya polos dan namanya belum ada."}
   ],
   "bus": [
+    {"id": "mikro", "nama": "Angkot {jaringan}", "ket": "Paling murah. Muat sedikit, cocok buat nambah sedikit-sedikit.", "tingkat": 1, "kapasitas": 25, "biaya": 1500000},
     {"id": "kecil", "nama": "Bus kecil", "ket": "Lantai rendah, tanpa pintu tengah. Bisa jalan walau halte masih konter.", "tingkat": 1, "kapasitas": 60, "biaya": 4000000},
     {"id": "diesel", "nama": "Bus besar diesel", "ket": "Pintu tengah tinggi, butuh peron.", "tingkat": 2, "kapasitas": 150, "biaya": 10000000},
     {"id": "sag_merah", "nama": "Bus besar baru", "ket": "Pintu tengah pas dengan pintu peron.", "tingkat": 4, "kapasitas": 250, "biaya": 18000000},

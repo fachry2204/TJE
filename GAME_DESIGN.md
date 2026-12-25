@@ -16,6 +16,7 @@ Permintaan pemilik proyek, dikerjakan di versi 0.5. Bagian lama yang bertentanga
 
 - Pemain adalah **manager** halte, bukan tukang. Bu Ratna (kantor pusat) menyerahkan halte, Pak Dirman kepala tukang yang disuruh membangun.
 - Halte mulai dari **konter biasa**: meja dan payung. Tujuh tingkat berurutan sampai papan nama; tiap pembangunan makan waktu, tidur ikut dihitung.
+- Penumpang antre per arah, naik satu-satu saat bus datang, dan berkomentar: ngobrol, kesal kalau lama, marah, sampai memuji (`data/antrean.json`). Yang marah menurunkan kepuasan, yang cepat naik menambah.
 - Manager bisa masuk halte, bertanya ke penumpang apa yang kurang, lalu menambah dekorasi.
 - Pegawai bisa direkrut dan diberhentikan: Pramusapa, Petugas Loket, Security, Cleaning Service.
 - Bus dibeli sendiri. Mulai dengan 2 bus kecil gratis (lantai rendah, tanpa pintu tengah). Bus besar terbuka setelah halte berperon.

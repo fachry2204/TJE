@@ -128,16 +128,16 @@ func _bus() -> void:
 	for b: Dictionary in DataGame.ambil("halte")["bus"]:
 		var punya := _k.armada.count(b["id"])
 		if punya > 0:
-			_baris("%s x%d" % [b["nama"], punya], "Angkut %d orang per jam tiap bus" % int(b["kapasitas"]), "Jual %s" % DataGame.rupiah(_k.harga_jual(b["id"])), _k.armada.size() > 1, func() -> void:
+			_baris("%s x%d" % [DataGame.teks(b["nama"]), punya], "Angkut %d orang per jam tiap bus" % int(b["kapasitas"]), "Jual %s" % DataGame.rupiah(_k.harga_jual(b["id"])), _k.armada.size() > 1, func() -> void:
 				_k.jual_bus(b["id"])
 				_buka(_tab))
 	_judul("Beli bus")
 	for b: Dictionary in DataGame.ambil("halte")["bus"]:
 		var ket := "%s %d orang per jam." % [b["ket"], int(b["kapasitas"])]
 		if _k.level_halte < int(b["tingkat"]):
-			_baris(b["nama"], ket, "Butuh %s" % str(DataGame.ambil("halte")["tingkat"][int(b["tingkat"]) - 1]["nama"]).to_lower())
+			_baris(DataGame.teks(b["nama"]), ket, "Butuh %s" % str(DataGame.ambil("halte")["tingkat"][int(b["tingkat"]) - 1]["nama"]).to_lower())
 		else:
-			_baris(b["nama"], ket, "Beli %s" % DataGame.rupiah(int(b["biaya"])), _k.kas >= int(b["biaya"]) and _k.armada.size() < batas, func() -> void:
+			_baris(DataGame.teks(b["nama"]), ket, "Beli %s" % DataGame.rupiah(int(b["biaya"])), _k.kas >= int(b["biaya"]) and _k.armada.size() < batas, func() -> void:
 				_k.beli_bus(b["id"])
 				_buka(_tab))
 

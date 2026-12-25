@@ -21,8 +21,8 @@ const JALUR: Array[Rect2] = [
 	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
 	Rect2(1650, 725, 2330, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
 ## Bagian halte yang bisa diinjak: masih rata tanah, atau sudah berperon dengan ramp.
-const HALTE_BAWAH: Array[Rect2] = [Rect2(375, 742, 1300, 170)]
-const HALTE_PERON: Array[Rect2] = [Rect2(378, 750, 952, 154), Rect2(1320, 748, 340, 52), Rect2(1340, 818, 335, 94), Rect2(1632, 742, 40, 170)]
+const HALTE_BAWAH: Array[Rect2] = [Rect2(375, 728, 1300, 199)]  # sampai bibir aspal, supaya bisa menyeberang langsung
+const HALTE_PERON: Array[Rect2] = [Rect2(378, 750, 952, 154), Rect2(1320, 748, 340, 52), Rect2(1340, 818, 335, 109), Rect2(1632, 728, 40, 199)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
 const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
 const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]

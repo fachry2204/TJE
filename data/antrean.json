@@ -1,0 +1,56 @@
+{
+  "kesal_detik": 26,
+  "marah_detik": 46,
+  "puas_marah": -0.3,
+  "puas_cepat": 0.2,
+  "muat": {"mikro": 4, "kecil": 6, "lain": 10},
+  "ucapan": {
+    "tunggu": [
+      "Bentar lagi kayaknya.",
+      "Antre ya, jangan nyelak.",
+      "Ciledug pagi sore sama aja, padat.",
+      "Saldo gue tinggal goceng, cukup nggak ya?",
+      "Duh, HP tinggal lima persen.",
+      "Halo? Iya, ini udah di jalan. Di jalan nunggu bus.",
+      "Turun di mana ya enaknya biar deket?",
+      ["Mbak, ini yang ke Ciledug ya?", "Iya Bu, bareng aja sama saya."],
+      ["Mas, antrenya dari belakang ya.", "Eh, maaf Pak, kirain bukan antrean."],
+      ["Kerja di mana, Bang?", "Di Blok M. Berangkat gelap pulang gelap."],
+      ["Udah makan belum?", "Belum. Tuh ada bubur di seberang."],
+      ["Naik motor aja napa?", "Ogah, macetnya bikin encok."],
+      ["Kok rapi amat?", "Mau interview. Doain ya."]
+    ],
+    "kesal": [
+      "Lama amat dah busnya.",
+      "Ini bus apa jodoh, ditunggu nggak dateng-dateng.",
+      "Udah pegel nih kaki.",
+      "Katanya bentar lagi. Bentarnya orang mana?",
+      "Tau gini gue naik ojek dari tadi.",
+      ["Udah lama nunggunya, Bu?", "Dari baju saya masih licin, Mas."],
+      ["Busnya nyangkut di mana sih?", "Paling kejebak macet di depan."],
+      ["Telat deh gue.", "Bilang aja macet, bos juga paham."]
+    ],
+    "marah": [
+      "Woi, busnya mana?!",
+      "Kelamaan! Gue bisa dipecat nih!",
+      "Managernya mana sih? Tambah bus dong!",
+      "Tiap hari begini, capek tau nggak!",
+      "Gue viralin juga nih halte!",
+      "Bayar mah cepet, busnya lelet!",
+      ["Ini gimana sih, lama banget!", "Tau tuh! Bus cuma segitu-gitunya!"],
+      ["Emosi gue lama-lama!", "Sabar Bang, istigfar."]
+    ],
+    "penuh": ["Yah, nggak keangkut lagi.", "Penuh mulu busnya!", "Geser dikit dong, masih muat itu!", "Tambahin bus napa, Pak!"],
+    "datang": ["Nah, itu dia busnya!", "Busnya dateng! Siap-siap.", "Yang turun dulu, baru naik ya.", "Permisi, permisi, saya duluan antre."],
+    "naik_cepat": ["Wih, cepet juga busnya. Mantap!", "Baru dateng langsung naik. Rezeki!", "Gini dong, nggak pake lama.", "Makasih ya, Pak. Lancar hari ini."],
+    "naik_lama": ["Akhirnya!", "Alhamdulillah, dateng juga.", "Nah, gitu kek dari tadi.", "Semoga dapet duduk."],
+    "turun": ["Kiri, Bang! Eh, ini bus ya.", "Sampai juga. Laper.", "Permisi, numpang lewat.", "Makasih, Pak Sopir!", "Ke kampus lewat mana ya?"],
+    "hujan": ["Yah, ujan. Jemuran gue!", "Payung ketinggalan, komplit dah.", ["Neduh sini, Mbak.", "Makasih, Mas. Basah semua nih."], "Kalau ujan gini pasti macet."],
+    "siang": ["Panas bener, kayak di wajan.", "Es teh seberang manggil-manggil nih.", "Keringetan duluan sebelum nyampe."],
+    "pagi": ["Masih ngantuk, udah harus ngantor.", "Baru bangun, udah pengen pulang.", "Belum ngopi, jangan diajak ngomong dulu."],
+    "sore": ["Pulang, pulang, kasur udah manggil.", "Jam pulang kantor, siap-siap umpel-umpelan.", "Hari ini capeknya dobel."],
+    "malam": ["Udah malem, semoga masih ada busnya.", "Emak gue udah nelpon tiga kali.", "Sepi gini enak, nggak rebutan."],
+    "kotor": ["Ih, sampah di mana-mana.", "Haltenya disapu kek.", ["Bau apa sih ini?", "Jangan ditanya, tahan napas aja."]],
+    "puji": ["Sekarang haltenya enak ya, bersih.", "Wah, makin bagus aja nih halte.", "Managernya rajin nih, keliatan bedanya.", ["Haltenya cakep sekarang.", "Iya, dulu mah cuma meja sama payung."], "Petugasnya ramah-ramah, betah gue."]
+  }
+}

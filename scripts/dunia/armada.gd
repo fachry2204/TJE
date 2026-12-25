@@ -2,8 +2,10 @@ class_name Armada
 extends Node3D
 ## Satu kendaraan dari aset/model, menghadap +x. Roda berputar; badan mengangguk saat gas dan rem.
 
-const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "5a5e62"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["pikap", "1f2124"], ["angkot", "2a78c4", "angkot"], ["angkot", "2a78c4", "angkot"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"], ["pikap", "eeeeea"]]
+const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "5a5e62"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["pikap", "1f2124"], ["angkot", "2a78c4", "angkot"], ["mikro"], ["mikro"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"], ["pikap", "eeeeea"]]
 const MOTOR := [["matic", "b3261e"], ["matic_boks", "26282c", "ojol"], ["bebek", "1d3f7a"], ["matic", "e6e2d8"], ["matic", "26282c", "ojol", "warga3"], ["bebek", "26282c"], ["matic", "8a8f94", "ojol"], ["matic", "2b6c9b"], ["bebek", "8a1f1a"], ["matic", "e6e2d8", "ojol", "warga2"]]
+
+var menawar := false  ## tukang ojek yang belum dapat penumpang
 
 const HIJAU := "0d7a34"  ## helm dan jaket ojek online
 
@@ -65,16 +67,35 @@ static func _bahan_cat(warna: String) -> StandardMaterial3D:
 		_cat[warna] = b
 	return _cat[warna]
 
+## Angkot pengumpan. Tulisannya dari merek.json.
+static func mikro() -> Armada:
+	var n := Armada.new("mikro", "f4f4f2")
+	for s: float in [1.0, -1.0]:
+		for t: Array in [["angkot", 0.72, 0.17, -0.95, 0.9, Color.WHITE], ["slogan", 0.72, 0.06, -0.95, 0.78, Color.WHITE], ["operator", 0.5, 0.12, 0.72, 0.8, Color("2b35b5")]]:
+			var l := Perakit.tulis(DataGame.teks("{%s}" % t[0]).to_lower() if t[0] != "slogan" else DataGame.teks("{slogan}"), t[1], t[2], t[5])
+			l.shaded = true
+			l.position = Vector3(t[3], t[4], 0.81 * s)
+			l.rotation.y = 0.0 if s > 0 else PI
+			n._badan.add_child(l)
+		var p := Perakit.tulis(DataGame.teks("{jaringan}"), 0.5, 0.12, Color("2b35b5"))
+		p.position = Vector3(0.72 + 0.115 * s, 2.045, 0)
+		p.rotation.y = PI / 2 * s
+		n._badan.add_child(p)
+	return n
+
 static func bus(jenis: String) -> Armada:
-	var n := Armada.new("bus_" + jenis, "f3f3ef" if jenis == "kecil" else "")
+	if jenis == "mikro":
+		return mikro()
+	var n := Armada.new("bus_" + jenis)
 	n._lentur = 0.45
 	if jenis == "kecil":
 		for sisi: float in [1.0, -1.0]:
-			var nama := Perakit.tulis(DataGame.teks("{operator}").to_lower(), 1.5, 0.26, Color("16489c"))
-			nama.shaded = true
-			nama.position = Vector3(-0.3, 0.72, 1.09 * sisi)
-			nama.rotation.y = 0.0 if sisi > 0 else PI
-			n._badan.add_child(nama)
+			for t: Array in [["bus_kecil", 0.95, 0.27, 1.27, Color("1f86c4")], ["slogan", 1.15, 0.1, 1.05, Color("4d565e")]]:
+				var l := Perakit.tulis(DataGame.teks("{%s}" % t[0]), t[1], t[2], t[4])
+				l.shaded = true
+				l.position = Vector3(1.05, t[3], 1.095 * sisi)
+				l.rotation.y = 0.0 if sisi > 0 else PI
+				n._badan.add_child(l)
 		return n
 	# Nama operator ditulis dari merek.json, di bawah kaca dekat roda depan.
 	for s: float in [1.0, -1.0]:
@@ -89,6 +110,8 @@ static func bus(jenis: String) -> Armada:
 
 static func mobil(ke: int) -> Armada:
 	var d: Array = MOBIL[ke]
+	if d[0] == "mikro":
+		return mikro()
 	var n := Armada.new(d[0], d[1])
 	if d.size() > 2:
 		var l := MeshInstance3D.new()
@@ -131,6 +154,12 @@ static func tahu_bulat() -> Armada:
 	# pengeras suara di atap kabin
 	p.silinder(Vector3(0.45, 1.93, 0), Vector3(0.8, 1.97, 0), 0.05, 0.17, Color("e9e9e4"), 18)
 	p.kotak(Vector3(0.4, 1.78, 0), Vector3(0.12, 0.15, 0.12), Color("5d666b"))
+	var toa := SuaraKota._pemutar(9.0)
+	toa.stream = SuaraKota.ambil("tahu_bulat", true)
+	toa.max_distance = 60
+	toa.autoplay = true
+	toa.position = Vector3(0.8, 1.97, 0)
+	n._badan.add_child(toa)
 	n._badan.add_child(p.jadi())
 	for s: float in [1.0, -1.0]:
 		for t: Array in [["TAHU BULAT", 1.7, 0.27, 2.59, Color.WHITE], ["DIGORENG DADAKAN", 1.6, 0.2, 0.91, merah]]:
@@ -160,6 +189,7 @@ static func motor(ke: int, penumpang := true) -> Armada:
 	n._lentur = 0.7
 	if penumpang:
 		var ojol := d.size() > 2
+		n.menawar = d.size() == 3
 		n._naikkan("ojol" if ojol else str(Orang.WARGA[ke % Orang.WARGA.size()]), -0.3, 0.86, Orang.DUDUK_MOTOR, HIJAU if ojol else str(["1f2124", "e8e6e0", "8a2f2a", "2b6c9b"][ke % 4]))
 		if d.size() > 3:
 			n._naikkan(d[3], -0.66, 0.92, Orang.DUDUK_BONCENG, HIJAU)

@@ -74,6 +74,25 @@ function busLembar(j) {
   const potong = (x, y, w, isi) => `<svg x="${x}" y="${y}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">${isi}</svg>`;
   return potong(0, 0, 480, sisi(true)) + potong(0, 114, 480, sisi(false)) + potong(0, 228, 100, depan()) + potong(110, 228, 100, belakang()) + kotak(220, 228, 60, 112, t.listrik ? '#f4f6f7' : t.badan) + kotak(290, 228, 60, 112, t.c);
 }
+// Bus kecil lantai rendah 7,4 m, susunan lembar sama. Sisi digambar dalam ukuran foto acuan (moncong di kiri), lalu dipaskan ke lembar.
+function busKecilLembar() {
+  const M = '#ee4023', O = '#f79a1e', G = '#12161a', H = 112;
+  const pintu = x => kotak(x - 4, 62, 98, 258, '#0b0d0f', 5) + kotak(x + 6, 76, 78, 232, '#2b363c', 3) + kotak(x + 16, 88, 58, 204, 'url(#kacaBus)', 3) + garis(`M${x + 20} 240L${x + 70} 130M${x + 20} 200L${x + 70} 250`, '#e0b12a', 4, 'opacity=".75"') + kotak(x - 2, 312, 92, 8, '#c9cdcf');
+  const sisi = kanan => {
+    let o = kotak(80, -20, 860, 360, M) + kotak(200, 150, 366, 180, '#f4f4f2') + isi('M566 150H700L640 222L700 296H630L566 226Z', '#f4f4f2') + isi('M350 -20H600V12H350Z', '#f4f4f2');
+    o += kotak(108, 22, 808, 130, G) + ulang(5, i => kotak([196, 412, 566, 656, 834][i], 34, [208, 146, 84, 74, 72][i], 104, 'url(#kacaBus)', 6));
+    o += `<g fill="none" stroke-width="13" stroke-linejoin="round"><path d="M392 -12L560 170Q577 186 594 170L760 -12" stroke="${O}"/><path d="M424 -12L564 128Q577 140 590 128L722 -12" stroke="${O}"/><path d="M792 -12L574 224L634 290M826 -12L608 224L668 290" stroke="${M}" stroke-width="17"/></g>`;
+    o += garis('M206 240H566M328 236V318M420 230V318M566 226V318', '#c3c6c8', 2.5) + garis('M690 214H915', '#b52a14', 2.5) + pintu(112) + pintu(740);
+    for (const x of [262, 672]) o += isi(`M${x - 56} 330A56 60 0 0 1 ${x + 56} 330Z`, '#0c0d0e');
+    o += kotak(288, 244, 16, 9, '#f08a1c', 2) + kotak(710, 222, 16, 9, '#f08a1c', 2);
+    const cermin = kanan ? 'matrix(-.5783 0 0 .3893 534.9 -6.1)' : 'matrix(.5783 0 0 .3893 -54.9 -6.1)', X = x => kanan ? 534.9 - x * .5783 : x * .5783 - 54.9;
+    return `<g transform="${cermin}">${o}</g>` + kotak(X(362) - 27, 41, 54, 9, '#050505') + teks(X(362), 48.4, 7.5, '13 CILEDUG', '#ff5a2a') + kotak(X(868) - 10, 26, 20, 9, 'none', 1, 'stroke="#fff" stroke-width=".8"') + teks(X(868), 33, 6.5, 'BK-05', '#fff');
+  };
+  const depan = kotak(0, 0, 100, H, M) + kotak(4, 5, 92, 62, G, 7) + kotak(7, 22, 86, 42, 'url(#kacaBus)', 5) + isi('M14 62L42 25H58L30 62Z', '#fff', 'opacity=".12"') + kotak(18, 8, 64, 12, '#050505', 1) + teks(50, 17.4, 9, '13 CILEDUG', '#ff8a1c') + isi('M0 72H100L84 82H16Z', '#f4f4f2') + ulang(2, k => ulang(2, i => bulat((k ? 89 : 11) + (k ? -1 : 1) * i * 10, 90, 4, '#f4f7f8', 'stroke="#8c979c" stroke-width="1"'))) + kotak(32, 87, 36, 7, G, 2) + kotak(0, 102, 100, 10, '#23272a') + kotak(36, 97, 28, 9, '#f0b81c', 1) + teks(50, 104, 6.4, 'B 7000 MH', '#1a1a1a');
+  const belakang = kotak(0, 0, 100, H, M) + kotak(10, 8, 80, 42, G, 5) + kotak(13, 11, 74, 36, 'url(#kacaBus)', 4) + kotak(20, 60, 60, 26, '#000', 2, 'opacity=".16"') + ulang(2, k => kotak(k ? 88 : 5, 60, 7, 26, '#8c1410', 2)) + kotak(36, 92, 28, 9, '#f0b81c', 1) + teks(50, 99, 6.4, 'B 7000 MH', '#1a1a1a') + kotak(0, 104, 100, 8, '#23272a');
+  const potong = (x, y, w, i) => `<svg x="${x}" y="${y}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">${i}</svg>`;
+  return potong(0, 0, 480, sisi(true)) + potong(0, 114, 480, sisi(false)) + potong(0, 228, 100, depan) + potong(110, 228, 100, belakang) + kotak(220, 228, 60, 112, M);
+}
 // ---------- Orang ----------
 // Hanya untuk ikon. Tokoh di dunia dan potret dialog memakai model 3D.
 const RAKA = { kulit: '#b97f56', baju: '#26272b', lengan: '#26272b', rompi: '#f26a1b', celana: '#3e5878', sepatu: '#ece8df', helm: '#f5bd1f', rambut: '#1d1715', alis: 2 };
@@ -152,6 +171,7 @@ const seng = (w, h) => { let o = kotak(0, 4, w, h - 4, '#2f7f9e') + ulang(Math.f
   return o + kotak(0, 24, w, 13, '#f3efe3') + ulang(Math.ceil(w / 22), i => isi(`M${i * 22} 24h11l-8 13h-11z`, '#e2521f')) + kotak(0, 4, w, h - 4, '#3a2a18', 0, 'filter="url(#noda)" opacity=".4"') + kotak(0, 2, w, 5, '#8c6239', 1) + kotak(0, h - 5, w, 5, '#1b3b49', 0, 'opacity=".6"') + kotak(-1, 0, 7, h, '#8c6239', 1) + kotak(w - 6, 0, 7, h, '#6f4b2a', 1); };
 const HASIL = [
   ...Object.keys(BUS).map(j => [`bus_${j}`, 480, 340, 3, busLembar(j)]),
+  ['bus_kecil', 480, 340, 3, busKecilLembar()],
   ['rambu_lambat', 80, 112, 2, papanRambu('lambat')], ['rambu_seberang', 80, 112, 2, papanRambu('seberang')], ['rambu_proyek', 80, 112, 2, papanRambu('proyek')],
   ['seng', 300, 66, 2, seng(300, 66)],
   ['ikon', 256, 256, 1, kotak(0, 0, 256, 256, '#e2562a', 52) + kotak(0, 176, 256, 80, '#4a4b4e', 0) + ulang(4, i => kotak(18 + i * 62, 208, 38, 12, '#ece8db')) + `<svg x="20" y="8" width="216" height="216" viewBox="22 12 52 52">${orang(RAKA, 'depan', -1, false)}</svg>`],

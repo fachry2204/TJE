@@ -12,13 +12,14 @@ const LAJUR := [
 	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
 ## Kendaraan muncul dan hilang sejauh ini di luar batas main; di timur lebih jauh supaya bus sempat naik jalan layang.
 const LUAR := {-1: 2000.0, 1: 3500.0}
-const BUS_KECIL := 300.0
+const PANJANG_BUS := {"kecil": 304.0, "mikro": 160.0}  ## selain ini 12 m
 const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
 const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
 const BADAN := 10.0  ## setengah lebar orang
 const PELAN := 60.0  ## di bawah laju ini kendaraan masih sempat berhenti, di atasnya bisa menabrak
 const HALTE_X := 760.0
-const LAMA_BERHENTI := 5.0
+const LAMA_BERHENTI := 7.5  ## cukup untuk dua orang turun dan antrean naik satu-satu
+const PINTU := {"kecil": 126.0}  ## pintu depan bus kecil di muka titik tengahnya; bus lain memakai pintu tengah
 
 ## Di timur ruko, bus masuk ke jalan layang di tengah dan mobil di lajur yang sama menepi ke jalan biasa.
 const TENGAH := 827.5
@@ -90,7 +91,7 @@ func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
 	var k := Kendaraan.new()
 	k.jenis = jenis.get_slice(":", 0)
 	k.model = jenis.get_slice(":", 1)
-	k.panjang = BUS_KECIL if k.model == "kecil" else PANJANG[k.jenis]
+	k.panjang = PANJANG_BUS.get(k.model, PANJANG[k.jenis])
 	k.laju = l["laju"]
 	if _induk:
 		k.gambar = _gambar(k, l)
@@ -135,6 +136,13 @@ func bus_di_halte() -> int:
 			if k.jenis == "bus" and k.henti > 0:
 				return LAJUR[i]["arah"]
 	return 0
+
+## [id bus, sisa detik] bus yang sedang membuka pintu ke arah ini, atau kosong.
+func bus_berhenti(arah: int) -> Array:
+	for k: Kendaraan in lajur[2 if arah > 0 else 3]:
+		if k.jenis == "bus" and k.henti > 0:
+			return [k.model, k.henti]
+	return []
 
 ## Kotak badan bus dan mobil di sekitar titik ini, untuk dihindari kamera.
 func badan_dekat(p: Vector3) -> Array[AABB]:
@@ -185,7 +193,6 @@ func maju(delta: float, raka: Vector2) -> void:
 		# Raka di zebra cross menghentikan sisi jalan yang sedang ia lewati, sejak selangkah sebelum turun.
 		var menyeberang := Lahan.ZEBRA.has_point(raka) and (raka.y < 745 if arah > 0 else raka.y > 905)
 		var garis := x_dari(Lahan.ZEBRA.position.x if arah > 0 else Lahan.ZEBRA.end.x, arah) - 24
-		var halte := x_dari(HALTE_X, arah)
 		for n in isi.size():
 			var k: Kendaraan = isi[n]
 			var depan: float = k.s + k.panjang / 2
@@ -194,6 +201,7 @@ func maju(delta: float, raka: Vector2) -> void:
 				ruang = isi[n - 1].s - isi[n - 1].panjang / 2 - depan - 26
 			if menyeberang and depan <= garis + 6:
 				ruang = minf(ruang, garis - depan)
+			var halte: float = x_dari(HALTE_X, arah) - PINTU.get(k.model, 0.0)
 			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
 				ruang = minf(ruang, halte - k.s)
 				if halte - k.s < 6:

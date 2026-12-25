@@ -35,7 +35,7 @@ if __name__ == "__main__":
                 if len(o.data.polygons) >= 300: sederhanakan(o, 12000 / awal)
                 continue
             satukan(o); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(o.data); bm.free()
-            sederhanakan(o, 650 / len(o.data.polygons) if o.name.startswith("Roda") else 6000 / len(o.data.polygons) if not any(m.name.startswith("livery") for m in o.data.materials) else 1)
+            sederhanakan(o, 650 / len(o.data.polygons) if o.name.startswith("Roda") else (14000 if "mikro" in f else 6000) / len(o.data.polygons) if not any(m.name.startswith("livery") for m in o.data.materials) else 1)
             for p in o.data.polygons: p.use_smooth = True
             bpy.context.view_layer.objects.active = o; [x.select_set(x is o) for x in bpy.data.objects]; bpy.ops.object.shade_smooth_by_angle(angle=.6)
         bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", export_animations=False, export_image_format="AUTO", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_apply=True); print("RINGAN", f.split("/")[-1], awal, "->", n(), "bahan", [len(o.data.materials) for o in jala])

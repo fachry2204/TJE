@@ -249,6 +249,49 @@ func _init() -> void:
 	cek(kejadian["marah"] >= 3 and kejadian["motor"] == 1 and kejadian["mobil"] + kejadian["bus"] == 2, "diam di aspal: diklakson, lalu tertabrak motor dan mobil")
 	cek(DataGame.nilai("jalanan", "biaya_rs/mobil") == 1000000 and DataGame.nilai("jalanan", "biaya_rs/motor") == 500000, "biaya rumah sakit: mobil 1 juta, motor 500 ribu")
 
+	Lahan.tingkat = 1
+	cek([500, 900, 1300, 1600].all(func(x: int) -> bool: return range(440, 1210, 3).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(x, y), []))), "dari halte awal bisa langsung menyeberang ke dua sisi")
+
+	print("Antrean")
+	for t: int in [1, 7]:
+		Lahan.tingkat = t
+		var an := Antrean.new()
+		root.add_child(an)
+		an._acak.seed = 3
+		an.atur_jumlah(12, 12)
+		var ka := Keadaan.new()
+		var naik := {}
+		var turun := false
+		var melayang := false
+		for n in 60 * 130:
+			var w := n / 60.0
+			# Bus tiap 40 detik, pintu terbuka 7,5 detik, hanya ke timur; sisi barat dibiarkan menunggu.
+			var buka := fmod(w, 40.0)
+			an.maju(1 / 60.0, {1: ["kecil", 7.5 - buka] if buka < 7.5 else [], -1: []}, Vector3(19, 0, 20), ka, 0.0)
+			for p in an.orang:
+				if p.keadaan == "naik":
+					naik[p] = true
+				turun = turun or p.keadaan == "pulang"
+				melayang = melayang or p.gambar.position.y > 1.1 or p.gambar.position.y < 0.1
+		cek(naik.size() >= 5 and turun, "tingkat %d: penumpang antre, naik satu-satu, dan ada yang turun" % t)
+		cek(an.baris[-1].size() > 0 and an.baris[-1].all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre") and an.baris[-1].any(func(p: Antrean.Penumpang) -> bool: return p.marah), "tingkat %d: yang kelamaan menunggu jadi marah" % t)
+		cek(not melayang and an.orang.size() == 12, "tingkat %d: kaki penumpang di lantai, jumlahnya tetap" % t)
+		an.atur_jumlah(40, 12)
+		an.atur_jumlah(3, 12)
+		cek(an.orang.size() == 3 and an.baris[1].size() + an.baris[-1].size() <= 3, "tingkat %d: jumlah penumpang bisa naik turun" % t)
+		cek(an.tema(99, ka, 0) == "marah" and an.tema(30, ka, 0) == "kesal", "tingkat %d: ucapan ikut lama menunggu" % t)
+		an.queue_free()
+	Lahan.tingkat = 1
+
+	print("Suara jalanan")
+	var ojek := range(Armada.MOTOR.size()).map(func(n: int) -> Armada: return Armada.motor(n))
+	cek(ojek.filter(func(o: Armada) -> bool: return o.menawar).size() == 2 and SuaraKota.ambil("ojek") != null, "ojek kosong menawarkan diri, yang membonceng penumpang tidak")
+	for o: Armada in ojek:
+		o.free()
+	var tahu := Armada.tahu_bulat()
+	cek(tahu.find_children("*", "AudioStreamPlayer3D", true, false).size() == 1 and SuaraKota.ambil("tahu_bulat", true).loop, "mobil Tahu Bulat membawa pengeras suara")
+	tahu.free()
+
 	print("Jalan layang")
 	var rapat := false
 	var nyangkut := false

@@ -156,6 +156,22 @@ func limas(a: Vector3, b: Vector3, keluar: float, warna: Color, puncak: Color) -
 	segi4(s.call(a.x, b.z, false), s.call(b.x, b.z, false), s.call(b.x, a.z, false), s.call(a.x, a.z, false), warna.darkened(0.4))
 
 ## Tulisan yang pas di kotak w x h meter, menghadap +z.
+## Kata-kata di atas kepala atau kendaraan, selalu menghadap kamera.
+static func ucapan(isi: String, warna: Color) -> Label3D:
+	var t := Label3D.new()
+	t.text = isi
+	t.font = Gaya.TEBAL
+	t.font_size = 44
+	t.outline_size = 14
+	t.pixel_size = 0.0032
+	t.modulate = warna
+	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	t.no_depth_test = true
+	t.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD
+	t.width = 520
+	return t
+
 static func tulis(isi: String, w: float, h: float, warna: Color) -> Label3D:
 	var l := Label3D.new()
 	l.font = Gaya.TEBAL

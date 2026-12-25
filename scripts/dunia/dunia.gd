@@ -8,7 +8,9 @@ const JARAK_KAMERA := 4.8
 var keadaan: Keadaan
 var tamu := Tamu.new()
 var pejalan := Pejalan.new()
+var antrean := Antrean.new()
 var _tamu_tampil: Array[Orang] = []
+var _tamu_kini := ""  ## tamu yang sedang tampil; yang sama tidak dipasang ulang
 var _acak := RandomNumberGenerator.new()
 var posisi := Vector2.ZERO
 ## Putaran dan kemiringan kamera, diatur pemain.
@@ -52,6 +54,7 @@ func _ready() -> void:
 	lalin.siapkan(benda, keadaan.armada)
 	lalin.marah.connect(_dimarahi)
 	lalin.menabrak.connect(_tertabrak)
+	benda.add_child(antrean)
 	benda.add_child(pejalan)
 	pejalan.siapkan(keadaan.posisi.x)
 	jalanan = SuaraKota.new(lalin)
@@ -139,6 +142,10 @@ func _process(delta: float) -> void:
 	if _celaka:
 		return
 	pejalan.maju(delta, posisi, kamera.position)
+	antrean.maju(delta, {1: lalin.bus_berhenti(1), -1: lalin.bus_berhenti(-1)}, raka.position, keadaan, jalanan.hujan)
+	if keadaan.sudah_mulai:
+		keadaan.ubah_puas(antrean.puas)
+	antrean.puas = 0.0
 	_urus_tamu(delta)
 	_urus_masalah()
 	_jalan(hud.arah_jalan().rotated(-putar), delta)
@@ -229,15 +236,7 @@ func _atur_kamera(delta: float) -> void:
 
 func _dimarahi(k: Lalin.Kendaraan) -> void:
 	jalanan.klakson(k)
-	var t := Label3D.new()
-	t.text = (DataGame.ambil("jalanan")["teriak"][k.jenis] as Array).pick_random()
-	t.font = Gaya.TEBAL
-	t.font_size = 44
-	t.outline_size = 14
-	t.pixel_size = 0.0045
-	t.modulate = Color("ffd23c")
-	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	t.no_depth_test = true
+	var t := Perakit.ucapan((DataGame.ambil("jalanan")["teriak"][k.jenis] as Array).pick_random(), Color("ffd23c"))
 	t.position.y = 3.6 if k.jenis == "bus" else 2.3
 	k.gambar.add_child(t)
 	if not kamera.is_position_in_frustum(t.global_position):  # sopirnya di luar layar
@@ -292,7 +291,7 @@ func _yang_dekat() -> String:
 		if d < jarak:
 			jarak = d
 			hasil = nama
-	if hasil == "" and keadaan.sudah_mulai and kota.halte.penumpang_dekat(raka.position):
+	if hasil == "" and keadaan.sudah_mulai and antrean.terdekat(raka.position):
 		return "penumpang"
 	return hasil
 
@@ -385,7 +384,10 @@ func _interaksi(siapa: String) -> void:
 		"masalah": await _urus()
 		"penumpang":
 			var kurang := keadaan.kekurangan().slice(0, 4)
-			hud.toast("Penumpang: \"%s\"" % ("Haltenya udah enak. Pertahankan!" if kurang.is_empty() else kurang.pick_random()))
+			var p := antrean.terdekat(raka.position)
+			p.hadap = 4.0
+			antrean.ucap(p, "Haltenya udah enak. Pertahankan!" if kurang.is_empty() else kurang.pick_random(), Color("9be58a") if kurang.is_empty() else Color.WHITE)
+			return
 	_segarkan()
 	_simpan()
 
@@ -527,6 +529,13 @@ func _susun_tamu() -> void:
 	_tampilkan_tamu()
 
 func _tampilkan_tamu() -> void:
+	var dasar := int(keadaan.tingkat()["penumpang"])
+	keadaan.pengali_tamu = tamu.pengali()
+	antrean.atur_jumlah(tamu.penumpang(dasar), dasar)
+	var kini := str(keadaan.level_halte, tamu.hadir)
+	if kini == _tamu_kini:
+		return
+	_tamu_kini = kini
 	for o in _tamu_tampil:
 		o.queue_free()
 	_tamu_tampil.clear()
@@ -536,9 +545,6 @@ func _tampilkan_tamu() -> void:
 		o.rotation.y = 0.0 if tamu.dari_utara else PI
 		benda.add_child(o)
 		_tamu_tampil.append(o)
-	var dasar := int(keadaan.tingkat()["penumpang"])
-	keadaan.pengali_tamu = tamu.pengali()
-	kota.halte.atur_penumpang(tamu.penumpang(dasar), dasar)
 
 func _urus_tamu(delta: float) -> void:
 	# Tamu masuk dari pintu bus ke tengah halte, lalu menyapa.

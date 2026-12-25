@@ -25,7 +25,7 @@ var dekor: Array = []
 var halangan: Array[Rect2] = []
 var _isi := Node3D.new()
 var _huruf: Node3D
-var _penumpang: Array[Orang] = []
+var _daftar := ""  ## pegawai yang sedang terpasang
 var _pegawai: Array[Orang] = []
 var _tukang: Array[Orang] = []
 var _papan := Label3D.new()
@@ -38,10 +38,10 @@ func _init(k: Kota) -> void:
 	_papan.font = Gaya.TEBAL
 	_papan.font_size = 56
 	_papan.outline_size = 16
-	_papan.pixel_size = 0.006
+	_papan.pixel_size = 0.0024
 	_papan.modulate = Color("ffc21c")
 	_papan.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_papan.position = Vector3(X1 + 1.6, 2.7, 21.8)
+	_papan.position = Vector3(X1 + 1.6, 2.35, 21.8)
 	_papan.visible = false
 	add_child(_papan)
 
@@ -79,9 +79,6 @@ func bangun(t: int, d: Array) -> void:
 	_huruf = null
 	kota.lupakan_lampu()
 	halangan.clear()
-	for o in _penumpang:
-		o.queue_free()
-	_penumpang.clear()
 	var p := Perakit.new()
 	var kaca := Perakit.new()
 	_dasar(p, t)
@@ -356,28 +353,12 @@ func _dekorasi(p: Perakit, d: Array) -> void:
 
 # ---------- Orang ----------
 
-## Titik berdiri ke-`i` di dalam halte, tersebar tapi tetap.
-func titik_orang(i: int) -> Vector3:
-	var baris := i % 4
-	var kolom := (i * 7 / 4) % 10
-	return Vector3(X0 + 1.5 + kolom * 1.95 + sin(i * 12.9) * 0.45 + baris * 0.3, lantai(tingkat) + 0.02, Z0 + [0.85, 3.7, 1.75, 2.85][baris] + sin(i * 7.3) * 0.12)
-
-## Jumlah penumpang yang menunggu. Yang datang karena tamu kebanyakan penggemar.
-func atur_penumpang(jumlah: int, dasar: int) -> void:
-	while _penumpang.size() > jumlah:
-		(_penumpang.pop_back() as Orang).queue_free()
-	while _penumpang.size() < jumlah:
-		var i := _penumpang.size()
-		var o := Orang.new(Orang.sembarang(_acak, i >= dasar), ["diam", "tunggu", "ngobrol"][i % 3])
-		o.position = titik_orang(i + 5)
-		o.rotation.y = _acak.randf_range(-0.7, 0.7) + (PI if i % 4 in [0, 2] else 0.0)
-		add_child(o)
-		_penumpang.append(o)
-
-func penumpang_dekat(p: Vector3) -> bool:
-	return _penumpang.any(func(o: Orang) -> bool: return o.position.distance_to(p) < 1.7)
-
+## Pegawai yang sama tidak dipasang ulang, supaya gerakannya tidak mulai dari awal.
 func atur_pegawai(daftar: Array) -> void:
+	var kini := str(tingkat, daftar)
+	if kini == _daftar:
+		return
+	_daftar = kini
 	for o in _pegawai:
 		o.queue_free()
 	_pegawai.clear()
@@ -391,7 +372,9 @@ func atur_pegawai(daftar: Array) -> void:
 		var t: Vector2 = POS["konter" if p["jabatan"] == "loket" and tingkat < 5 else p["jabatan"]][i]
 		o.position = Kota.di(t.x, t.y, lantai(tingkat) + 0.02)
 		o.rotation.y = PI if t.y > 830 else 0.0
-		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"]], 1.5, 0.34, Color("ffe9a6"))
+		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"]], 0.6, 0.13, Color("ffe9a6"))
+		l.outline_size = 16
+		l.alpha_cut = Label3D.ALPHA_CUT_DISABLED  # garis tepi menutupi huruf kalau dipotong
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		l.position.y = 2.0
 		l.visibility_range_end = 9
@@ -433,8 +416,8 @@ static func di_dalam(p: Vector3) -> bool:
 ## Kamera pemain yang di dalam halte tetap di dalam; dari luar tidak menembus dinding dan atap.
 static func menutup(p: Vector3, dari: Vector3) -> bool:
 	var t := Lahan.tingkat
-	if t < 3:
-		return false
+	if t < 3:  # payung meja tiket
+		return absf(p.x - X1 + 4.7) < 2.1 and absf(p.z - 19.0) < 2.3 and p.y > lantai(t) + 1.7 and p.y < lantai(t) + 3.0
 	var di_atap := p.x > X0 - 0.2 and p.x < X1 + 0.2 and p.z > Z0 - 0.2 and p.z < Z1 + 0.2 and p.y > 4.0 and p.y < 5.7
 	if di_atap or (p.x > X1 and p.x < 50.2 and p.z > 18.2 and p.z < 20.5 and p.y > 2.7 and p.y < 4.0):
 		return true

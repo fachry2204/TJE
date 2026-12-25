@@ -13,6 +13,7 @@ var _latar: Dictionary = {}
 var _klakson := _pemutar(12.0)
 var _jeda_klakson := 5.0
 var _jeda_pilih := 0.0
+var _jeda_ojek := 4.0
 var _tirai: GPUParticles3D
 
 func _init(lalin: Lalin) -> void:
@@ -71,6 +72,10 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 		if k:
 			_mesin[i].global_position = k.gambar.global_position + Vector3(0, 0.6, 0)
 			_mesin[i].pitch_scale = lerpf(0.62, 1.15, clampf(k.laju / 205.0, 0, 1))
+	_jeda_ojek -= delta
+	if _jeda_ojek <= 0:
+		_jeda_ojek = 0.3
+		_tawarkan_ojek(telinga)
 	_jeda_klakson -= delta
 	if _jeda_klakson <= 0:
 		_jeda_klakson = randf_range(5, 15)
@@ -118,12 +123,23 @@ func _bunyikan_klakson() -> void:
 		_klakson.pitch_scale = randf_range(0.92, 1.1)
 		_klakson.play()
 
+## Tukang ojek kosong yang lewat dekat pemain menawarkan diri, lalu diam dulu supaya tidak berisik.
+func _tawarkan_ojek(telinga: Vector3) -> void:
+	for k: Lalin.Kendaraan in _milik:
+		if k and k.gambar.menawar and telinga.distance_to(k.gambar.global_position) < 14:
+			_sekali(k, "ojek", 0.0)
+			_jeda_ojek = randf_range(12, 24)
+			return
+
 ## Klakson sekali bunyi dari kendaraan yang marah.
 func klakson(k: Lalin.Kendaraan) -> void:
+	_sekali(k, "klakson_" + k.jenis, -5, randf_range(0.9, 1.12))
+
+func _sekali(k: Lalin.Kendaraan, nama: String, volume_db: float, nada := 1.0) -> void:
 	var p := _pemutar(14.0)
-	p.stream = ambil("klakson_" + k.jenis)
-	p.volume_db = -5
-	p.pitch_scale = randf_range(0.9, 1.12)
+	p.stream = ambil(nama)
+	p.volume_db = volume_db
+	p.pitch_scale = nada
 	p.finished.connect(p.queue_free)
 	k.gambar.add_child(p)
 	p.play()
