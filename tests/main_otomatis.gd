@@ -267,6 +267,14 @@ func _dua() -> void:
 	await jeda(4.0)
 	if d.jalanan._judul != "musik_tamu" or not d.jalanan._lagu.playing: await _salah("lagu tamu tidak diputar")
 	d.posisi = kini
+	var turun_di: String = d.tamu.di
+	d.tamu._pulang = 0.0
+	for n in 400:
+		if d.tamu.di != turun_di and not d.tamu.jalan: break
+		await jeda(0.3)
+	if d.tamu.di == turun_di or d.tamu.jalan or d._tamu_jalan.size() != 5: await _salah("tamu tidak pindah halte")
+	await foto("09_tamu_pindah")
+	d.tamu.sisa.clear()
 	d.tamu._pulang = 0.0
 	for n in 300:
 		if d.tamu.hadir.is_empty(): break
@@ -290,6 +298,10 @@ func _dua() -> void:
 	if d.keadaan.tempat["utama2"]["orang"] <= naik + 1: await _salah("penumpang halte kedua tidak naik bus")
 	await foto("13_naik_dua")
 	if not d.jalanan._lagu.playing or d.jalanan._lagu.volume_db < -17: await _salah("musik halte tidak terdengar di dalam")
+	d.jalanan.dekat = "utama1"; d.jalanan._pengumuman.stop(); d.jalanan._umumkan("diesel", 1, "utama1")
+	if not d.jalanan._pengumuman.stream.resource_path.contains("aset/suara/umum_"): await _salah("rute tidak diumumkan")
+	d.jalanan._pengumuman.stop(); d.jalanan._pengumuman.finished.emit()
+	if not d.jalanan._pengumuman.stream.resource_path.ends_with("umum_halte.ogg"): await _salah("pengumuman halte tidak menyusul")
 	d.jalanan._pengumuman.volume_db = 0.0
 	for n in 60: d.jalanan.putar_lagu(0.05, 3.0, 3.0)
 	if d.jalanan._lagu.volume_db > -50 or d.jalanan._pengumuman.volume_db > -50: await _salah("musik atau pengumuman terdengar di luar halte")

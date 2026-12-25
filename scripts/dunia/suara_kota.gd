@@ -5,6 +5,8 @@ extends Node3D
 
 const JUMLAH_MESIN := 6  ## kendaraan terdekat yang terdengar sekaligus
 const DEKAT := 42.0      ## meter
+const JANGKAU_TAMU := 15.0  ## meter dari halte, lagu Tamu Istimewa masih terdengar
+const KUAT_LAGU := {"musik_halte": 0.45, "musik_tamu": 1.9}  ## berkas lagu tamu sekitar 10 dB lebih pelan
 var dekat := ""  ## halte terdekat dari pemain; hanya pengeras suaranya yang berbunyi
 var pusat := Vector3.ZERO  ## tengah halte itu
 var hujan := 0.0         ## 0 kering, 1 deras
@@ -19,6 +21,10 @@ var _judul := ""
 var _jeda_klakson := 5.0
 var _jeda_pilih := 0.0
 var _jeda_ojek := 4.0
+var _pukul := 8.0
+var _sambung := false  ## setelah rute, rekaman pengumuman halte utama diputar
+var libur := false
+var _giliran := randi() % 5
 var _tirai: GPUParticles3D
 var _bahan_hujan := ShaderMaterial.new()
 var _kota: Kota
@@ -31,6 +37,7 @@ func _init(lalin: Lalin, kota: Kota) -> void:
 	add_child(_pengumuman)
 	add_child(_lagu)
 	lalin.bus_tiba.connect(_umumkan)
+	_pengumuman.finished.connect(_umumkan_halte)
 	for i in JUMLAH_MESIN:
 		var p := _pemutar(5.0)
 		add_child(p)
@@ -68,6 +75,7 @@ func ramai_di(p: Vector3, volume_db: float) -> void:
 	add_child(s)
 
 func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
+	_pukul = jam
 	var pagi := clampf(1.0 - absf(jam - 6.8) / 2.6, 0, 1) + 0.6 * clampf(1.0 - absf(jam - 16.8) / 1.6, 0, 1)
 	var siang := 1.0 if jam > 5.0 and jam < 18.3 else 0.0
 	_volume("angin", 0.10 + hujan * 0.14, delta)
@@ -99,13 +107,13 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 		_jeda_klakson = randf_range(5, 15) * (0.25 if _lalin.macet or _lalin.banjir else 1.0)
 		_bunyikan_klakson()
 
-## Musik dan pengumuman hanya terdengar di dalam halte; dua meter di luar pintunya sudah hilang.
+## Musik dan pengumuman hanya terdengar di dalam halte; dua meter di luar pintunya sudah hilang. Lagu tamu lebih jauh.
 ## `jarak` ke halte yang bermusik (INF = tidak ada), `jarak_umum` ke halte yang bus-nya diumumkan.
 ## Mengembalikan true selama masih terdengar.
 func putar_lagu(delta: float, jarak: float, jarak_umum: float, lagu := "musik_halte") -> bool:
 	var umum := clampf(1.0 - jarak_umum / 2.0, 0, 1)
 	_pengumuman.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_pengumuman.volume_db), umum, delta * 1.5), 0.0001))
-	var kuat := clampf(1.0 - jarak / 2.0, 0, 1) * (0.16 if _pengumuman.playing and umum > 0 else 0.45)
+	var kuat := clampf(1.0 - jarak / (JANGKAU_TAMU if lagu == "musik_tamu" else 2.0), 0, 1) * float(KUAT_LAGU[lagu]) * (0.35 if _pengumuman.playing and umum > 0 else 1.0)
 	var kini := db_to_linear(_lagu.volume_db) if _lagu.stream else 0.0
 	if lagu != _judul and _lagu.stream:  # ganti lagu: yang lama dipelankan dulu sampai habis
 		kuat = 0.0
@@ -164,19 +172,37 @@ func _bunyikan_klakson() -> void:
 		_klakson.pitch_scale = randf_range(0.92, 1.1)
 		_klakson.play()
 
+## Rute yang beroperasi pada jam dan hari itu. Rute malam melewati tengah malam: [22, 5].
+static func rute_jalan(kunci: String, pukul: float, hari_libur: bool) -> Array:
+	return DataGame.ambil("rute")["pengumuman"][kunci].filter(func(r: Dictionary) -> bool:
+		var j: Array = r.get("jam", [0, 24])
+		var buka: bool = pukul >= j[0] and pukul < j[1] if j[0] < j[1] else pukul >= j[0] or pukul < j[1]
+		return buka and r.get("hari", "libur" if hari_libur else "kerja") == ("libur" if hari_libur else "kerja"))
+
 ## Pengeras suara halte: tujuan bus yang baru berhenti. Isinya dari data/rute.json, dibuat alat/pengumuman.py.
 func _umumkan(model: String, arah: int, di: String) -> void:
 	if _pengumuman.playing or di != dekat:
 		return
-	_pengumuman.stream = ambil("umum_%s_%s" % ["kecil" if Lalin.di_bawah(model) else "besar", "timur" if arah > 0 else "barat"])
+	var sisi := "timur" if arah > 0 else "barat"
+	var rute := rute_jalan("%s_%s" % ["kecil" if Lalin.di_bawah(model) else "besar", sisi], _pukul, libur)
+	_giliran += 1
+	_pengumuman.stream = ambil("umum_%s_%s" % [str(rute[_giliran % rute.size()]["kode"]).to_lower(), sisi])
 	_pengumuman.position = pusat
+	_sambung = Keadaan.utama(di)
 	_pengumuman.play()
+
+func _umumkan_halte() -> void:
+	var berkas := DataGame.teks("{umum_halte}")
+	if _sambung and Keadaan.utama(dekat) and berkas != "":
+		_sambung = false
+		_pengumuman.stream = load(berkas)
+		_pengumuman.play()
 
 ## Tukang ojek kosong yang lewat dekat pemain menawarkan diri, lalu diam dulu supaya tidak berisik.
 func _tawarkan_ojek(telinga: Vector3) -> void:
 	for k: Lalin.Kendaraan in _milik:
 		if k and k.gambar.menawar and telinga.distance_to(k.gambar.global_position) < 14:
-			sekali(k.gambar, "ojek", -14.0)
+			sekali(k.gambar, "ojek", -22.0)
 			_jeda_ojek = randf_range(12, 24)
 			return
 

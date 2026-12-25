@@ -181,6 +181,7 @@ static func tahu_bulat() -> Armada:
 	p.kotak(Vector3(0.4, 1.78, 0), Vector3(0.12, 0.15, 0.12), Color("5d666b"))
 	var toa := SuaraKota._pemutar(9.0)
 	toa.stream = SuaraKota.ambil("tahu_bulat", true)
+	toa.volume_db = -10.0
 	toa.max_distance = 60
 	toa.autoplay = true
 	toa.position = Vector3(0.8, 1.97, 0)

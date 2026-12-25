@@ -51,7 +51,7 @@ func _gambar(t: int, d: Array) -> void:
 	if t >= 4:
 		kaca.kotak(_ke3(2.05, -0.8, 0.5), Vector3(8.3, 1.7, 0.02), Color(0.55, 0.75, 0.85, 0.28))
 		p.kotak(_ke3(5.4, -0.74, 0.75), Vector3(1.2, 1.35, 0.05), HITAM)
-		_tulis("{halte}\n" + ("Kebayoran Lama\nCipulir" if _sisi > 0 else "Ciledug\nPuri Beta"), _ke3(5.4, -0.71, 1.45), 1.05, 0.95, Color("ffc21c"), putar)
+		_tulis("{halte}\n" + ("JAK 32  Lebak Bulus\nJAK 51  St. Taman Kota" if _sisi > 0 else "JAK 32, JAK 51\nPetukangan Utara"), _ke3(5.4, -0.71, 1.45), 1.05, 0.95, Color("ffc21c"), putar)
 	if t >= 5:
 		_led.kotak(_ke3(2.05, -0.25, 2.7), Vector3(8.0, 0.03, 0.07), Color("fff3d6"))
 		kota.lampu_di(_ke3(2.05, 0.0, 2.5), 6, 1.1, Color("fff0d0"), _isi)
@@ -122,4 +122,4 @@ func _fasilitas(p: Perakit, d: Array, z: int, putar: float) -> void:
 	if tv > 0:
 		var u := Vector2(0.95 + 0.2 * tv, 0.6 + 0.12 * tv)
 		p.kotak(_ke3(-0.6, -0.7, 1.72 - u.y / 2), Vector3(u.x + 0.08, u.y + 0.08, 0.05), Color("0f1114"))
-		_tulis("BUS KECIL\n" + ("Kebayoran Lama   4 mnt\nKebayoran Lama  11 mnt" if _sisi > 0 else "Ciledug   4 mnt\nCiledug  11 mnt"), _ke3(-0.6, -0.665, 1.76), u.x * 0.9, u.y * 0.8, Color("ffb43c"), putar)
+		_tulis("BUS KECIL\n" + ("JAK 32  Lebak Bulus   4 mnt\nJAK 51  St. Taman Kota  11 mnt" if _sisi > 0 else "JAK 32  Ptk. Utara   4 mnt\nJAK 51  Ptk. Utara  11 mnt"), _ke3(-0.6, -0.665, 1.76), u.x * 0.9, u.y * 0.8, Color("ffb43c"), putar)

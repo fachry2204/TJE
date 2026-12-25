@@ -11,7 +11,7 @@ var _data: Dictionary = DataGame.ambil("preman")
 var _jalur: Array[Vector2] = []
 var _hadir := false
 var _bicara := 0.0
-var _ucapan: Label3D
+var _ucapan: Ucapan
 var _suara := SuaraKota._pemutar(26.0)  # paling keras di antara suara orang
 var _rekaman := ""  ## rekaman terakhir sejak dia datang
 var _ulang := 0.0
@@ -80,7 +80,7 @@ func ucap(jenis: String) -> void:
 	_suara.stop()
 	if is_instance_valid(_ucapan):
 		_ucapan.queue_free()
-	_ucapan = Perakit.ucapan((_data[jenis] as Array).pick_random(), Color("ff7a5c"))
+	_ucapan = Ucapan.new((_data[jenis] as Array).pick_random(), Color("ff7a5c"))
 	_ucapan.position.y = 2.1
 	gambar.add_child(_ucapan)
 	_ucapan.create_tween().tween_callback(_ucapan.queue_free).set_delay(3.8)

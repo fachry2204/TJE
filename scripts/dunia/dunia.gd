@@ -18,7 +18,6 @@ var _tamu_tampil: Array[Orang] = []
 var _tamu_jalan: Array = []  ## keliling tiap tamu, bentuknya sama dengan Halte._patroli
 ## Dua sisi peron saja, supaya selalu dekat pintu bus saat pulang.
 static var RUTE_TAMU: Array[Vector2] = Halte.KELILING.slice(1, 7)
-var _tamu_kini := ""  ## tamu yang sedang tampil; yang sama tidak dipasang ulang
 var _acak := RandomNumberGenerator.new()
 var posisi := Vector2.ZERO
 ## Putaran dan kemiringan kamera, diatur pemain.
@@ -55,7 +54,8 @@ var _banjir := 0.0
 var _hujan_ganti := 0.0  ## detik main sampai cuaca berubah
 var raka: Orang
 var _igram_sampai := 0.0
-var rombongan := Rombongan.new()
+var rombongan := Rombongan.new(["ratna", "pengawal1", "pengawal2"])
+var arak := Rombongan.new()  ## Tamu Istimewa yang sedang jalan kaki ke halte berikutnya
 var dirman := Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5)
 
 ## Kota dibangun sebelum _ready di sini, jadi simpanannya harus sudah terbaca.
@@ -98,6 +98,7 @@ func _ready() -> void:
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
 	_taruh(dirman, Lahan.dirman())
 	benda.add_child(rombongan)
+	benda.add_child(arak)
 	if not keadaan.sudah_mulai:
 		rombongan.tunggu_di("utara")
 	_puas_puncak = keadaan.puas_rata()
@@ -182,12 +183,15 @@ func _process(delta: float) -> void:
 		_dekat_halte = kini
 		_kembali()
 	jalanan.dekat = kini
+	jalanan.libur = (keadaan.hari - 1) % 7 >= 5  # hari 1 = Senin
 	jalanan.pusat = Kota.di(Lahan.CERMIN.x - Halte.TENGAH * Lahan.METER if kini == "utama2" else Halte.TENGAH * Lahan.METER, 827, 4) if Keadaan.utama(kini) else Kota.di(Antrean.pintu(2 if kini == "utara" else -2).x * Lahan.METER, 390 if kini == "utara" else 1260, 3)
 	# Musik latar mengalah kalau musik halte terdengar, supaya dua lagu tidak bertabrakan.
 	var musik := jarak_halte(kini, posisi) if keadaan.hidup("musik") else INF
 	# Selama Tamu Istimewa di halte, lagunya sendiri yang diputar, punya musik halte atau tidak.
-	var tamu_di_sini := not tamu.hadir.is_empty() and tamu.di == kini
-	var ada_musik := jalanan.putar_lagu(delta, jarak_halte(kini, posisi) if tamu_di_sini else musik, jarak_halte(kini, posisi), "musik_tamu" if tamu_di_sini else "musik_halte")
+	# Terdengar dari trotoar sekitarnya, dan ikut berjalan waktu mereka pindah halte.
+	var jarak_tamu := INF if tamu.hadir.is_empty() else maxf(posisi.distance_to(arak.p) / Lahan.METER - 5, 0) if tamu.jalan else jarak_halte(tamu.di, posisi)
+	var lagu_tamu := jarak_tamu < SuaraKota.JANGKAU_TAMU
+	var ada_musik := jalanan.putar_lagu(delta, jarak_tamu if lagu_tamu else musik, jarak_halte(kini, posisi), "musik_tamu" if lagu_tamu else "musik_halte")
 	kota.kontrakan.maju(delta, posisi)
 	suara.musik.volume_db = move_toward(suara.musik.volume_db, -70.0 if ada_musik else -19.0, delta * 30)
 	if _celaka:
@@ -226,6 +230,7 @@ func _process(delta: float) -> void:
 		menyeberang.append_array(antrean[id].menyeberang())
 	_kembali()
 	menyeberang.append_array(rombongan.menyeberang())
+	menyeberang.append_array(arak.menyeberang())
 	if preman.gambar.visible:
 		menyeberang.append(Vector2(preman.gambar.global_position.x, preman.gambar.global_position.z) * Lahan.METER)
 	lalin.maju(delta, posisi, menyeberang)
@@ -240,6 +245,7 @@ func _process(delta: float) -> void:
 	_urus_masalah()
 	_urus_preman(delta)
 	_jalan(hud.arah_jalan().rotated(-putar), delta)
+	Kerumunan.maju(get_tree().get_nodes_in_group("berdiri"), raka.position, delta)
 	_atur_kamera(delta)
 	if hud.memotret:
 		if hud.arah_jalan() == Vector2.ZERO:  # menghadap kamera
@@ -260,14 +266,14 @@ func _process(delta: float) -> void:
 	if dekat != "" and hud.interaksi_ditekan():
 		_interaksi(dekat)
 
-## Halte terdekat dihitung tiap gambar, yang lain bergiliran tiap tiga gambar.
+## Yang orangnya bisa terlihat dihitung tiap gambar supaya jalannya mulus; yang lain bergiliran tiap tiga gambar.
 func _urus_antrean(delta: float) -> void:
 	var buka := keadaan.buka()
 	for i in buka.size():
 		var id: String = buka[i]
 		var an: Antrean = antrean[id]
 		_tunda[id] += delta
-		if id != _dekat_halte and (Engine.get_process_frames() + i) % 3 != 0:
+		if id != _dekat_halte and not an.orang.any(func(p: Antrean.Penumpang) -> bool: return p.gambar.visible and p.gambar.global_position.distance_squared_to(raka.position) < 1300) and (Engine.get_process_frames() + i) % 3 != 0:
 			continue
 		var lama: float = _tunda[id]
 		_tunda[id] = 0.0
@@ -291,7 +297,7 @@ func _urus_antrean(delta: float) -> void:
 func _isi_antrean(id: String, langsung := false) -> void:
 	_di(id)
 	var di_jalan := 4 if Kota.ringan() else 8  # yang sedang berjalan ke dan dari halte
-	var ada_tamu := not tamu.hadir.is_empty() and tamu.di == id
+	var ada_tamu := tamu.ada_di(id)
 	var dasar := 1 if Kota.ringan() and id != _dekat_halte and not ada_tamu else int(keadaan.tingkat()["penumpang"])
 	var jumlah := (tamu.penumpang(dasar) if ada_tamu else dasar) + di_jalan
 	if langsung:
@@ -305,7 +311,7 @@ func _kejadian() -> Array[String]:
 	if keadaan.belum_dibaca() > 0:
 		h.append("CHAT BARU dari kantor pusat, buka HP (H)")
 	if not tamu.hadir.is_empty():
-		h.append("TAMU ISTIMEWA: %s sedang di %s" % [tamu.nama(tamu.hadir), keadaan.nama_tempat(tamu.di)])
+		h.append("TAMU ISTIMEWA: %s sedang %s %s" % [tamu.nama(tamu.hadir), "jalan kaki ke" if tamu.jalan else "di", keadaan.nama_tempat(tamu.di)])
 	elif not tamu.menunggu_bus(keadaan.menit).is_empty():
 		h.append("TAMU ISTIMEWA: %s sedang di jalan, datang naik bus berikutnya" % tamu.nama(tamu.menunggu_bus(keadaan.menit)))
 	if not keadaan.preman.is_empty():
@@ -433,11 +439,11 @@ func _atur_kamera(delta: float) -> void:
 
 func _dimarahi(k: Lalin.Kendaraan) -> void:
 	jalanan.klakson(k)
-	var t := Perakit.ucapan((DataGame.ambil("jalanan")["teriak"][k.jenis] as Array).pick_random(), Color("ffd23c"))
+	var t := Ucapan.new((DataGame.ambil("jalanan")["teriak"][k.jenis] as Array).pick_random(), Color("ffd23c"))
 	t.position.y = 3.6 if k.jenis == "bus" else 2.3
 	k.gambar.add_child(t)
 	if not kamera.is_position_in_frustum(t.global_position):  # sopirnya di luar layar
-		hud.toast("%s: \"%s\"" % [{"motor": "Pengendara motor", "mobil": "Sopir mobil", "bus": "Sopir bus"}[k.jenis], t.text])
+		hud.toast("%s: \"%s\"" % [{"motor": "Pengendara motor", "mobil": "Sopir mobil", "bus": "Sopir bus"}[k.jenis], t.teks])
 	get_tree().create_timer(2.2).timeout.connect(t.queue_free)
 
 func _tertabrak(k: Lalin.Kendaraan) -> void:
@@ -663,7 +669,7 @@ func _buka_hp(menu := "") -> void:
 func _tanda_foto() -> Array:
 	var h := []
 	var di_halte := jarak_halte(_dekat_halte, posisi) < 6
-	for t: Array in [["tamu", di_halte and not tamu.hadir.is_empty()], ["merch", int(keadaan.tokoh["kaus"]) > 0], ["hujan", jalanan.hujan > 0.3], ["malam", keadaan.menit > 18.5 * 60], ["bus", di_halte and not lalin.bus_di_halte().is_empty()], ["halte", di_halte], ["jalan", true]]:
+	for t: Array in [["tamu", di_halte and tamu.ada_di(_dekat_halte)], ["merch", int(keadaan.tokoh["kaus"]) > 0], ["hujan", jalanan.hujan > 0.3], ["malam", keadaan.menit > 18.5 * 60], ["bus", di_halte and not lalin.bus_di_halte().is_empty()], ["halte", di_halte], ["jalan", true]]:
 		if t[1]:
 			h.append(t[0])
 	return h
@@ -1037,18 +1043,22 @@ func _susun_tamu() -> void:
 		tamu.jadwal.pop_front()
 	_tampilkan_tamu()
 
-func _tampilkan_tamu() -> void:
+## Halte yang sedang didatangi tamu ramai dan senang; yang lain biasa.
+func _ramaikan() -> void:
 	for id: String in Keadaan.URUTAN:
-		keadaan.tempat[id]["pengali"] = tamu.pengali() if id == tamu.di else 1
-		antrean[id].tamu = tamu.hadir.map(func(i: int) -> String: return tamu.nama([i])) if id == tamu.di else []
-	var kini := str(tamu.di, keadaan.tempat[tamu.di]["level"], tamu.hadir)
-	if kini == _tamu_kini:
-		return
-	_tamu_kini = kini
+		var di_sini := tamu.ada_di(id)
+		keadaan.tempat[id]["pengali"] = tamu.pengali() if di_sini else 1
+		antrean[id].tamu = tamu.hadir.map(func(i: int) -> String: return tamu.nama([i])) if di_sini else []
+
+func _tampilkan_tamu() -> void:
+	_ramaikan()
+	arak.hilang()
 	for o in _tamu_tampil:
 		o.queue_free()
 	_tamu_tampil.clear()
 	_tamu_jalan.clear()
+	if tamu.hadir.is_empty():
+		return
 	_di(tamu.di)
 	for i in tamu.hadir.size():
 		var o := Orang.new(DataGame.ambil("tamu")["tokoh"][tamu.hadir[i]]["model"], "ngobrol")
@@ -1068,7 +1078,38 @@ func _rute_tamu() -> Array[Vector2]:
 		r.append(Antrean.pintu(tamu.sisi) + Vector2(t.x, -t.y * Antrean.ke_bus(tamu.sisi)))
 	return r
 
+func _pindah_tamu() -> void:
+	var dari := tamu.di
+	tamu.pindah()
+	_tamu_jalan.clear()
+	arak.iringi(_tamu_tampil, Rombongan.antar(dari, tamu.di))
+	_ramaikan()
+	hud.toast("%s jalan kaki ke %s." % [tamu.nama(tamu.hadir), keadaan.nama_tempat(tamu.di)])
+
+func _tamu_tiba() -> void:
+	arak.hilang()
+	tamu.tiba(keadaan.menit)
+	_di(tamu.di)
+	tamu.sisi = antrean[tamu.di]._dilayani().pick_random()
+	var rute := _rute_tamu()
+	for o in _tamu_tampil:
+		o.reparent(antrean[tamu.di])
+		var p := Vector2(o.position.x, o.position.z)
+		var ke: int = range(rute.size()).reduce(func(a: int, b: int) -> int: return b if rute[b].distance_to(p) < rute[a].distance_to(p) else a)
+		_tamu_jalan.append([o, (ke + _tamu_jalan.size()) % rute.size(), 1.1, 0.0])
+	_kembali()
+	_ramaikan()
+	hud.toast("%s sampai di %s. Penumpang %dx lipat dan semuanya senang!" % [tamu.nama(tamu.hadir), keadaan.nama_tempat(tamu.di), tamu.pengali()])
+
 func _urus_tamu(delta: float) -> void:
+	if tamu.jalan:
+		arak.maju(delta, posisi, lalin)
+		if arak.menunggu:
+			_tamu_tiba()
+		return
+	if tamu.waktunya_pulang(keadaan.menit) and tamu.lanjut(keadaan.menit):
+		_pindah_tamu()
+		return
 	# Tamu berkeliling peron dan berhenti menyapa penumpang terdekat. Waktunya pulang: semua berjalan ke pintu dan menunggu bus.
 	var pulang := tamu.waktunya_pulang(keadaan.menit)
 	var pintu: Array[Vector2] = [Antrean.pintu(tamu.sisi) + Vector2(0.9, 0)]
@@ -1089,7 +1130,8 @@ func _urus_tamu(delta: float) -> void:
 			if teman:
 				teman.gambar.rotation.y = lerp_angle(teman.gambar.rotation.y, atan2(o.position.x - teman.gambar.position.x, o.position.z - teman.gambar.position.z), minf(delta * 14, 1))
 				o.rotation.y = lerp_angle(o.rotation.y, atan2(teman.gambar.position.x - o.position.x, teman.gambar.position.z - o.position.z), minf(delta * 9, 1))
-	var boleh := not lalin.bus_berhenti(tamu.sisi, tamu.di).is_empty() or not tamu.sisi in an._dilayani()
+	# Halte yang tidak didatangi bus: langsung pulang, daripada menunggu selamanya.
+	var boleh := not lalin.bus_berhenti(tamu.sisi, tamu.di).is_empty() or not tamu.sisi in keadaan.arah_bus()
 	_kembali()
 	if pulang and siap and boleh:
 		hud.toast("%s naik bus lagi. Halte kembali biasa." % tamu.nama(tamu.hadir))
@@ -1100,7 +1142,7 @@ func _urus_tamu(delta: float) -> void:
 	if not siapa.is_empty() and not bus.is_empty():
 		tamu.di = bus[0]
 		tamu.sisi = bus[1]
-		tamu.turun(keadaan.menit)
+		tamu.turun(keadaan.menit, keadaan.buka())
 		_tampilkan_tamu()
 		suara.main("uang")
 		hud.toast("%s turun di %s. Penumpang %dx lipat dan semuanya senang!" % [tamu.nama(siapa), keadaan.nama_tempat(tamu.di), tamu.pengali()])
@@ -1116,8 +1158,12 @@ func _game_cp() -> void:
 
 func _perintah_cp(apa: String) -> void:
 	match apa:
-		"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
-		"semua": tamu.panggil(tamu.semua(), keadaan.menit)
+		"satu":
+			tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
+			_tampilkan_tamu()
+		"semua":
+			tamu.panggil(tamu.semua(), keadaan.menit)
+			_tampilkan_tamu()
 		"jam": keadaan.jalankan(60)
 		"rampung":
 			keadaan.sudah_mulai = true

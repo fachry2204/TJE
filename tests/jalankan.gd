@@ -220,7 +220,7 @@ func _init() -> void:
 	cek(jab.all(func(x: Dictionary) -> bool: return k.batas_pegawai(x["id"]) == 2), "halte lengkap: dua orang per jabatan")
 	k.rekrut(k.pelamar(jab[1])[0])
 	cek(not k.rekrut(k.pelamar(jab[1])[0]), "paling banyak dua per jabatan")
-	var kas_pegawai := k.kas; var gaji := int(k.pegawai[0]["gaji"])
+	var kas_pegawai := k.kas; var gaji := k.gaji(k.pegawai[0])
 	k.pecat(k.pegawai[0])
 	cek(k.pegawai.size() == 2 and k.kas == kas_pegawai - gaji, "dipecat: gaji hari ini dibayar")
 	k.dekor = []; k.level_halte = 1
@@ -297,14 +297,19 @@ func _init() -> void:
 			var j: Dictionary = tm.jadwal[i]
 			bersama += int((j["siapa"] as Array).size() == 5)
 			ada += int((j["siapa"] as Array).size() == 1)
-			bentrok = bentrok or j["menit"] < 7 * 60 or j["menit"] > 20 * 60 or (i > 0 and j["menit"] - tm.jadwal[i - 1]["menit"] < 90)
+			bentrok = bentrok or j["menit"] < 7 * 60 or j["menit"] > 20 * 60 or (i > 0 and j["menit"] - tm.jadwal[i - 1]["menit"] < 60)
 	cek(ada > 300 and bersama > 15 and bersama < 100, "biasanya sendiri-sendiri, sesekali bersamaan")
 	cek(not bentrok, "tamu yang datang sendiri tidak saling bertemu")
 	tm.panggil([1], 600)
 	cek(tm.menunggu_bus(600) == [1] and tm.penumpang(4) == 4, "sebelum bus datang penumpang tetap")
 	tm.turun(600)
 	cek(tm.pengali() == 2 and tm.penumpang(4) == 8, "satu tamu: penumpang 2x")
-	cek(not tm.waktunya_pulang(689) and tm.waktunya_pulang(690), "pulang setelah 90 menit")
+	cek(not tm.waktunya_pulang(659) and tm.waktunya_pulang(660) and not tm.lanjut(660), "satu halte: pulang setelah 60 menit")
+	tm.panggil([1], 600); tm.di = "selatan"; tm.turun(600, ["utara", "selatan", "utama1"])
+	var urutan := [tm.di]
+	while tm.lanjut(700): tm.pindah(); urutan.append(tm.di); tm.tiba(700)
+	cek(urutan == ["selatan", "utama1", "utara"] and tm.ada_di("utara") and tm.waktunya_pulang(760), "tamu mampir ke semua halte yang buka, lalu pulang")
+	tm.di = "utama1"
 	tm.panggil(tm.semua(), 700); tm.turun(700)
 	cek(tm.pengali() == 10 and tm.penumpang(4) == 40, "bersamaan: penumpang 10x")
 
@@ -328,7 +333,7 @@ func _init() -> void:
 	cek(DataGame.nilai("halte", "dekor/gate/naik") == 25, "harga kembali ke bawaan")
 	var halaman := PanelCp.new(null)
 	for i in halaman._halaman.size(): halaman._buka(i)
-	cek(halaman._halaman.size() == 16, "Game CP: semua halaman terbuka dari menu")
+	cek(halaman._halaman.size() == 17, "Game CP: semua halaman terbuka dari menu")
 	halaman.free()
 	k = Keadaan.new()
 	DataGame.atur("ekonomi", "waktu/jam_tutup", 20)
@@ -404,6 +409,41 @@ func _init() -> void:
 					for s: Vector2 in [Vector2.ZERO, samping, -samping]:
 						var q := jln[i].lerp(jln[i + 1], t / 60.0) + s
 						if not Lahan.bisa_diinjak(q, []): cek(false, "jalan Bu Ratna ke %s menembus sesuatu di %s" % [id, q])
+
+	Lahan.tingkat = 7; Lahan.kedua = true; Lahan.tingkat = 7; Lahan.kedua = false
+	for dari: String in Keadaan.URUTAN:
+		for tuju: String in Keadaan.URUTAN:
+			if dari == tuju: continue
+			var jln := Rombongan.antar(dari, tuju)
+			for i in jln.size() - 1:
+				for t in 60:
+					var q := jln[i].lerp(jln[i + 1], t / 60.0)
+					if not Lahan.bisa_diinjak(q, []): cek(false, "jalan tamu %s ke %s menembus sesuatu di %s" % [dari, tuju, q])
+					if absf(Lahan.tinggi(q) - Lahan.tinggi(jln[i].lerp(jln[i + 1], (t + 1) / 60.0))) > 0.35: cek(false, "jalan tamu %s ke %s melompat di %s" % [dari, tuju, q])
+	Lahan.tingkat = 1; Lahan.kedua = true; Lahan.tingkat = 1; Lahan.kedua = false
+
+	print("Pengumuman")
+	var kode := func(kunci: String, pukul: float, hl: bool) -> Array: return SuaraKota.rute_jalan(kunci, pukul, hl).map(func(rt: Dictionary) -> String: return rt["kode"])
+	cek(kode.call("besar_timur", 8, false) == ["13", "13B", "L13E"] and kode.call("besar_timur", 8, true) == ["13", "13B", "13E"], "L13E hari kerja, 13E akhir pekan")
+	cek(kode.call("besar_barat", 23, false) == ["M13"] and kode.call("besar_barat", 3, true) == ["M13"] and kode.call("kecil_timur", 3, true) == ["JAK32", "JAK51"], "malam hanya M13")
+	var umum: Dictionary = DataGame.ambil("rute")["pengumuman"]
+	for kunci: String in umum:
+		for rt: Dictionary in umum[kunci]:
+			if not ResourceLoader.exists("res://aset/suara/umum_%s_%s.ogg" % [rt["kode"].to_lower(), kunci.get_slice("_", 1)]): cek(false, "suara pengumuman tidak ada: %s %s" % [kunci, rt["kode"]])
+
+	print("Kerumunan")
+	for searah: bool in [false, true]:
+		var o1 := Orang.new("kantor1"); var o2 := Orang.new("kantor2")
+		var dekat := INF
+		o1.arah = Vector2(1.5, 0); o2.arah = Vector2(0.7 if searah else -1.5, 0)
+		for n in 240:
+			o1.dulu = Vector2(-3 + n * 0.025, 0)
+			o2.dulu = Vector2(-1.5 + n * 0.012 if searah else 3 - n * 0.025, 0)
+			var ke_mana := [Kerumunan.tujuan(o1, [o1, o2]), Kerumunan.tujuan(o2, [o1, o2])]
+			o1.geser = o1.geser.move_toward(ke_mana[0], Kerumunan.LAJU / 60); o2.geser = o2.geser.move_toward(ke_mana[1], Kerumunan.LAJU / 60)
+			dekat = minf(dekat, (o1.dulu + o1.geser).distance_to(o2.dulu + o2.geser))
+		cek(dekat > 0.45, "%s: tidak saling tembus (paling dekat %.2f m)" % ["menyalip" if searah else "berpapasan", dekat])
+		o1.free(); o2.free()
 
 	print("Lalu lintas")
 	seed(7)

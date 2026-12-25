@@ -24,6 +24,10 @@ var _santai := "diam"
 var _diam := 1.0
 var _lama := 0.0
 var _model: Node3D
+var dulu := Vector2.ZERO  ## empat ini milik Kerumunan: letak terakhir, ketinggian, kecepatan, dan geseran gambar, dalam meter dunia
+var setinggi := 0.0
+var arah := Vector2.ZERO
+var geser := Vector2.ZERO
 var _berdiri_y := 0.0
 var _gaya_hujan := 0  ## 0 biasa, 1 payung, 2 jas hujan
 var _benda_hujan: Array[Node] = []
@@ -185,6 +189,7 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 			model.position.y = tinggi - _tulang.get_bone_global_pose(_tulang.find_bone("Hips")).origin.y * SKALA
 			_duduk(pose, model.position.y))
 		return
+	add_to_group("berdiri")
 	alat = BoneAttachment3D.new()
 	alat.bone_name = "RightHand"
 	_tulang.add_child(alat)
@@ -493,6 +498,14 @@ func ayun_palu() -> void:
 	_main.seek(0.5)
 
 ## `jarak` = meter yang ditempuh bingkai ini; 0 = diam. Mengembalikan true tepat saat kaki menapak.
+func geser_ke(g: Vector2) -> void:
+	if g == Vector2.ZERO and geser == g:
+		return
+	geser = g
+	var l := global_basis.inverse() * Vector3(g.x, 0, g.y)
+	_model.position.x = l.x
+	_model.position.z = l.z
+
 func langkah(jarak: float, delta: float) -> bool:
 	if _main.current_animation == "palu" and _main.is_playing() and jarak <= 0.0:
 		return false

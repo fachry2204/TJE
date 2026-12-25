@@ -44,9 +44,14 @@ func _init(k: Keadaan) -> void:
 	badan.add_theme_constant_override("separation", 22)
 	badan.size_flags_vertical = SIZE_EXPAND_FILL
 	kolom.add_child(badan)
+	var gulung_menu := ScrollContainer.new()  # tanpa ini daftar yang panjang mendorong halaman keluar layar
+	gulung_menu.custom_minimum_size.x = 204
+	gulung_menu.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	gulung_menu.follow_focus = true
+	badan.add_child(gulung_menu)
 	_menu.custom_minimum_size.x = 190
-	_menu.add_theme_constant_override("separation", 5)
-	badan.add_child(_menu)
+	_menu.add_theme_constant_override("separation", 4)
+	gulung_menu.add_child(_menu)
 	_gulung.custom_minimum_size.x = 800  # nama dan kotaknya tetap berdekatan di layar lebar
 	_gulung.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	badan.add_child(_gulung)
@@ -59,6 +64,9 @@ func _init(k: Keadaan) -> void:
 	for i in _halaman.size():
 		var b := Gaya.tombol(_halaman[i][0], false)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size.y = 28
+		b.add_theme_font_size_override("font_size", 13)
+		b.mouse_filter = MOUSE_FILTER_PASS  # geser dengan jari tetap menggulung
 		b.toggle_mode = true
 		b.button_group = _kelompok
 		b.pressed.connect(_buka.bind(i))

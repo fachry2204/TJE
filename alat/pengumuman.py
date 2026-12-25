@@ -7,7 +7,7 @@ SR = 44100
 t = np.arange(int(SR * 1.5)) / SR
 bel = sum(np.where(t > m, np.sin(2 * np.pi * f * (t - m)) * np.exp(-(t - m) * 4), 0) for f, m in ((784, 0), (659, .35), (523, .7))) * .22
 with tempfile.TemporaryDirectory() as d:
-    for nama, teks in json.load(open("data/rute.json"))["pengumuman"].items():
+    for nama, teks in [("%s_%s" % (p["kode"].lower(), k.split("_")[1]), p["teks"]) for k, isi in json.load(open("data/rute.json"))["pengumuman"].items() for p in isi]:
         a, b = os.path.join(d, "a.wav"), os.path.join(d, "b.wav")
         subprocess.run([os.path.join(os.path.dirname(sys.executable), "supertonic"), "tts", teks, "-o", a, "--voice", "F3", "--lang", "id", "--steps", "16", "--speed", "0.98"], check=True, stdout=subprocess.DEVNULL)
         x, sr = sf.read(a); assert sr == SR

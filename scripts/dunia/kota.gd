@@ -56,10 +56,13 @@ func _ready() -> void:
 static func ringan() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
-## Supaya laptop biasa tidak kepanasan: 30 gambar per detik dan 3D digambar paling banyak 600 baris. Tulisan tetap tajam.
+## [baris gambar 3D, gambar per detik], dari yang paling bagus. Turun sendiri kalau perangkatnya tidak kuat.
+const MUTU := [[900.0, 60], [720.0, 60], [600.0, 30]]
+static var _mutu := 0
+var _berat := 0  ## detik berturut-turut di bawah 45 gambar per detik
+
 func _enter_tree() -> void:
 	if ringan():
-		Engine.max_fps = 30
 		RenderingServer.directional_shadow_atlas_set_size(2048, true)
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 		var layar := get_viewport()
@@ -67,9 +70,21 @@ func _enter_tree() -> void:
 		layar.msaa_3d = Viewport.MSAA_DISABLED
 		get_window().size_changed.connect(_atur_resolusi)
 		_atur_resolusi()
+		var t := Timer.new()
+		t.autostart = true
+		t.timeout.connect(_awasi)
+		add_child(t)
+
+func _awasi() -> void:
+	_berat = _berat + 1 if Engine.get_frames_per_second() < 45 else 0
+	if _berat >= 4 and _mutu < MUTU.size() - 1:
+		_berat = 0
+		_mutu += 1
+		_atur_resolusi()
 
 func _atur_resolusi() -> void:
-	get_viewport().scaling_3d_scale = clampf(600.0 / get_window().size.y, 0.3, 1.0)
+	Engine.max_fps = MUTU[_mutu][1]
+	get_viewport().scaling_3d_scale = clampf(MUTU[_mutu][0] / get_window().size.y, 0.3, 1.0)
 
 ## Warna titik di model disimpan sRGB supaya warna gelap tidak pecah.
 static func warna_titik(n: Node) -> void:

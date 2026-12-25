@@ -72,6 +72,7 @@
   "pegawai": {
     "urutan": ["loket", "cleaning", "security", "pramusapa", "loket", "security", "cleaning", "pramusapa"],
     "calon_per_hari": 3,
+    "gaji_per_bintang": 20000,
     "tanpa_loket": 0.6,
     "jabatan": [
       {"id": "pramusapa", "nama": "Pramusapa", "tugas": "Menyapa dan mengarahkan penumpang. Kepuasan naik.", "gaji": 100000, "model": ["pramusapa1", "pramusapa2"], "perempuan": ["Dewi", "Putri", "Ayu"], "calon": ["Dewi", "Bagas", "Putri", "Yoga", "Ayu", "Reza"]},

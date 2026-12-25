@@ -10,7 +10,18 @@
         ["peluang_bersamaan", "Peluang datang bersamaan", 0, 1, 0.01],
         ["pengali_sendiri", "Pengali penumpang, datang sendiri", 1, 10, 1],
         ["pengali_bersamaan", "Pengali penumpang, datang bersamaan", 1, 20, 1],
-        ["lama_menit", "Lama di halte (menit game)", 10, 150, 5]
+        ["lama_menit", "Lama di tiap halte (menit game)", 10, 150, 5]
+      ]
+    },
+    {
+      "judul": "Gaji pegawai",
+      "berkas": "halte",
+      "isi": [
+        ["pegawai/jabatan/pramusapa/gaji", "Pramusapa, per hari (Rp)", 0, 5000000, 5000],
+        ["pegawai/jabatan/loket/gaji", "Petugas Loket dan Penjaga Gate, per hari (Rp)", 0, 5000000, 5000],
+        ["pegawai/jabatan/security/gaji", "Security, per hari (Rp)", 0, 5000000, 5000],
+        ["pegawai/jabatan/cleaning/gaji", "Cleaning Service, per hari (Rp)", 0, 5000000, 5000],
+        ["pegawai/gaji_per_bintang", "Tambahan tiap bintang keahlian (Rp)", 0, 1000000, 5000]
       ]
     },
     {"judul": "Ekonomi", "berkas": "ekonomi", "isi": [["modal_awal", "Modal awal (main baru)", 0, 1000000000, 1000000]]},

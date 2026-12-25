@@ -8,7 +8,7 @@ const PAS := 0.78  ## jarak antarorang dalam antrean
 const PER_SISI := 10  ## antrean lebih panjang dari ini menabrak tong sampah dan loket
 const MASUK := Vector2(41.0, 19.4)
 const LAJU := 1.5
-const JARAK := 0.7  ## jarak ke orang yang berjalan di depan
+const JARAK := Vector2(0.6, 1.05)  ## jarak ke orang yang berjalan di depan: berhenti, dan mulai melambat
 const SABAR := 3.0
 const LAJU_JALAN := 1.9  ## di trotoar dan zebra cross
 ## Tempat penumpang muncul dan menghilang: gang kontrakan, gerbang showroom, dan ujung kedua trotoar.
@@ -30,7 +30,7 @@ class Penumpang:
 	var dilayani := false  ## sudah didatangi pramusapa sejak ia antre
 	var hadap := 0.0  ## sisa detik menghadap pemain
 	var beli := 0.0  ## sisa detik di depan mesin kartu
-	var ucapan: Label3D
+	var ucapan: Ucapan
 	var model := ""
 	var nama := ""
 	var rute: Array[Vector2] = []  ## jalur lengkap dari tempat muncul, untuk berbalik di tengah jalan
@@ -504,17 +504,19 @@ func _pulang(p: Penumpang) -> void:
 		_geser(p, p.jalur)
 	p.rute = []
 
-## Ada yang berjalan searah tepat di depan. Yang terlalu lama terhalang boleh lewat sebentar supaya tidak macet.
-func _tertutup(p: Penumpang, t: Vector2, ke: Vector2) -> bool:
+## Laju yang boleh dipakai di belakang orang yang berjalan searah: 1 = lega, 0 = berhenti. Melambat sedikit demi sedikit,
+## jadi mengikuti lajunya dan tidak berhenti-jalan. Yang terlalu lama terhalang boleh lewat sebentar supaya tidak macet.
+func _lega(p: Penumpang, t: Vector2, ke: Vector2) -> float:
+	var f := 1.0
 	if p.terhalang >= SABAR or ke == Vector2.ZERO:
-		return false
+		return f
 	for q in orang:
 		if q == p or q == _diantar or q.keadaan == "luar" or q.keadaan == "naik" or q.arah.dot(ke) < 0.3:
 			continue
 		var s := Vector2(q.gambar.position.x, q.gambar.position.z) - t
-		if s.length_squared() < JARAK * JARAK and (s.dot(ke) > 0.05 or s.length_squared() < 0.0025 and orang.find(q) < orang.find(p)):
-			return true
-	return false
+		if s.length_squared() < JARAK.y * JARAK.y and (s.dot(ke) > 0.05 or s.length_squared() < 0.0025 and orang.find(q) < orang.find(p)):
+			f = minf(f, clampf(inverse_lerp(JARAK.x, JARAK.y, s.length()), 0, 1))
+	return f if f > 0.08 else 0.0
 
 ## Melangkah ke titik jalur berikutnya, lalu ke `akhir`. Mengembalikan true kalau sudah sampai.
 func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool:
@@ -524,13 +526,13 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	var laju := LAJU * (1.35 if p.keadaan == "naik" else 1.0)
 	if p.keadaan != "naik" and not (dulu.y > Halte.Z0 and dulu.y < Halte.Z1 and dulu.x < Halte.RAMP) and not p.jalur.is_empty():
 		laju = 3.4 if _hujan > 0.25 and p.gaya == 0 else LAJU_JALAN
-	var kini := dulu.move_toward(tuju, laju * delta)
 	var ke := dulu.direction_to(tuju)
+	var lega := _lega(p, dulu, ke) if p.keadaan != "naik" else 1.0
+	var kini := dulu.move_toward(tuju, laju * lega * delta)
 	if ke != Vector2.ZERO:
 		p.arah = ke
-	if p.keadaan != "naik" and _tertutup(p, dulu, ke):
+	if lega == 0.0:
 		p.terhalang += delta
-		kini = dulu
 	else:
 		p.terhalang = maxf(p.terhalang - delta * 3, 0.0) if p.terhalang < SABAR else p.terhalang + delta
 		if p.terhalang > SABAR + 1.0:
@@ -630,11 +632,11 @@ func ucap(p: Penumpang, isi: String, warna: Color) -> void:
 		p.ucapan.queue_free()
 	p.ucapan = ucap_di(p.gambar, isi, warna)
 
-func ucap_di(siapa: Orang, isi: String, warna: Color) -> Label3D:
+func ucap_di(siapa: Orang, isi: String, warna: Color) -> Ucapan:
 	isi = _sebut_tamu(isi)
-	var l := Perakit.ucapan(isi, warna)
+	var l := Ucapan.new(isi, warna)
 	l.position.y = 2.18
-	l.visibility_range_end = DENGAR + 2
+	l.jangkau = DENGAR + 2
 	siapa.add_child(l)
 	l.create_tween().tween_callback(l.queue_free).set_delay(2.6 + isi.length() * 0.035)
 	return l

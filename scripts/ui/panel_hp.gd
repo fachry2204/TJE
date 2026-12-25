@@ -495,10 +495,10 @@ func _pekerja() -> void:
 		var batas := _k.batas_pegawai(j["id"])
 		_judul(_k.nama_jabatan(j) + ("  (%d dari %d)" % [_k.jumlah_pegawai(j["id"]), batas] if batas > 0 else "  (belum terbuka)"), j["tugas"])
 		for p: Dictionary in _k.pegawai.filter(func(x: Dictionary) -> bool: return x["jabatan"] == j["id"]):
-			_baris(p["nama"], "Keahlian %d/5, gaji %s per hari" % [int(p["bintang"]), DataGame.rupiah(int(p["gaji"]))], "Berhentikan", true, _k.pecat.bind(p))
+			_baris(p["nama"], "Keahlian %d/5, gaji %s per hari" % [int(p["bintang"]), DataGame.rupiah(_k.gaji(p))], "Berhentikan", true, _k.pecat.bind(p))
 		if _k.jumlah_pegawai(j["id"]) < batas:
 			for p: Dictionary in _k.pelamar(j):
-				_baris(p["nama"], "Pelamar. Keahlian %d/5, gaji %s per hari" % [int(p["bintang"]), DataGame.rupiah(int(p["gaji"]))], "Rekrut", _k.kas >= int(p["gaji"]), _k.rekrut.bind(p))
+				_baris(p["nama"], "Pelamar. Keahlian %d/5, gaji %s per hari" % [int(p["bintang"]), DataGame.rupiah(_k.gaji(p))], "Rekrut", _k.kas >= _k.gaji(p), _k.rekrut.bind(p))
 
 # ---------- Statistik ----------
 

@@ -38,7 +38,7 @@ var mutu: Dictionary:
 var proyek: Dictionary:
 	get: return _t["proyek"]
 	set(v): _t["proyek"] = v
-## Tiap isi: {"jabatan", "nama", "bintang", "gaji"}.
+## Tiap isi: {"jabatan", "nama", "bintang"}; gajinya lihat gaji().
 var pegawai: Array:
 	get: return _t["pegawai"]
 	set(v): _t["pegawai"] = v
@@ -622,8 +622,12 @@ func bintang(jabatan: String) -> int:
 		n += int(p["bintang"]) if p["jabatan"] == jabatan else 0
 	return n
 
+## Dihitung dari data, jadi gaji yang diubah di Game CP langsung berlaku untuk pegawai lama juga.
+func gaji(p: Dictionary) -> int:
+	return int(DataGame.nilai("halte", "pegawai/jabatan/%s/gaji" % p["jabatan"])) + int(p["bintang"]) * int(_halte["pegawai"]["gaji_per_bintang"])
+
 func gaji_harian() -> int:
-	return pegawai.reduce(func(a: int, p: Dictionary) -> int: return a + int(p["gaji"]), 0)
+	return pegawai.reduce(func(a: int, p: Dictionary) -> int: return a + gaji(p), 0)
 
 ## Pelamar hari ini. Sama sepanjang hari, ganti besok.
 func pelamar(j: Dictionary) -> Array:
@@ -635,7 +639,7 @@ func pelamar(j: Dictionary) -> Array:
 		var n: String = nama.pop_at(r.randi() % nama.size())
 		var b := absi(hash("%s %d %s" % [n, hari, j["id"]])) % 5 + 1
 		if not pegawai.any(func(p: Dictionary) -> bool: return p["jabatan"] == j["id"] and p["nama"] == n):
-			h.append({"jabatan": j["id"], "nama": n, "bintang": b, "gaji": int(j["gaji"]) + b * 20000})
+			h.append({"jabatan": j["id"], "nama": n, "bintang": b})
 	return h
 
 ## Setelah gate terpasang loketnya hilang, jadi petugasnya menjaga gate.
@@ -667,7 +671,7 @@ func batas_pegawai(jabatan: String) -> int:
 	return range(u.size()).filter(func(i: int) -> bool: return u[i] == jabatan and syarat_pegawai(i + 1).is_empty()).size()
 
 func rekrut(calon: Dictionary) -> bool:
-	if jumlah_pegawai(calon["jabatan"]) >= batas_pegawai(calon["jabatan"]) or kas < int(calon["gaji"]):
+	if jumlah_pegawai(calon["jabatan"]) >= batas_pegawai(calon["jabatan"]) or kas < gaji(calon):
 		return false
 	pegawai.append(calon)
 	return true
@@ -676,7 +680,7 @@ func rekrut(calon: Dictionary) -> bool:
 func pecat(p: Dictionary) -> void:
 	if p in pegawai:
 		pegawai.erase(p)
-		bayar(int(p["gaji"]))
+		bayar(gaji(p))
 
 # ---------- Biaya harian dan kerusakan ----------
 

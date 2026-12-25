@@ -2,7 +2,7 @@
   "rute": [
     {
       "kode": "13",
-      "tujuan": "Ciledug / Puri Beta 2 – Tegal Mampang",
+      "tujuan": "CBD Ciledug – Tegal Mampang",
       "area": "A"
     },
     {
@@ -19,13 +19,127 @@
       "kode": "L13E",
       "tujuan": "Puri Beta – Flyover Kuningan (ekspres)",
       "area": "B"
+    },
+    {
+      "kode": "JAK 32",
+      "tujuan": "Lebak Bulus – Petukangan Utara",
+      "area": "luar"
+    },
+    {
+      "kode": "JAK 51",
+      "tujuan": "Stasiun Taman Kota – Petukangan Utara",
+      "area": "luar"
     }
   ],
   "pengumuman": {
-    "besar_timur": "Perhatian. Bus koridor tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
-    "besar_barat": "Perhatian. Bus koridor tiga belas, tujuan Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
-    "kecil_timur": "Perhatian. Bus pengumpan tujuan Kebayoran Lama, telah tiba. Melalui Cipulir. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
-    "kecil_barat": "Perhatian. Bus pengumpan tujuan Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+    "besar_timur": [
+      {
+        "kode": "13",
+        "jam": [
+          5,
+          22
+        ],
+        "teks": "Perhatian. Bus koridor tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "M13",
+        "jam": [
+          22,
+          5
+        ],
+        "teks": "Perhatian. Bus malam, koridor em tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "13B",
+        "jam": [
+          5,
+          22
+        ],
+        "teks": "Perhatian. Bus rute tiga belas be, tujuan Pancoran, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "13E",
+        "jam": [
+          5,
+          22
+        ],
+        "hari": "libur",
+        "teks": "Perhatian. Bus rute tiga belas e, tujuan Flai ofer Kuningan, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "L13E",
+        "jam": [
+          5,
+          22
+        ],
+        "hari": "kerja",
+        "teks": "Perhatian. Bus ekspres, rute el tiga belas e, tujuan Flai ofer Kuningan, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      }
+    ],
+    "besar_barat": [
+      {
+        "kode": "13",
+        "jam": [
+          5,
+          22
+        ],
+        "teks": "Perhatian. Bus koridor tiga belas, tujuan si bi di Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "M13",
+        "jam": [
+          22,
+          5
+        ],
+        "teks": "Perhatian. Bus malam, koridor em tiga belas, tujuan si bi di Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "13B",
+        "jam": [
+          5,
+          22
+        ],
+        "teks": "Perhatian. Bus rute tiga belas be, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "13E",
+        "jam": [
+          5,
+          22
+        ],
+        "hari": "libur",
+        "teks": "Perhatian. Bus rute tiga belas e, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      },
+      {
+        "kode": "L13E",
+        "jam": [
+          5,
+          22
+        ],
+        "hari": "kerja",
+        "teks": "Perhatian. Bus ekspres, rute el tiga belas e, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+      }
+    ],
+    "kecil_timur": [
+      {
+        "kode": "JAK32",
+        "teks": "Perhatian. Angkutan rute jak tiga puluh dua, tujuan Lebak Bulus, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
+      },
+      {
+        "kode": "JAK51",
+        "teks": "Perhatian. Angkutan rute jak lima puluh satu, tujuan Stasiun Taman Kota, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
+      }
+    ],
+    "kecil_barat": [
+      {
+        "kode": "JAK32",
+        "teks": "Perhatian. Angkutan rute jak tiga puluh dua, tujuan Petukangan Utara, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
+      },
+      {
+        "kode": "JAK51",
+        "teks": "Perhatian. Angkutan rute jak lima puluh satu, tujuan Petukangan Utara, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
+      }
+    ]
   },
   "papan": {
     "sekitar": "Jl. Ciledug Raya, Jl. H. Adam Malik, Gg. H. Yamin, {sekitar}",

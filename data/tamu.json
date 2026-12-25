@@ -4,7 +4,7 @@
   "peluang_bersamaan": 0.12,
   "pengali_sendiri": 2,
   "pengali_bersamaan": 10,
-  "lama_menit": 90,
+  "lama_menit": 60,
   "jam_mulai": 7,
   "jam_akhir": 20,
   "penumpang_maksimal": 40,

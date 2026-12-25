@@ -35,7 +35,7 @@ func siapkan(sekitar: float) -> void:
 			o.arah = arah
 			o.laju = laju
 			o.jalur = TROTOAR[sisi][2 if arah > 0 else 3] + j * 8
-			o.p = Vector2(x - j * 26 * arah, o.jalur)
+			o.p = Vector2(x - j * 38 * arah, o.jalur)
 			o.model = KELOMPOK[i][j]
 			o.gambar = Orang.new(o.model)
 			o.gambar.rotation.y = PI / 2 * arah
