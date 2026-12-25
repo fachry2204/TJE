@@ -3,7 +3,7 @@ extends Node3D
 ## Satu kendaraan dari aset/model, menghadap +x. Roda berputar; badan mengangguk saat gas dan rem.
 
 const BUS := ["sag_biru", "diesel", "sag_merah", "byd"]
-const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "7b1f1d"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["sedan", "3a4652"], ["angkot", "2a78c4"], ["angkot", "f1f1ec"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"]]
+const MOBIL := [["mpv", "4aa3cf", "taksi"], ["mpv", "1f2124"], ["mpv", "eeeeea"], ["suv", "1f2124"], ["suv", "f1f0ec"], ["suv", "5a5e62"], ["kecil", "c33a26"], ["mpv", "b9bec2"], ["kecil", "e2b52c"], ["pikap", "1f2124"], ["angkot", "2a78c4", "angkot"], ["angkot", "2a78c4", "angkot"], ["sedan", "4aa3cf", "taksi"], ["sedan", "f3f3ef", "taksi"], ["kecil", "eeeeea"], ["mpv", "6b6f74"], ["pikap", "eeeeea"]]
 const MOTOR := [["matic", "b3261e"], ["matic_boks", "26282c", "ojol"], ["bebek", "1d3f7a"], ["matic", "e6e2d8"], ["matic", "26282c", "ojol", "warga3"], ["bebek", "26282c"], ["matic", "8a8f94", "ojol"], ["matic", "2b6c9b"], ["bebek", "8a1f1a"], ["matic", "e6e2d8", "ojol", "warga2"]]
 
 const HIJAU := "0d7a34"  ## helm dan jaket ojek online
@@ -84,16 +84,17 @@ static func mobil(ke: int) -> Armada:
 	var n := Armada.new(d[0], d[1])
 	if d.size() > 2:
 		var l := MeshInstance3D.new()
+		l.visible = d[2] == "taksi"
 		var k := BoxMesh.new()
 		k.size = Vector3(0.2, 0.15, 0.55)
 		k.material = Perakit.nyala
 		l.mesh = k
-		l.position = Vector3(-0.3, 1.76 if d[0] == "mpv" else 1.52, 0)
+		l.position = Vector3(-0.3, 1.78 if d[0] == "mpv" else 1.54, 0)
 		n._badan.add_child(l)
 		for s: float in [1.0, -1.0]:
-			var t := Perakit.tulis("TAKSI", 0.62, 0.2, Color.WHITE if d[1] != "f3f3ef" else Color("1d5a9c"))
+			var t := Perakit.tulis(str(d[2]).to_upper(), 0.62, 0.2, Color.WHITE if d[1] != "f3f3ef" else Color("1d5a9c"))
 			t.shaded = true
-			t.position = Vector3(-0.1, 0.66, 0.885 * s)
+			t.position = Vector3(-0.1, 0.72, (0.885 if d[2] == "taksi" else 0.8) * s)
 			t.rotation.y = 0.0 if s > 0 else PI
 			n._badan.add_child(t)
 	return n

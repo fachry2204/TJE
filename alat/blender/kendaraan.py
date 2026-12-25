@@ -171,20 +171,21 @@ class Badan:
 
 # ---------- Mobil ----------
 # profil: (x, z bawah, z kap/sabuk, setengah lebar)
-MOBIL = {
-    "mpv": dict(L=(-2.2, 2.2), poros=(-1.33, 1.42), r=.325, w=.86, dasar=.24, sabuk=1.0, kap=.93, hidung=.72, atap=1.7, kabin=(-2.1, 1.28), puncak=(-1.86, .42), buntut=1.0, jari=5),
-    "suv": dict(L=(-2.35, 2.3), poros=(-1.42, 1.42), r=.385, w=.93, dasar=.32, sabuk=1.12, kap=1.1, hidung=.92, atap=1.84, kabin=(-2.24, 1.12), puncak=(-1.98, .3), buntut=1.1, jari=6),
-    "kecil": dict(L=(-1.83, 1.85), poros=(-1.18, 1.25), r=.3, w=.81, dasar=.22, sabuk=.93, kap=.86, hidung=.67, atap=1.5, kabin=(-1.72, 1.12), puncak=(-1.3, .3), buntut=.93, jari=5),
-    "sedan": dict(L=(-2.3, 2.28), poros=(-1.38, 1.38), r=.325, w=.87, dasar=.22, sabuk=.93, kap=.87, hidung=.66, atap=1.46, kabin=(-1.62, 1.12), puncak=(-.95, .2), buntut=.96, jari=5),
-    "angkot": dict(L=(-2.05, 2.0), poros=(-1.2, 1.38), r=.29, w=.8, dasar=.26, sabuk=1.02, kap=.99, hidung=.86, atap=1.86, kabin=(-1.98, 1.5), puncak=(-1.9, .95), buntut=1.0, jari=5),
+MOBIL = {  # kelas yang umum di Jakarta: moncong pendek dan tegak, tanpa meniru merek tertentu
+    "mpv": dict(L=(-2.18, 2.12), poros=(-1.33, 1.4), r=.33, w=.87, dasar=.26, sabuk=1.05, kap=1.02, hidung=.94, atap=1.72, kabin=(-2.1, 1.36), puncak=(-1.96, .5), buntut=1.06, jari=5),
+    "suv": dict(L=(-2.3, 2.26), poros=(-1.4, 1.42), r=.4, w=.94, dasar=.34, sabuk=1.18, kap=1.18, hidung=1.1, atap=1.86, kabin=(-2.2, 1.1), puncak=(-2.02, .3), buntut=1.18, jari=6),
+    "kecil": dict(L=(-1.78, 1.76), poros=(-1.18, 1.16), r=.3, w=.82, dasar=.22, sabuk=.96, kap=.94, hidung=.86, atap=1.51, kabin=(-1.7, 1.06), puncak=(-1.5, .34), buntut=.97, jari=5),
+    "sedan": dict(L=(-2.2, 2.16), poros=(-1.32, 1.34), r=.325, w=.86, dasar=.22, sabuk=.95, kap=.92, hidung=.78, atap=1.48, kabin=(-1.7, 1.16), puncak=(-1.0, .26), buntut=1.0, jari=5),
+    "angkot": dict(L=(-1.95, 1.9), poros=(-1.18, 1.3), r=.28, w=.78, dasar=.26, sabuk=1.06, kap=1.08, hidung=1.03, atap=1.86, kabin=(-1.9, 1.62), puncak=(-1.86, 1.2), buntut=1.05, jari=5),
+    "pikap": dict(L=(-2.05, 1.95), poros=(-1.25, 1.32), r=.29, w=.8, dasar=.28, sabuk=1.08, kap=1.06, hidung=.98, atap=1.8, kabin=(-.02, 1.52), puncak=(.06, 1.02), buntut=.72, jari=5),
 }
 
 
 def mobil(nama):
     d = MOBIL[nama]; x0, x1 = d["L"]; w = d["w"]; zd, zs = d["dasar"], d["sabuk"]; kb, kd = d["kabin"]; pb, pd = d["puncak"]
     # badan bawah: penampang melintang sepanjang mobil
-    st = [(x0, zd + .16, d["buntut"] - .2, w * .8), (x0 + .05, zd + .05, d["buntut"] - .06, w * .9), (x0 + .22, zd, d["buntut"], w * .97), (x0 + .7, zd, d["buntut"] + .01, w), (-.4, zd, zs, w * 1.005), (kd - .35, zd, zs, w),
-          (kd + .02, zd, d["kap"] + .05, w * .99), ((kd + x1) / 2 + .1, zd, (d["kap"] + d["hidung"]) / 2 + .06, w * .965), (x1 - .2, zd, d["hidung"] + .02, w * .9), (x1 - .05, zd + .04, d["hidung"] - .07, w * .8), (x1, zd + .12, d["hidung"] - .2, w * .7)]
+    st = [(x0, zd + .16, d["buntut"] - .2, w * .8), (x0 + .05, zd + .05, d["buntut"] - .06, w * .9), (x0 + .22, zd, d["buntut"], w * .97), (x0 + .7, zd, d["buntut"] + (0 if nama == "pikap" else .01), w), *([(-.14, zd, d["buntut"], w), (-.08, zd, zs, w * 1.005)] if nama == "pikap" else [(-.4, zd, zs, w * 1.005)]), (kd - .35, zd, zs, w),
+          (kd + .02, zd, d["kap"] + .05, w * .99), ((kd + x1 - .18) / 2, zd, (d["kap"] + d["hidung"]) / 2 + .06, w * .965), (x1 - .2, zd, d["hidung"] + .02, w * .9), (x1 - .05, zd + .04, d["hidung"] - .07, w * .8), (x1, zd + .12, d["hidung"] - .2, w * .7)]
     def penampang(x, b, t, l):
         h = t - b; q = [(0, b), (.72 * l, b), (.95 * l, b + .06 * h), (l * .995, b + .22 * h), (l, b + .45 * h), (l * .985, b + .72 * h), (l * .95, b + .92 * h), (l * .84, b + .995 * h), (l * .45, b + 1.02 * h), (0, b + 1.03 * h)]
         return [(x, y, z) for y, z in q] + [(x, -y, z) for y, z in q[-2:0:-1]]
@@ -221,7 +222,7 @@ def mobil(nama):
         pA, pB, pC = xs(tiang[1]) - .0, xs((tiang[2] + tiang[3]) / 2), xs((tiang[4] + tiang[5]) / 2); zb = zd + .2; bl = d["poros"][0] + d["r"] + .1
         atas = zs - .01
         t.garis([(pA + .02, atas), (pA + .05, zs - .3), (pA + .02, zb), (pB, zb), (pB, atas)], s)
-        if nama != "angkot": t.garis([(pB, zb), (max(pC + .12, bl), zb), (max(pC, bl - .06), zb + .22), (pC, zs - .3), (pC, atas)], s)
+        if nama not in ("angkot", "pikap"): t.garis([(pB, zb), (max(pC + .12, bl), zb), (max(pC, bl - .06), zb + .22), (pC, zs - .3), (pC, atas)], s)
         for x in (pB + .16, pC + .18): t.tempel([(x - .11, 0, zs - .15), (x + .06, 0, zs - .15), (x + .06, 0, zs - .115), (x - .11, 0, zs - .115)], (0, -s, 0), "krom" if nama == "suv" else "cat", .035, 8)
         t.garis([(kb + .12, zs + .02), (kd - .3, zs + .02)], s, .022, "krom" if nama in ("suv", "sedan") else "plastik", .006)
         # lampu depan membungkus sudut
@@ -240,13 +241,18 @@ def mobil(nama):
         c = loft("spion", [bulat(kd - .33 + a, s * (w + .1), zs + .1, 0, .105 * k, .075 * k, "x", 10) for a, k in ((-.045, .9), (-.02, 1), (.05, .85), (.09, .45))], "cat", 1); t.hasil.append(c)
         t.hasil.append(kotak("kaca_spion", (kd - .379, s * (w + .1), zs + .1), (.006, .16, .1), "krom", .002)); t.hasil.append(kotak("tangkai", (kd - .3, s * (w - .02), zs + .04), (.06, .14, .035), "plastik"))
     e = x1; zl = d["hidung"] - .1
-    t.tempel([(e, -w * .36, zl - .15), (e, w * .36, zl - .15), (e, w * .43, zl + .035), (e, -w * .43, zl + .035)], (-1, 0, 0), "plastik", .004, 12)  # kisi atas
-    for k in range(4): t.tempel([(e, -w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .12 + k * .045), (e, -w * (.35 + k * .02), zl - .12 + k * .045)], (-1, 0, 0), "krom", .012, 6)
+    t.tempel([(e, -w * .3, zl - .24), (e, w * .3, zl - .24), (e, w * .43, zl + .035), (e, -w * .43, zl + .035)], (-1, 0, 0), "plastik", .004, 12)  # kisi atas
+    for k in range(-2, 4): t.tempel([(e, -w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .13 + k * .045), (e, w * (.35 + k * .02), zl - .12 + k * .045), (e, -w * (.35 + k * .02), zl - .12 + k * .045)], (-1, 0, 0), "krom", .012, 6)
     t.tempel([(e, -w * .5, zd + .1), (e, w * .5, zd + .1), (e, w * .46, zd + .27), (e, -w * .46, zd + .27)], (-1, 0, 0), "plastik", .004, 12)
     t.tempel([(e, -.23, zd + .2), (e, .23, zd + .2), (e, .23, zd + .32), (e, -.23, zd + .32)], (-1, 0, 0), "pelat", .02, 4)
     zp = d["buntut"] - .42; t.tempel([(x0, -.23, zp), (x0, .23, zp), (x0, .23, zp + .12), (x0, -.23, zp + .12)], (1, 0, 0), "pelat", .012, 4)
     t.tempel([(x0, -w * .85, zd + .06), (x0, w * .85, zd + .06), (x0, w * .85, zd + .17), (x0, -w * .85, zd + .17)], (1, 0, 0), "plastik", .01, 12)
     t.hasil.append(kotak("kolong", ((x0 + x1) / 2, 0, zd + .02), (x1 - x0 - .5, w * 1.7, .1), "celah"))
+    if nama == "pikap":
+        z = d["buntut"]; t.hasil.append(kotak("lantai", (-1.08, 0, z + .04), (1.94, w * 2, .06), "plastik"))
+        for c, u in (((-1.08, w - .02, z + .22), (1.94, .04, .38)), ((-1.08, -w + .02, z + .22), (1.94, .04, .38)), ((-2.03, 0, z + .22), (.04, w * 2, .38)), ((-.13, 0, z + .22), (.04, w * 2, .38))): t.hasil.append(kotak("bak", c, u, "cat", .012))
+        for y in (-.5, 0, .5): t.hasil.append(pipa("rak", [(-.13, y * w, z + .4), (-.13, y * w, d["atap"])], .016, "plastik"))
+        t.hasil.append(pipa("rak", [(-.13, -w * .8, d["atap"]), (-.13, w * .8, d["atap"])], .018, "plastik"))
     if nama == "suv":
         for s in (-1, 1): t.hasil.append(pipa("rel", [(pd - .15, s * w * .68, za - .02), (pd - .3, s * w * .68, za + .06), (pb + .4, s * w * .68, za + .06), (pb + .25, s * w * .68, za - .02)], .017, "krom"))
     t.hasil = [h for h in t.hasil if h]

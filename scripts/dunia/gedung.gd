@@ -178,7 +178,7 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 	match isi:
 		"showroom":
 			for i in 5:
-				var m := Armada.mobil([3, 2, 5, 9, 4][i])
+				var m := Armada.mobil([3, 2, 5, 7, 4][i])
 				m.transform = _ubah * Transform3D(Basis(Vector3.UP, -PI / 2 + 0.5), Vector3((i - 2) * 4.8, 0.06, -3.6))
 				_kota.add_child(m)
 		"warteg", "warkop":
