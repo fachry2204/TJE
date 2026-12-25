@@ -8,7 +8,7 @@ const KAUS := {"fans1": ["kaus_1", "kaus_4", "kaus_3"], "fans2": ["kaus_2", "kau
 	"tamu1": ["kaus_1"], "tamu2": ["kaus_4"], "tamu4": ["kaus_3"], "tamu5": ["kaus_5"]}
 const SKALA := 1.08
 ## Laju asli rekaman dalam m/detik.
-const LAJU := {"jalan": 1.13 * SKALA, "lari": 2.79 * SKALA}
+const LAJU := {"jalan": 1.83 * SKALA, "lari": 3.21 * SKALA}
 const DUDUK_KURSI := {"UpLeg": Vector3(.22, -.08, 1), "Leg": Vector3(0, -1, .05), "Foot": Vector3(.1, -.35, 1), "Arm": Vector3(.2, -1, .3), "ForeArm": Vector3(-.12, -.3, 1), "Hand": Vector3(-.1, -.3, 1)}
 const DUDUK_MOTOR := {"UpLeg": Vector3(.2, -.22, 1), "Leg": Vector3(0, -1, -.12), "Foot": Vector3(.05, -.3, 1), "genggam": [Vector3(.27, 1.038, .526), Vector3(.16, -.02, -.07)]}
 const DUDUK_BONCENG := {"UpLeg": Vector3(.32, -.3, 1), "Leg": Vector3(0, -1, -.15), "Foot": Vector3(.1, -.3, 1), "genggam": [Vector3(.17, 1.0, .3), Vector3(1, -.25, -.1)]}
@@ -220,7 +220,7 @@ func langkah(jarak: float, delta: float) -> bool:
 	if jarak <= 0.0:
 		return false
 	var laju := jarak / delta
-	var gaya := "lari" if laju > 2.3 else "jalan"
+	var gaya := "lari" if laju > 3.0 else "jalan"
 	if _main.current_animation != gaya:
 		_main.play(gaya, 0.18)
 	_main.speed_scale = 1.0

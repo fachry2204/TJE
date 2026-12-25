@@ -2,7 +2,7 @@ extends Node3D
 ## Adegan utama: gerak Raka, kamera, tokoh, dan alur Tahap 1.
 ## Logika tetap memakai peta 2D dalam piksel (`posisi`); tampilan 3D mengikutinya.
 
-const LAJU := 210.0
+const LAJU := 190.0  ## lari; jalan biasa sekitar separuhnya, lihat Hud.arah_jalan
 const GAMBAR := "res://aset/gambar/%s.png"
 const JARAK_KAMERA := 4.8
 
@@ -57,9 +57,9 @@ func _ready() -> void:
 	lalin.siapkan(benda)
 	jalanan = SuaraKota.new(lalin)
 	add_child(jalanan)
-	jalanan.ramai_di(Kota.di(Lahan.LEHA.x, Lahan.LEHA.y, 1.5), -4)
-	jalanan.ramai_di(Kota.di(Lalin.HALTE_X, 825, 2.0), -8)
-	hud.bicara.connect(func(siapa: String) -> void: suara.bicara(siapa, keadaan.tokoh["kelamin"]))
+	jalanan.ramai_di(Kota.di(Lahan.LEHA.x, Lahan.LEHA.y, 1.5), -14)
+	jalanan.ramai_di(Kota.di(Lalin.HALTE_X, 825, 2.0), -17)
+	hud.bicara.connect(suara.main.bind("tik", -20))
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
 	_taruh(Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5), Lahan.DIRMAN)
 	_taruh(ratna, Lahan.RATNA)

@@ -110,5 +110,3 @@ for i in range(16):
     for _ in range(3):
         s = gema(ucap(rng.uniform(1.4, 3), nada, 1 if pria else 1.17), .4, .5); np.add.at(x, (np.arange(len(s)) + rng.integers(n)) % n, lebar(s / s.std() * rng.uniform(.3, 1), rng.uniform(.15, .85)))
 simpan("ramai", np.stack([saring(x[:, i], pita(150, 2600)) for i in (0, 1)], 1))
-for i in range(3):
-    simpan("bicara_pria%d" % (i + 1), gema(ucap(1.5, 122, 1, 6), .25, .12)); simpan("bicara_wanita%d" % (i + 1), gema(ucap(1.5, 212, 1.17, 6.2), .25, .12))

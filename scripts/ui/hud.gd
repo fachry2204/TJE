@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Layar utama: jam, kas, kepuasan, satu target. Juga dialog, pilihan, laporan, dan jeda.
 
-signal bicara(siapa: String)
+signal bicara
 signal keluar
 signal minta_cp
 signal _lanjut
@@ -151,7 +151,8 @@ func arah_jalan() -> Vector2:
 	for t: Array in [[KEY_A, KEY_LEFT, Vector2.LEFT], [KEY_D, KEY_RIGHT, Vector2.RIGHT], [KEY_W, KEY_UP, Vector2.UP], [KEY_S, KEY_DOWN, Vector2.DOWN]]:
 		if Input.is_physical_key_pressed(t[0]) or Input.is_physical_key_pressed(t[1]):
 			v += t[2]
-	return (v.normalized() if v != Vector2.ZERO else _sentuh.arah) * (0.4 if Input.is_physical_key_pressed(KEY_SHIFT) else 1.0)
+	# Tombol: jalan, Shift lari. Joystik: makin jauh digeser makin cepat.
+	return v.normalized() * (1.0 if Input.is_physical_key_pressed(KEY_SHIFT) else 0.55) if v != Vector2.ZERO else _sentuh.arah
 
 func alat_ditahan() -> bool:
 	return _tikus or _sentuh.alat or Input.is_physical_key_pressed(KEY_SPACE)
@@ -162,10 +163,11 @@ func interaksi_ditekan() -> bool:
 	_sentuh.interaksi_baru = false
 	return ya
 
-## Geseran untuk memutar kamera sejak terakhir ditanya.
+## Geseran untuk memutar kamera sejak terakhir ditanya, ditambah tombol Q dan E.
 func ambil_geser() -> Vector2:
 	var g := _sentuh.geser
 	_sentuh.geser = Vector2.ZERO
+	g.x += (float(Input.is_physical_key_pressed(KEY_E)) - float(Input.is_physical_key_pressed(KEY_Q))) * 420 * get_process_delta_time()
 	return g
 
 func atur_tombol(interaksi: bool, alat: bool) -> void:
@@ -175,7 +177,7 @@ func atur_tombol(interaksi: bool, alat: bool) -> void:
 
 func _input(e: InputEvent) -> void:
 	if _dialog_aktif:
-		var tekan: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_E, KEY_SPACE, KEY_ENTER])
+		var tekan: bool = (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventKey and e.pressed and not e.echo and e.physical_keycode in [KEY_F, KEY_SPACE, KEY_ENTER])
 		if tekan:
 			get_viewport().set_input_as_handled()
 			if _isi.visible_ratio < 1.0:
@@ -201,7 +203,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_sentuh.geser += e.relative
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.ambil("cp")["aktif"]:
 		minta_cp.emit()
-	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_E:
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F:
 		_interaksi_baru = true
 
 func _mulai_sibuk() -> void:
@@ -226,7 +228,7 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_puas.text = "Belum buka"
 	var teks := ""
 	if petunjuk != "":
-		teks = petunjuk if _sentuh.visible else "[E]  " + petunjuk
+		teks = petunjuk if _sentuh.visible else "[F]  " + petunjuk
 	elif _teks_alat != "" and _sentuh.ada_alat:
 		teks = _teks_alat if _sentuh.visible else "[Klik kiri / Spasi]  " + _teks_alat
 	_petunjuk.text = teks
@@ -281,7 +283,7 @@ func dialog(baris: Array, tambahan: Dictionary = {}) -> void:
 		_wajah.texture = _potret.get_texture() if b["siapa"] == "raka" else load("res://aset/gambar/potret_%s.png" % b["siapa"])
 		_isi.text = DataGame.teks(b["teks"], tambahan)
 		_isi.visible_ratio = 0.0
-		bicara.emit(b["siapa"])
+		bicara.emit()
 		await _lanjut
 	_dialog.visible = false
 	_dialog_aktif = false
@@ -353,7 +355,7 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 420)
-	kolom.add_child(Gaya.tulisan("Lari: WASD atau panah. Shift: jalan pelan\nInteraksi: E\nPakai alat: klik kiri atau spasi\nPutar kamera: tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / ambil barang: F\nPakai alat: klik kiri atau spasi\nPutar kamera: Q dan E, tahan klik kanan, atau geser sisi kanan layar", 18, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)

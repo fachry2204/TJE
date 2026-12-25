@@ -254,8 +254,9 @@ Enam cabang. Harga masih **draf** dan akan diseimbangkan setelah pelayanan bisa 
 
 | Aksi | Android | Windows |
 |---|---|---|
-| Jalan | Joystik kiri | WASD |
-| Interaksi | Tombol besar kanan | E |
+| Jalan | Joystik kiri | WASD, Shift lari |
+| Interaksi | Tombol besar kanan | F |
+| Putar kamera | Geser sisi kanan layar | Q dan E, atau tahan klik kanan |
 | Pakai alat | Tahan tombol alat | Klik kiri |
 | HP Raka | Ikon HP | Tab |
 

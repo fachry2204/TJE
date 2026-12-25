@@ -4,7 +4,6 @@ extends Node
 
 const LAJU := 22050
 var _bunyi: Dictionary = {}
-var _bicara := AudioStreamPlayer.new()
 var _pemutar: Array[AudioStreamPlayer] = []
 
 func _ready() -> void:
@@ -19,8 +18,6 @@ func _ready() -> void:
 	musik.volume_db = -19
 	musik.autoplay = true
 	add_child(musik)
-	_bicara.volume_db = -11
-	add_child(_bicara)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -41,13 +38,6 @@ func _buat(r: Array) -> AudioStreamWAV:
 	w.mix_rate = LAJU
 	w.data = data
 	return w
-
-## Bunyi orang bicara tanpa kata, satu nada untuk tiap tokoh.
-func bicara(siapa: String, kelamin_pemain: int) -> void:
-	var pria := siapa == "dirman" or (siapa == "raka" and kelamin_pemain == 0)
-	_bicara.stream = SuaraKota.ambil("bicara_%s%d" % ["pria" if pria else "wanita", randi_range(1, 3)])
-	_bicara.pitch_scale = {"dirman": 0.86, "leha": 0.93, "ratna": 1.06}.get(siapa, 1.05) * randf_range(0.97, 1.03)
-	_bicara.play()
 
 func main(nama: String, volume_db: float = -6.0) -> void:
 	for p in _pemutar:

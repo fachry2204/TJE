@@ -46,7 +46,7 @@ TOKOH = {
     "tamu5": dict(g=1, u=.46, w=.5, m=.68, t=.53, kulit="young_asian_male", tan=(.72, .62, .52), rambut="short03", hitam=1, baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.25, .28, .34), sepatu="shoes06", kacamata=1, sablon=1),
 }
 KLIP = {  # nama: berkas, awal, panjang minimum, maksimum (detik), berpindah tempat, berulang
-    "jalan": ("35_01", 0, .95, 1.3, True, True), "lari": ("35_17", 0, .55, .95, True, True), "diam": ("40_10", 6, 7, 11, False, True),
+    "jalan": ("07_12", 0, .8, 1.3, True, True), "lari": ("09_01", 0, .55, .95, True, True), "diam": ("40_10", 6, 7, 11, False, True),
     "tunggu": ("40_11", 8, 9, 14, False, True), "ngobrol": ("18_08", 1, 6, 10, False, True), "palu": ("62_07", 1, 2.4, 5, False, True)}
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # y ke atas -> z ke atas
 
@@ -150,6 +150,11 @@ def gerak(rig, nama):
     Y = np.array(Matrix.Rotation(-math.pi / 2 - math.atan2(arah[1], arah[0]), 3, "Z"))
     hip = (Y @ hip.T).T
     for k in dunia: dunia[k] = Y @ dunia[k]
+    if pindah:  # pinggul MakeHuman lebih sempit: kaki jadi menyilang dan lengan maju terus. Derajat dipilih dengan mata.
+        for sisi, s in (("Left", 1), ("Right", -1)):
+            R = lambda x, y: np.array(Matrix.Rotation(math.radians(y * s), 3, "Y") @ Matrix.Rotation(math.radians(x), 3, "X"))
+            for b in ("UpLeg", "Leg"): dunia[sisi + b] = R(0, -4) @ dunia[sisi + b]
+            for b in ("Arm", "ForeArm", "Hand"): dunia[sisi + b] = R(16, -7) @ dunia[sisi + b]
     # potongan yang ujungnya paling cocok
     kunci = [k for k in dunia if "Thumb" not in k and "Finger" not in k]
     P = np.concatenate([dunia[k][:, :, 1] for k in kunci], 1)
@@ -179,7 +184,11 @@ def gerak(rig, nama):
         relatif = rest[ind].T @ rest[b.name] if ind else rest[b.name]
         ikut = (pose[ind] @ relatif) if ind else np.tile(relatif, (p + 1, 1, 1))
         if b.name not in dunia or "Finger" in b.name or "Thumb" in b.name or b.name.endswith("ToeBase"):
-            pose[b.name] = ikut; continue
+            pose[b.name] = ikut
+            if b.name.endswith(("FingerBase", "HandFinger1")):  # jari sedikit menekuk, tidak mekar kaku
+                sumbu = rest[b.name].T @ (np.array([.39, .81, -.44]) if b.name.startswith("Left") else np.array([.39, -.81, .44])); q = Matrix.Rotation(math.radians(30), 3, Vector(sumbu)).to_quaternion()
+                for i in range(4): kurva(rig.pose.bones[b.name].path_from_id("rotation_quaternion"), i, np.full(p + 1, q[i]))
+            continue
         w = dunia[b.name][a:a + p + 1]
         pose[b.name] = w
         q = [Matrix(m).to_quaternion() for m in np.transpose(ikut, (0, 2, 1)) @ w]

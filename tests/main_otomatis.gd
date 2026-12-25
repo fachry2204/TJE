@@ -52,6 +52,7 @@ func ke(p: Vector2, dekat := 7.0) -> void:
 	var mulai := Time.get_ticks_msec()
 	d.ikut_belok = false
 	d.putar = 0.0
+	tombol(KEY_SHIFT, true)
 	while d.posisi.distance_to(p) > dekat:
 		var s: Vector2 = p - d.posisi
 		tombol(KEY_D, s.x > 5); tombol(KEY_A, s.x < -5); tombol(KEY_S, s.y > 5); tombol(KEY_W, s.y < -5)
@@ -59,20 +60,20 @@ func ke(p: Vector2, dekat := 7.0) -> void:
 		if Time.get_ticks_msec() - mulai > 30000:
 			_salah("tersangkut di %s menuju %s" % [d.posisi, p])
 			return
-	for k: Key in [KEY_A, KEY_D, KEY_S, KEY_W]:
+	for k: Key in [KEY_A, KEY_D, KEY_S, KEY_W, KEY_SHIFT]:
 		tombol(k, false)
 	await process_frame
 
 func obrolan(nama_foto := "") -> void:
 	await jeda(0.3)
 	if nama_foto != "":
-		await ketuk(KEY_E)
+		await ketuk(KEY_F)
 		await foto(nama_foto)
 	while d.hud.sibuk():
-		await ketuk(KEY_E if d.hud._jendela == null else KEY_ENTER)
+		await ketuk(KEY_F if d.hud._jendela == null else KEY_FNTER)
 
 func kerjakan(l: String) -> void:
-	await ke(Vector2(1764, 875)); await ketuk(KEY_E)
+	await ke(Vector2(1764, 875)); await ketuk(KEY_F)
 	if d.kerja.alat != l: _salah("alat bukan " + l)
 	await ke(Vector2(2230, 877))
 	var t := Lahan.titik(l)
@@ -115,7 +116,7 @@ func kerjakan(l: String) -> void:
 				if i == 0: await foto("06_rambu")
 				if ceroboh: await ketuk(KEY_RIGHT)
 				for n in i: await ketuk(KEY_RIGHT)
-				await ketuk(KEY_ENTER)
+				await ketuk(KEY_FNTER)
 		await jeda(0.15)
 	await jeda(1.2)
 	await obrolan("07_pak_dirman_" + l if l == "pagar" else "")
@@ -123,12 +124,12 @@ func kerjakan(l: String) -> void:
 func _main() -> void:
 	change_scene_to_file("res://scenes/ui/menu.tscn")
 	await jeda(1.0); await foto("01_menu")
-	await ketuk(KEY_ENTER); await jeda(1.0)
+	await ketuk(KEY_FNTER); await jeda(1.0)
 	d = current_scene
 	await ke(Vector2(1570, 412)); await ke(Vector2(1862, 418)); await foto("02_pagi_warung")
-	await ketuk(KEY_E); await obrolan("02b_mpok_leha")
+	await ketuk(KEY_F); await obrolan("02b_mpok_leha")
 	await ke(Vector2(2060, 418)); await ke(Vector2(2060, 815)); await ke(Vector2(1867, 830))
-	await ketuk(KEY_E); await obrolan("02c_pak_dirman")
+	await ketuk(KEY_F); await obrolan("02c_pak_dirman")
 	if d.keadaan.langkah() != "meteran": _salah("proyek belum mulai")
 	var putaran := 0
 	while d.keadaan.langkah() != "selesai":
@@ -139,9 +140,9 @@ func _main() -> void:
 				await ke(Vector2(2250, 909) if d.posisi.y > 825 else Vector2(2250, 757))
 				await ke(Vector2(2250, 865))
 		if d.keadaan.langkah() != "lapor": _salah("macet di " + d.keadaan.langkah())
-		await ke(Vector2(2110, 865)); await ke(Vector2(2095, 850)); await ketuk(KEY_E)
+		await ke(Vector2(2110, 865)); await ke(Vector2(2095, 850)); await ketuk(KEY_F)
 		await jeda(0.3)
-		while d.hud._jendela == null: await ketuk(KEY_E)
+		while d.hud._jendela == null: await ketuk(KEY_F)
 		await jeda(0.2); await foto("08_inspeksi_%d" % putaran)
 		print("kualitas ", d.keadaan.kualitas, " nilai ", d.keadaan.nilai)
 		await obrolan()
@@ -163,7 +164,7 @@ func _main() -> void:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.6); await foto("09_" + w[1])
 	d.keadaan.menit = 1319.5
-	await jeda(1.0); await foto("10_tutup_buku"); await ketuk(KEY_ENTER)
+	await jeda(1.0); await foto("10_tutup_buku"); await ketuk(KEY_FNTER)
 	if d.keadaan.hari != 2: _salah("hari tidak berganti")
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
