@@ -21,3 +21,7 @@ Keempat gambar dirender dari model proyek dengan sudut dan pencahayaan potret ya
 ![Potret Dirman, Leha, dan Ratna yang tersimpan untuk dialog](docs/audit-visual/potret-dialog.jpg)
 
 Ada selisih warna yang perlu diuji ulang pada versi target. Di render lokal, helm Dirman, hijab Leha dan rambut Ratna tampak putih. PNG dialog yang dikirim proyek menampilkan kuning dan hitam pada bagian tersebut. Kedua set menunjukkan proporsi mata yang sama. Penyebab selisih warna belum dipastikan. Proyek mendeklarasikan Godot 4.8.
+
+![Kamera warung dari trotoar](docs/audit-visual/warung.jpg)
+
+Dari depan warteg, awning dan isi toko memberi kedalaman di lantai dasar. Tepian atas papan warteg, laundry dan toko sepatu hampir segaris. Jendela dan unit AC di atasnya mengulang ritme yang sama. Mulai uji variasi tinggi kanopi dan posisi papan di deretan ini agar hasilnya langsung bisa dibandingkan dari tempat pemain berdiri. Beberapa NPC pada tangkapan lokal juga tampak putih, sehingga pemeriksaan material pada perangkat target patut didahulukan.
