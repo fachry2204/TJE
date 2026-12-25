@@ -461,16 +461,21 @@ func _init() -> void:
 		var laju_rata := 0.0
 		var tembus := false
 		var di_banjir := 0
+		var diam := {}
+		var diam_lama := 0
 		for n in 60 * 120:
 			lj.maju(1 / 60.0, Vector2.ZERO)
 			for i in 6:
 				for j in lj.lajur[i].size():
 					var v: Lalin.Kendaraan = lj.lajur[i][j]
 					laju_rata += v.laju / 400000
+					diam[v] = diam.get(v, 0) + 1 if v.laju < 3 else 0
+					diam_lama = maxi(diam_lama, diam[v])
 					if j > 0: tembus = tembus or lj.lajur[i][j - 1].s - v.s < (lj.lajur[i][j - 1].panjang + v.panjang) / 2
 					var xk := Lalin.x_dari(v.s, Lalin.LAJUR[i]["arah"])
 					if n > 60 * 25 and xk > -60 and xk < 430: di_banjir += 1
 		arus[apa] = laju_rata
+		if apa == "macet": cek(diam_lama < 60 * 15, "macet merayap, tidak ada yang diam lama di satu titik (paling lama %d detik)" % (diam_lama / 60))
 		cek(not tembus and (di_banjir == 0) == (apa == "banjir"), "%s: kendaraan tidak saling tembus%s" % [apa, ", tidak ada yang lewat genangan" if apa == "banjir" else ""])
 		lj.free()
 	cek(arus["macet"] < arus["lancar"] * 0.75 and arus["banjir"] < arus["macet"], "jam kerja jalan melambat, banjir macet parah")

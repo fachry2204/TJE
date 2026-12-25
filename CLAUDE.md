@@ -92,3 +92,5 @@ xvfb-run -a godot --path . --audio-driver Dummy -s tests/main_otomatis.gd -- FOL
 - Kendaraan tidak saling tembus dan berhenti saat Raka di zebra cross.
 
 Profil aktif sekarang `asli` untuk uji coba pribadi. Ganti `aktif` ke `aman` di `data/merek.json` sebelum versi publik.
+
+- Setiap selesai mengerjakan sesuatu: commit, lalu tawarkan apakah perlu push ke GitHub. Jangan push sebelum dijawab ya.
