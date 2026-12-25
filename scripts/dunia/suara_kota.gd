@@ -86,17 +86,20 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 		_jeda_klakson = randf_range(5, 15) * (0.25 if _lalin.macet or _lalin.banjir else 1.0)
 		_bunyikan_klakson()
 
-## Musik halte: penuh di dalam, makin pelan sampai hilang 28 m dari halte. `jarak` INF = tidak ada musik.
+## Musik dan pengumuman hanya terdengar di dalam halte; dua meter di luar pintunya sudah hilang.
+## `jarak` ke halte yang bermusik (INF = tidak ada), `jarak_umum` ke halte yang bus-nya diumumkan.
 ## Mengembalikan true selama masih terdengar.
-func putar_lagu(delta: float, jarak: float) -> bool:
-	var kuat := pow(clampf(1.0 - jarak / 28.0, 0, 1), 2) * (0.16 if _pengumuman.playing else 0.45)
+func putar_lagu(delta: float, jarak: float, jarak_umum: float) -> bool:
+	var umum := clampf(1.0 - jarak_umum / 2.0, 0, 1)
+	_pengumuman.volume_db = linear_to_db(maxf(move_toward(db_to_linear(_pengumuman.volume_db), umum, delta * 1.5), 0.0001))
+	var kuat := clampf(1.0 - jarak / 2.0, 0, 1) * (0.16 if _pengumuman.playing and umum > 0 else 0.45)
 	var kini := db_to_linear(_lagu.volume_db) if _lagu.stream else 0.0
 	if kuat > 0 and _lagu.stream == null:
 		_lagu.stream = load(DataGame.teks("{musik_halte}"))
 		(_lagu.stream as AudioStreamOggVorbis).loop = true
 		_lagu.volume_db = -80
 		_lagu.play()
-	kini = move_toward(kini, kuat, delta * 0.3)
+	kini = move_toward(kini, kuat, delta * 0.6)
 	_lagu.volume_db = linear_to_db(maxf(kini, 0.0001))
 	_lagu.stream_paused = kini < 0.001
 	return kini >= 0.001

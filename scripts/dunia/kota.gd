@@ -29,6 +29,7 @@ var halte := Halte.new(self)
 var halte_lama: Halte  ## halte pertama yang sudah jadi, selagi mengelola halte kedua
 var bengkel := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
+var mutu_lama: Dictionary = {}  ## level fasilitas halte pertama, diisi sebelum kota masuk pohon
 var _jam_langit := -9.0
 var _acak := RandomNumberGenerator.new()
 
@@ -39,13 +40,14 @@ func _ready() -> void:
 	_tanah()
 	_gedung()
 	if Lahan.kedua:
-		var kini := Lahan.tingkat
+		var kini := [Lahan.tingkat, Lahan.gate]
 		Lahan.kedua = false
 		halte_lama = Halte.new(self)
 		add_child(halte_lama)
-		halte_lama.bangun(7, DataGame.ambil("halte")["dekor"].map(func(d: Dictionary) -> String: return d["id"]))
+		halte_lama.bangun(7, DataGame.ambil("halte")["dekor"].map(func(d: Dictionary) -> String: return d["id"]), mutu_lama)
 		Lahan.kedua = true
-		Lahan.tingkat = kini
+		Lahan.tingkat = kini[0]
+		Lahan.gate = kini[1]
 	halte.transform = Lahan.pose()
 	add_child(halte)
 	_warung()
@@ -353,8 +355,10 @@ func _tanah() -> void:
 		for z: float in [-0.4, 0.4]:
 			cat.batang(tn + Vector3(x, 0, z), tn + Vector3(x, 1.35, z), 0.05, Color("5c6468"))
 	cat.kotak(tn + Vector3(0, 1.35, 0), Vector3(1.0, 0.06, 1.0), Color("5c6468"))
-	cat.silinder(tn + Vector3(0, 1.41, 0), tn + Vector3(0, 2.3, 0), 0.46, 0.46, Color("cdb98c"), 18)
-	cat.silinder(tn + Vector3(0, 2.3, 0), tn + Vector3(0, 2.45, 0), 0.46, 0.2, Color("cdb98c"), 18)
+	cat.silinder(tn + Vector3(0, 1.41, 0), tn + Vector3(0, 2.3, 0), 0.46, 0.46, Color("2b62c4"), 18)
+	cat.silinder(tn + Vector3(0, 2.3, 0), tn + Vector3(0, 2.45, 0), 0.46, 0.2, Color("3a74d8"), 18)
+	for i in 2:
+		cat.silinder(tn + Vector3(0, 1.62 + i * 0.3, 0), tn + Vector3(0, 1.65 + i * 0.3, 0), 0.475, 0.475, Color("1c4694"), 18)
 	tanah.segi4(di(r.x, T - 97.5, 0.15), di(r.y, T - Lahan.PEMISAH, 0.15), di(r.y, T + Lahan.PEMISAH, 0.15), di(r.x, T + 97.5, 0.15))
 	datar.call(beton, r.y, Lahan.LAYANG, T - Lahan.PEMISAH, T + Lahan.PEMISAH, 0.15, Color("b9b4a8"))
 	for s: float in [-1.0, 1.0]:  # garis putih mengikuti tepi median
@@ -854,7 +858,7 @@ func _jalanan() -> void:
 		var petak: Array = [[-400, Lahan.BUKAAN.x, 806, 849], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, -40, 285], [380, 650, -40, 245], [0, 4000, 1334, 1352], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
 		var y := _acak.randf_range(petak[2], petak[3])
-		if Lahan.kedua and x > 2460 and petak[2] > 730 and petak[2] < 925:
+		if petak[2] > 730 and petak[2] < 925 and ((x > 1640 and x < 2010) or (Lahan.kedua and x > 2110)):  # lahan halte dan pelatarannya
 			continue
 		if (x < 1990 or x > 2140) and (petak[2] < 730 or petak[2] > 925 or absf(y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(x) - 5):
 			rumput.append(_letak(x, y, _acak.randf_range(0.35, 0.9), 0.14))

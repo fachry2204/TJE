@@ -13,6 +13,10 @@
     {"judul": "Halte", "berkas": "halte", "isi": [
       ["per_penumpang", "Pemasukan per penumpang (Rp)", 0, 100000, 500],
       ["sewa_mingguan", "Sewa kontrakan per minggu (Rp)", 0, 10000000, 50000],
+      ["lembur", "Biaya percepat, bagian dari harga (0-1)", 0, 1, 0.05],
+      ["mutu/puas", "Tambahan kepuasan fasilitas tiap level (0-2)", 0, 2, 0.1],
+      ["mutu/ramai", "Tambahan penumpang tiap level fasilitas (0-0,2)", 0, 0.2, 0.01],
+      ["halte_dua/biaya", "Pengali harga di halte kedua", 1, 20, 0.5],
       ["armada/maksimal", "Bus paling banyak", 1, 12, 1],
       ["masalah/batas_menit", "Batas waktu masalah (menit game)", 10, 300, 5]]},
     {"judul": "Jalanan", "berkas": "jalanan", "isi": [
@@ -31,5 +35,10 @@
       ["waktu/detik_per_jam", "Detik nyata per jam game", 5, 300, 5],
       ["waktu/jam_buka", "Jam buka", 0, 12, 1],
       ["waktu/jam_tutup", "Jam tutup", 13, 24, 1]]}
+  ],
+  "tabel": [
+    {"judul": "Harga bangunan", "daftar": "tingkat", "kunci": "nama", "kolom": [["biaya", "Harga (juta)"], ["jam", "Jam kerja"]]},
+    {"judul": "Harga fasilitas", "daftar": "dekor", "kunci": "id", "kolom": [["biaya", "Lv 1 (juta)"], ["biaya2", "Lv 2 (juta)"], ["biaya3", "Lv 3 (juta)"], ["jam", "Jam kerja"]]},
+    {"judul": "Harga bus", "daftar": "bus", "kunci": "id", "kolom": [["biaya", "Harga (juta)"]]}
   ]
 }

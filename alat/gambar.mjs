@@ -43,7 +43,7 @@ const BUS = {
 function busLembar(j) {
   const t = BUS[j], H = 112, B0 = 63;
   // Bus lantai tinggi: pintu sisi halte berhenti di lantai bus, 1 m di atas aspal.
-  const kacaPintu = (x, w, h = 100) => `<svg x="0" y="0" width="480" height="${8 + h}">` + kotak(x - 2, 8, w + 4, 100, '#101316', 2) + ulang(2, k => kotak(x + 2 + k * w / 2, 13, w / 2 - 4, 90, '#33444c', 1) + isi(`M${x + 4 + k * w / 2} 60l${w / 2 - 8} -34v14l-${w / 2 - 8} 34z`, '#8fa8b2', 'opacity=".25"') + garis(`M${x + 5 + k * w / 2} 92l${w / 2 - 10} -26`, '#e6c21c', 2.4)) + garis(`M${x + w / 2} 10V106`, '#050607', 2) + kotak(x - 2, 5 + h, w + 4, 3, '#101316') + '</svg>';
+  const kacaPintu = (x, w, h = 100) => `<svg x="0" y="0" width="480" height="${8 + h}">` + kotak(x - 2, 8, w + 4, 100, '#101316', 2) + ulang(2, k => kotak(x + 2 + k * w / 2, 13, w / 2 - 4, 90, '#33444c', 1) + garis(`M${x + 5 + k * w / 2} 92l${w / 2 - 10} -26`, '#e6c21c', 2.4)) + garis(`M${x + w / 2} 10V106`, '#050607', 2) + kotak(x - 2, 5 + h, w + 4, 3, '#101316') + '</svg>';
   const sisi = kanan => { // digambar menghadap kanan, dicerminkan untuk sisi kiri
     const X = v => kanan ? v : 480 - v;
     let o = kotak(0, 0, 480, H, t.badan) + kotak(0, 0, 480, 7, t.listrik ? '#f7f8f8' : t.c);
@@ -63,9 +63,8 @@ function busLembar(j) {
     return o;
   };
   const depan = () => {
-    let o = kotak(0, 0, 100, H, t.c) + kotak(3, 6, 94, 70, '#0e1114', 6) + kotak(6, 25, 88, 46, 'url(#kacaBus)', 5) + isi('M14 69L42 28H58L30 69Z', '#fff', 'opacity=".12"') + kotak(18, 9, 64, 12, '#050505', 1) + teks(50, 18.4, 9, '13 TGL MAMPANG', '#ff8a1c') + bulat(9, 13, 2, '#ff9d2e') + bulat(91, 13, 2, '#ff9d2e');
+    let o = kotak(0, 0, 100, H, t.c) + kotak(3, 6, 94, 70, '#0e1114', 6) + kotak(6, 25, 88, 46, 'url(#kacaBus)', 5) + kotak(18, 9, 64, 12, '#050505', 1) + teks(50, 18.4, 9, '13 TGL MAMPANG', '#ff8a1c') + bulat(9, 13, 2, '#ff9d2e') + bulat(91, 13, 2, '#ff9d2e');
     if (t.listrik) o += teks(50, 34, 10, 'Bus Listrik', '#fff');
-    o += garis('M10 76L30 46M90 76L72 46', '#08090a', 1.8);
     if (t.muka === 'hitam') o += isi('M3 70H97V80L84 96H16L3 80Z', '#0e1114') + garis('M26 84H74', '#c9ced1', 2) + teks(50, 80, 6.5, t.kode, '#fff') + ulang(2, k => `<g transform="translate(${k ? 100 : 0} 0) scale(${k ? -1 : 1} 1)">` + isi('M4 84L16 98H4Z', '#dfe6ea') + bulat(8, 92, 3, '#fff') + '</g>');
     else o += teks(24, 84, 6.5, t.kode, '#fff') + garis('M4 86Q50 94 96 86', '#000', 1.4, 'opacity=".25"') + kotak(28, 91, 44, 3, '#dfe3e5', 1) + ulang(2, k => ulang(2, i => bulat((k ? 90 : 10) + (k ? -1 : 1) * i * 8, 93, 3.2, '#f4f7f8', 'stroke="#8c979c" stroke-width="1"')) + bulat(k ? 93 : 7, 103, 2.4, '#f4f7f8')) + isi('M0 96L24 102H76L100 96V112H0Z', '#000', 'opacity=".12"');
     return o + kotak(37, 101, 26, 8, '#f0b81c', 1) + teks(50, 107.4, 6, 'B 7000 MH', '#1a1a1a');
@@ -88,7 +87,7 @@ function busKecilLembar() {
     const cermin = kanan ? 'matrix(-.5783 0 0 .3893 534.9 -6.1)' : 'matrix(.5783 0 0 .3893 -54.9 -6.1)', X = x => kanan ? 534.9 - x * .5783 : x * .5783 - 54.9;
     return `<g transform="${cermin}">${o}</g>` + kotak(X(362) - 27, 41, 54, 9, '#050505') + teks(X(362), 48.4, 7.5, '13 CILEDUG', '#ff5a2a') + kotak(X(868) - 10, 26, 20, 9, 'none', 1, 'stroke="#fff" stroke-width=".8"') + teks(X(868), 33, 6.5, 'BK-05', '#fff');
   };
-  const depan = kotak(0, 0, 100, H, M) + kotak(4, 5, 92, 62, G, 7) + kotak(7, 22, 86, 42, 'url(#kacaBus)', 5) + isi('M14 62L42 25H58L30 62Z', '#fff', 'opacity=".12"') + kotak(18, 8, 64, 12, '#050505', 1) + teks(50, 17.4, 9, '13 CILEDUG', '#ff8a1c') + isi('M0 72H100L84 82H16Z', '#f4f4f2') + ulang(2, k => ulang(2, i => bulat((k ? 89 : 11) + (k ? -1 : 1) * i * 10, 90, 4, '#f4f7f8', 'stroke="#8c979c" stroke-width="1"'))) + kotak(32, 87, 36, 7, G, 2) + kotak(0, 102, 100, 10, '#23272a') + kotak(36, 97, 28, 9, '#f0b81c', 1) + teks(50, 104, 6.4, 'B 7000 MH', '#1a1a1a');
+  const depan = kotak(0, 0, 100, H, M) + kotak(4, 5, 92, 62, G, 7) + kotak(7, 22, 86, 42, 'url(#kacaBus)', 5) + kotak(18, 8, 64, 12, '#050505', 1) + teks(50, 17.4, 9, '13 CILEDUG', '#ff8a1c') + isi('M0 72H100L84 82H16Z', '#f4f4f2') + ulang(2, k => ulang(2, i => bulat((k ? 89 : 11) + (k ? -1 : 1) * i * 10, 90, 4, '#f4f7f8', 'stroke="#8c979c" stroke-width="1"'))) + kotak(32, 87, 36, 7, G, 2) + kotak(0, 102, 100, 10, '#23272a') + kotak(36, 97, 28, 9, '#f0b81c', 1) + teks(50, 104, 6.4, 'B 7000 MH', '#1a1a1a');
   const belakang = kotak(0, 0, 100, H, M) + kotak(10, 8, 80, 42, G, 5) + kotak(13, 11, 74, 36, 'url(#kacaBus)', 4) + kotak(20, 60, 60, 26, '#000', 2, 'opacity=".16"') + ulang(2, k => kotak(k ? 88 : 5, 60, 7, 26, '#8c1410', 2)) + kotak(36, 92, 28, 9, '#f0b81c', 1) + teks(50, 99, 6.4, 'B 7000 MH', '#1a1a1a') + kotak(0, 104, 100, 8, '#23272a');
   const potong = (x, y, w, i) => `<svg x="${x}" y="${y}" width="${w}" height="${H}" viewBox="0 0 ${w} ${H}">${i}</svg>`;
   return potong(0, 0, 480, sisi(true)) + potong(0, 114, 480, sisi(false)) + potong(0, 228, 100, depan) + potong(110, 228, 100, belakang) + kotak(220, 228, 60, 112, M);

@@ -39,7 +39,7 @@ if __name__ == "__main__":
             if not o.name.startswith("Roda"):  # titik di batas dua bahan dikunci supaya tepi kaca tetap lurus
                 ada = [set() for _ in o.data.vertices]; [ada[v].add(p.material_index) for p in o.data.polygons for v in p.vertices]
                 grup = "bebas"; o.vertex_groups.new(name=grup).add([i for i, x in enumerate(ada) if len(x) < 2], 1, "REPLACE")
-            sederhanakan(o, 650 / len(o.data.polygons) if o.name.startswith("Roda") else (14000 if any(k in f for k in ("mikro", "angkot", "mpv", "suv", "sedan", "kecil", "pikap")) else 6000) / len(o.data.polygons) if not any(m.name.startswith("livery") for m in o.data.materials) else 1, grup)
+            sederhanakan(o, (1100 if any(k in f for k in ("matic", "bebek")) else 650) / len(o.data.polygons) if o.name.startswith("Roda") else (14000 if any(k in f for k in ("mikro", "angkot", "mpv", "suv", "sedan", "kecil", "pikap", "matic", "bebek")) else 6000) / len(o.data.polygons) if not any(m.name.startswith("livery") for m in o.data.materials) else 1, grup)
             for p in o.data.polygons: p.use_smooth = True
             bpy.context.view_layer.objects.active = o; [x.select_set(x is o) for x in bpy.data.objects]; bpy.ops.object.shade_smooth_by_angle(angle=.6)
         bpy.ops.export_scene.gltf(filepath=f, export_format="GLB", export_animations=False, export_image_format="AUTO", export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_apply=True); print("RINGAN", f.split("/")[-1], awal, "->", n(), "bahan", [len(o.data.materials) for o in jala])

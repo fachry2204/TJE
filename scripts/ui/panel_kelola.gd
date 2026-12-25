@@ -121,20 +121,33 @@ func _bangun() -> void:
 		else:
 			_baris(t["nama"], ket, "Nanti, berurutan")
 
+	_fasilitas("bangun")
+
 func _dekorasi() -> void:
 	_lembur()
-	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
-		var ket := "%s   %d jam kerja   Kepuasan +%d" % [DataGame.rupiah(_k.harga(d)), int(d["jam"]), int(d["puas"])]
+	_fasilitas("")
+
+## Fasilitas untuk satu tab: dipasang dulu, lalu bisa dinaikkan sampai Lv 3.
+func _fasilitas(tab: String) -> void:
+	for d: Dictionary in DataGame.ambil("halte")["dekor"].filter(func(x: Dictionary) -> bool: return x.get("tab", "") == tab):
+		var lv := _k.mutu_dekor(d["id"])
+		var p := _k.pekerjaan(d["id"])
+		var nama: String = d["nama"] + ("   Lv %d dari %d" % [lv, Keadaan.MUTU_MAKS] if lv > 0 else "")
+		if p.is_empty():
+			_baris(nama, "", "Paling bagus")
+			continue
+		var puas := float(d["puas"]) * (1.0 if lv == 0 else DataGame.nilai("halte", "mutu/puas"))
+		var ket := "%s   %d jam kerja   Kepuasan +%s" % [DataGame.rupiah(_k.harga(p)), int(d["jam"]), String.num(puas, 1)]
 		if d.has("tambah_hasil"):
 			ket += "   Pemasukan +%d%%" % roundi(float(d["tambah_hasil"]) * 100)
-		if d["id"] in _k.dekor:
-			_baris(d["nama"], "", "Terpasang")
-		elif _k.proyek.get("apa", "") == d["id"]:
-			_baris(d["nama"], ket, "Jadi " + _k.kapan_jadi())
+		if d.has("ket"):
+			ket = "%s.\n%s" % [d["ket"][lv], ket]
+		if _k.proyek.get("apa", "") == d["id"]:
+			_baris(nama, ket, "Jadi " + _k.kapan_jadi())
 		elif _k.level_halte < int(d["tingkat"]):
-			_baris(d["nama"], ket, "Butuh %s" % str(DataGame.ambil("halte")["tingkat"][int(d["tingkat"]) - 1]["nama"]).to_lower())
+			_baris(nama, ket, "Butuh %s" % str(DataGame.ambil("halte")["tingkat"][int(d["tingkat"]) - 1]["nama"]).to_lower())
 		else:
-			_baris(d["nama"], ket + "." + _alasan(d), "Suruh pasang", _bisa_pesan(d), _pesan.bind(d["id"]))
+			_baris(nama, ket + "." + _alasan(p), "Suruh pasang" if lv == 0 else "Upgrade ke Lv %d" % (lv + 1), _bisa_pesan(p), _pesan.bind(d["id"]))
 
 func _bus() -> void:
 	var batas := int(DataGame.nilai("halte", "armada/maksimal"))

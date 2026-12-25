@@ -10,7 +10,7 @@ import re, pathlib, sys
 for f in pathlib.Path(sys.argv[1]).glob("aset/**/*.import"):
     t = f.read_text(); d = f.parts[-2]
     if 'importer="texture"' not in t: continue
-    v = {"compress/mode": 0, "process/size_limit": 1024} if d == "langit" else {"compress/mode": 1, "compress/lossy_quality": .72, "process/size_limit": {"model": 512, "pbr": 512, "textures": 256, "gambar": 1024}.get(d, 512)}
+    v = {"compress/mode": 0, "process/size_limit": 1024} if d == "langit" else {"compress/mode": 1, "compress/lossy_quality": .72, "process/size_limit": {"model": 512, "pbr": 512, "textures": 256, "gambar": 1024}.get(d, 512) if not f.name.startswith("bus_") else 1024}
     for k, x in v.items(): t = re.sub(rf"^{k}=.*$", f"{k}={x}", t, flags=re.M)
     f.write_text(t)
 for f in pathlib.Path(sys.argv[1]).glob("aset/**/*.gl*.import"):
@@ -18,7 +18,7 @@ for f in pathlib.Path(sys.argv[1]).glob("aset/**/*.gl*.import"):
 PY
 cd "$K"; godot --headless --path . --import > "$1/impor.log" 2>&1 || true
 godot --headless --path . --export-release Web "$1/web/index.html" > "$1/ekspor.log" 2>&1
-cd "$1/web"; rm -f index.pck.*; split -b 24M -d -a 1 index.pck index.pck.; rm index.pck
+export K; cd "$1/web"; rm -f index.pck.*; split -b 24M -d -a 1 index.pck index.pck.; rm index.pck
 python3 - <<'PY'
 import glob, hashlib, json, os, re
 n = len(glob.glob("index.pck.*")); s = open("index.html").read()
@@ -54,6 +54,13 @@ s = s.replace('<div id="status-notice"></div>', '<p id="status-teks" style="posi
 s = s.replace("statusProgress.max = total;", "statusProgress.max = total;\n\t\t\t\t\tif (current >= total) document.getElementById('status-teks').textContent = 'Menyiapkan kota… bisa sampai 1 menit di laptop lama. Jangan ditutup.';")
 s = s.replace("setStatusMode('notice');\n", "setStatusMode('notice');\n\t\tdocument.getElementById('status-teks').textContent = 'Game gagal dimulai. Tekan Ctrl+Shift+R untuk memuat ulang.';\n", 1)
 assert s.count("status-teks") == 3
+# Wallpaper menyatu di halaman supaya langsung tampil sebelum game terunduh. Nama halte asli terbaca di gambar, jadi hanya untuk profil asli.
+import base64
+K = os.environ["K"]
+if json.load(open(K + "/data/merek.json"))["aktif"] == "asli":
+    latar = "linear-gradient(rgba(12,12,12,.15) 45%,rgba(12,12,12,.92)),url(data:image/jpeg;base64," + base64.b64encode(open(K + "/aset/gambar/muat.jpg", "rb").read()).decode() + ") center/cover"
+    s = s.replace("</style>", "#status{background:" + latar + " !important}\n</style>", 1)
+s = s.replace("</style>", "#status-progress{bottom:9%;height:8px;accent-color:#f26a1b}\n</style>", 1)
 assert "paket" in s
 open("index.html", "w").write(s)
 PY

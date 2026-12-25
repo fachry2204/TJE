@@ -64,6 +64,7 @@ func _enter_tree() -> void:
 	DataGame.pemain = {"pemain": keadaan.tokoh["nama"], "sapa": DataGame.ambil("tokoh")["kelamin"][keadaan.tokoh["kelamin"]][2]}
 	Lahan.kedua = keadaan.halte_ke == 2
 	Lahan.tingkat = keadaan.level_halte
+	($Kota as Kota).mutu_lama = keadaan.mutu_lama  # `kota` baru terisi saat _ready
 
 func _ready() -> void:
 	raka = Orang.pemain(keadaan.tokoh)
@@ -152,7 +153,7 @@ func _process(delta: float) -> void:
 	_urus_hujan(delta)
 	jalanan.perbarui(delta, raka.position + Vector3(0, 1.5, 0), fmod(keadaan.menit / 60.0, 24.0))
 	# Musik latar mengalah kalau musik halte terdengar, supaya dua lagu tidak bertabrakan.
-	var ada_musik := jalanan.putar_lagu(delta, minf(_ke_peron(Lahan.ke_halte(posisi)) if "musik" in kota.halte.dekor else INF, _ke_peron(posisi) if kota.halte_lama else INF))
+	var ada_musik := jalanan.putar_lagu(delta, minf(_ke_peron(Lahan.ke_halte(posisi)) if "musik" in kota.halte.dekor else INF, _ke_peron(posisi) if kota.halte_lama else INF), _ke_peron(Lahan.ke_halte(posisi)))
 	suara.musik.volume_db = move_toward(suara.musik.volume_db, -70.0 if ada_musik else -19.0, delta * 30)
 	if _celaka:
 		if not hud.sibuk():
@@ -366,7 +367,10 @@ func _yang_dekat() -> String:
 	var calon := {"dirman": Lahan.dirman(), "leha": Lahan.LEHA, "kontrakan": Lahan.KONTRAKAN}
 	calon.merge(Lahan.JAJAN)
 	for t: String in Lahan.TOKO:
-		calon["toko_" + t] = Lahan.TOKO[t]
+		var pintu: Vector2 = Lahan.TOKO[t]
+		if pintu.y < 100:  # tokonya mundur di belakang tempat parkir, jadi terasa dari seluruh jalur ke pintunya
+			pintu.y = clampf(posisi.y, pintu.y, 200)
+		calon["toko_" + t] = pintu
 	for i in Lahan.MEJA.size():
 		calon["kursi%d" % i] = Lahan.MEJA[i] + Lahan.KURSI
 	if not _masalah.is_empty():
@@ -441,7 +445,7 @@ func _target() -> Array:
 
 ## Menyamakan halte, pegawai, dan papan proyek dengan keadaan sekarang.
 func _segarkan() -> void:
-	kota.halte.bangun(keadaan.level_halte, keadaan.dekor.filter(func(id: String) -> bool: return keadaan.level_halte >= int(keadaan.info_dekor(id)["tingkat"])))
+	kota.halte.bangun(keadaan.level_halte, keadaan.dekor.filter(func(id: String) -> bool: return keadaan.level_halte >= int(keadaan.info_dekor(id)["tingkat"])), keadaan.mutu)
 	dirman.position = Kota.di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
 	kota.bengkel.position = dirman.position
 	kota.halte.atur_pegawai(keadaan.pegawai_bertahan())
@@ -636,7 +640,7 @@ func _temui_dirman() -> void:
 	if not keadaan.proyek.is_empty():
 		await _dialog("dirman_sibuk", _info_proyek())
 		return
-	if keadaan.tingkat_berikut().is_empty() and keadaan.dekor_tersedia().is_empty():
+	if keadaan.lengkap() and DataGame.ambil("halte")["dekor"].all(func(d: Dictionary) -> bool: return keadaan.pekerjaan(d["id"]).is_empty()):
 		await _dialog("dirman_kosong")
 		return
 	await _dialog("dirman_awal" if keadaan.level_halte == 1 and keadaan.dekor.is_empty() else "dirman_nganggur")
@@ -896,6 +900,9 @@ func _perintah_cp(apa: String) -> void:
 			keadaan.proyek = {}
 			keadaan.level_halte = DataGame.ambil("halte")["tingkat"].size()
 			keadaan.dekor = DataGame.ambil("halte")["dekor"].map(func(d: Dictionary) -> String: return d["id"])
+		"mutu":
+			for id: String in keadaan.dekor:
+				keadaan.mutu[id] = Keadaan.MUTU_MAKS
 		"preman": keadaan.preman_nanti = 0
 		"hujan":
 			_hujan_tuju = 0.0 if _hujan_tuju > 0 else 1.0

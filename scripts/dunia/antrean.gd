@@ -8,6 +8,8 @@ const PAS := 0.78  ## jarak antarorang dalam antrean
 const PER_SISI := 10  ## antrean lebih panjang dari ini menabrak tong sampah dan loket
 const MASUK := Vector2(41.0, 19.4)
 const LAJU := 1.5
+const JARAK := 0.7  ## jarak ke orang yang berjalan di depan
+const SABAR := 3.0
 const LAJU_JALAN := 1.9  ## di trotoar dan zebra cross
 ## Tempat penumpang muncul dan menghilang: gang kontrakan, gerbang showroom, dan ujung kedua trotoar.
 const JAUH: Array[Vector2] = [Vector2(80, 8.9), Vector2(80, 32.2)]
@@ -32,6 +34,9 @@ class Penumpang:
 	var model := ""
 	var nama := ""
 	var rute: Array[Vector2] = []  ## jalur lengkap dari tempat muncul, untuk berbalik di tengah jalan
+	var arah := Vector2.ZERO  ## arah melangkah; nol = berdiri di tempat
+	var geser := 0.0  ## jalur sampingnya sendiri, supaya tidak semua lewat garis yang sama
+	var terhalang := 0.0  ## detik menunggu orang di depannya
 	var tahan := false  ## di tepi zebra cross, menunggu giliran
 	var gaya := 0  ## saat hujan: 0 lari kehujanan, 1 payung, 2 jas hujan
 	var tujuan := ""  ## jawabannya sama selama ia masih orang yang sama
@@ -75,6 +80,7 @@ func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 	while orang.size() < jumlah:
 		var p := Penumpang.new()
 		p.model = Orang.sembarang(_acak, orang.size() >= dasar)
+		p.geser = _acak.randf_range(-0.28, 0.28)
 		p.gambar = Orang.new(p.model, ["diam", "tunggu", "ngobrol"][orang.size() % 3])
 		add_child(p.gambar)
 		p.muka = Sprite3D.new()
@@ -150,14 +156,28 @@ func _tempat(p: Penumpang) -> Vector2:
 	i -= muat  # sisanya berdiri di tengah peron, atau di belakang baris pertama
 	if bawah:
 		return pintu(p.sisi) + Vector2((i % 8 + 0.5) * PAS, -ke_bus(p.sisi) * 0.7 * (i / 8 + 1))
-	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 6) * 1.3), Halte.ZT + p.sisi * (-0.55 - 0.3 * (i / 6 % 2)))
+	# dua baris berselang-seling; yang ke-13 dan seterusnya mengisi sela di antara keduanya
+	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 12) * 0.65 + (i / 12) * 0.3), Halte.ZT + p.sisi * (-0.5 - 0.4 * ((i + i / 12) % 2)))
 
-## Jalan dari ramp ke dalam: lewat celah gate paling utara.
-static func jalan_masuk(sisi: int) -> Array[Vector2]:
+## Jalan dari ramp ke dalam: lewat salah satu lorong masuk gate yang terbuka.
+static func jalan_masuk(sisi: int, lorong := 0) -> Array[Vector2]:
+	var z: float = Halte.LORONG[lorong]
 	var j: Array[Vector2] = [Vector2(32.6, 19.6)]
-	j.append_array([Vector2(29.6, 19.66), Vector2(27.9, 19.66)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
+	j.append_array([Vector2(29.8, z), Vector2(27.6, z)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
 	if sisi < 0:
-		j.append(Vector2(27.3, 21.3))
+		j.append(Vector2(27.0, 21.3))
+	return j
+
+## Jalan dari peron ke zebra cross: lorong keluar, tangga turun, lalu pelataran. Tidak bertemu yang naik lewat ramp.
+static func jalan_keluar(sisi: int) -> Array[Vector2]:
+	var j: Array[Vector2] = []
+	if sisi > 0:
+		j.append(Vector2(26.6, 20.2))
+	if Lahan.gate > 0:
+		j.append_array([Vector2(27.6, Halte.LORONG[2]), Vector2(29.8, Halte.LORONG[2]), Vector2(30.6, 21.2)])
+	else:
+		j.append_array([Vector2(27.4, 20.95), Vector2(30.6, 20.95)])
+	j.append_array([Vector2(32.9, Halte.ZK), Vector2(35.4, Halte.ZK), Vector2(41.6, 21.35), Vector2(45, 22.1)])
 	return j
 
 static func _gang() -> float:
@@ -183,7 +203,7 @@ func _rute(sisi: int, mulai: Vector2) -> Array[Vector2]:
 		r.append(Vector2(x, MASUK.y if absi(sisi) == 1 else TROTOAR[signi(sisi)]))
 	if absi(sisi) == 1:
 		r.append(MASUK)
-		r.append_array(jalan_masuk(sisi))
+		r.append_array(jalan_masuk(sisi, _acak.randi() % (2 if Lahan.gate > 1 else 1)))
 	return r
 
 ## Di aspal zebra cross. Zebra-nya simetris, jadi sama untuk kedua halte.
@@ -230,6 +250,7 @@ func _antre(p: Penumpang) -> void:
 	if absi(p.sisi) == 1 and Lahan.tingkat >= 5 and keadaan and "gate" in keadaan.dekor and _acak.randf() < 0.3:
 		p.rute.insert(p.rute.find(MASUK) + 2, Halte.KARTU)
 		p.beli = 3.0
+	_geser(p, p.rute)
 	p.jalur = p.rute.slice(1)
 	p.gambar.position = titik(p.rute[0])
 	p.gambar.visible = not naik_ojek
@@ -376,9 +397,10 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 static func _dalam_bus(sisi: int, model: String) -> float:
 	return pintu(sisi).y + ke_bus(sisi) * (1.4 if model == "mikro" else 2.1 if absi(sisi) == 2 else 2.7)
 
-## Tinggi pijakan, termasuk lantai bus di balik pintunya.
+## Tinggi pijakan. Lantai bus hanya berlaku tepat di balik pintunya, bukan di trotoar dan zebra cross yang searah.
 static func _tinggi(sisi: int, t: Vector2) -> float:
-	if (t.y - pintu(sisi).y) * ke_bus(sisi) > 0.8:
+	var masuk := (t.y - pintu(sisi).y) * ke_bus(sisi)
+	if masuk > 0.8 and masuk < 3.4 and absf(t.x - pintu(sisi).x) < 1.0:
 		return 1.1 if absi(sisi) == 1 else 0.36
 	return titik(t).y
 
@@ -433,13 +455,40 @@ func hitung_suasana() -> Dictionary:
 			h[suasana(p)] += 1
 	return h
 
+## Di trotoar dan zebra cross tiap orang punya jalurnya sendiri. Di tangga, gate, dan ramp tetap satu barisan.
+func _geser(p: Penumpang, r: Array[Vector2]) -> void:
+	for i in r.size():
+		if r[i].x > 49.0 or r[i].y < Halte.Z0 - 1 or r[i].y > Halte.Z1 + 1:
+			r[i] += Vector2(p.geser if r[i].x > 49.0 and r[i].x < 53.0 else 0.0, p.geser)
+
 ## Berjalan keluar lewat ramp dan zebra cross. Yang belum sampai halte berbalik lewat jalan yang sudah ditempuh.
 func _pulang(p: Penumpang) -> void:
 	p.keadaan = "pulang"
 	p.muka.visible = false
+	var dari_peron := p.jalur.is_empty() and absi(p.sisi) == 1 and Lahan.tingkat >= 2
 	p.jalur = _rute(p.sisi, _asal(p.sisi)) if p.jalur.is_empty() else p.rute.slice(0, p.rute.size() - p.jalur.size())
-	p.jalur.reverse()
+	if dari_peron:
+		p.jalur = p.jalur.slice(0, p.jalur.find(MASUK))
+		p.jalur[-1].y = 22.1
+		p.jalur.reverse()
+		p.jalur = jalan_keluar(p.sisi) + p.jalur
+	else:
+		p.jalur.reverse()
+	if dari_peron:
+		_geser(p, p.jalur)
 	p.rute = []
+
+## Ada yang berjalan searah tepat di depan. Yang terlalu lama terhalang boleh lewat sebentar supaya tidak macet.
+func _tertutup(p: Penumpang, t: Vector2, ke: Vector2) -> bool:
+	if p.terhalang >= SABAR or ke == Vector2.ZERO:
+		return false
+	for q in orang:
+		if q == p or q == _diantar or q.keadaan == "luar" or q.keadaan == "naik" or q.arah.dot(ke) < 0.3:
+			continue
+		var s := Vector2(q.gambar.position.x, q.gambar.position.z) - t
+		if s.length_squared() < JARAK * JARAK and (s.dot(ke) > 0.05 or s.length_squared() < 0.0025 and orang.find(q) < orang.find(p)):
+			return true
+	return false
 
 ## Melangkah ke titik jalur berikutnya, lalu ke `akhir`. Mengembalikan true kalau sudah sampai.
 func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool:
@@ -450,6 +499,16 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	if p.keadaan != "naik" and not (dulu.y > Halte.Z0 and dulu.y < Halte.Z1 and dulu.x < Halte.RAMP) and not p.jalur.is_empty():
 		laju = 3.4 if _hujan > 0.25 and p.gaya == 0 else LAJU_JALAN
 	var kini := dulu.move_toward(tuju, laju * delta)
+	var ke := dulu.direction_to(tuju)
+	if ke != Vector2.ZERO:
+		p.arah = ke
+	if p.keadaan != "naik" and _tertutup(p, dulu, ke):
+		p.terhalang += delta
+		kini = dulu
+	else:
+		p.terhalang = maxf(p.terhalang - delta * 3, 0.0) if p.terhalang < SABAR else p.terhalang + delta
+		if p.terhalang > SABAR + 1.0:
+			p.terhalang = 0.0
 	p.tahan = _di_zebra(kini) and not _di_zebra(dulu) and (_zebra <= 0 or _zebra > 5.2 or not lalin.zebra_kosong(Lahan.ke_halte(kini * Lahan.METER).y < 827))
 	if p.tahan:
 		kini = dulu
@@ -458,6 +517,8 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	var y := _tinggi(p.sisi, kini)
 	g.position = Vector3(kini.x, lerpf(g.position.y, y, minf(delta * 12, 1)), kini.y)
 	var geser := kini - dulu
+	if p.jalur.is_empty() and geser == Vector2.ZERO:
+		p.arah = Vector2.ZERO
 	g.langkah(geser.length(), delta)
 	var arah := g.rotation.y
 	if geser.length() > 0.0001:

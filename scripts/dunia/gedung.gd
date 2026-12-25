@@ -57,7 +57,7 @@ func buat(g: Dictionary, ke_utara := false) -> void:
 	if d > 5 and lantai < 5 and w < 9:
 		var r := _acak.randf_range(-0.25, 0.25) * w
 		_p("polos").kotak(Vector3(r, puncak, -d * 0.5), Vector3(1.3, 1.2, 1.3), Color("77736c"))
-		_p("polos").silinder(Vector3(r, puncak + 1.2, -d * 0.5), Vector3(r, puncak + 2.5, -d * 0.5), 0.6, 0.6, Color(["e07a2a", "2f5fb0", "d9d9d4"][_acak.randi() % 3]), 16)
+		_p("polos").silinder(Vector3(r, puncak + 1.2, -d * 0.5), Vector3(r, puncak + 2.5, -d * 0.5), 0.6, 0.6, Color(["2b62c4", "2f5fb0", "3a74d8"][_acak.randi() % 3]), 16)
 	if g.has("inti"):
 		dinding.kotak(Vector3(0, 0, 0.1), Vector3(w * 0.17, puncak + 1.4, 0.6), Color(str(g["inti"])))
 		_p("dinding").limas(Vector3(-w / 2, puncak + 0.8, -d), Vector3(w / 2, puncak + 1.5, 0), 0.7, Color("8a3f2b"), Color("8a3f2b"))

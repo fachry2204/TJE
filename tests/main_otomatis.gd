@@ -164,7 +164,7 @@ func _main() -> void:
 		if d.keadaan.hari > 30: await _salah("halte tidak selesai-selesai")
 		await jeda(0.2)
 	d._ditawari = true  # halte kedua dibuka di akhir
-	for id: String in ["bangku", "tanaman", "poster", "kipas", "mesin", "cctv", "sampah", "pemandu", "air", "wifi", "kanopi", "musik", "makanan", "gate"]:
+	for id: String in ["bangku", "tanaman", "poster", "kipas", "mesin", "cctv", "sampah", "pemandu", "air", "wifi", "kanopi", "musik", "makanan", "gate", "tv", "pelataran"]:
 		d.keadaan.dekor.append(id)
 	d._segarkan()
 	d.keadaan.pegawai.append_array([{"nama": "Uji", "jabatan": "security", "bintang": 1, "gaji": 0}, {"nama": "Uji2", "jabatan": "cleaning", "bintang": 1, "gaji": 0}])
@@ -174,6 +174,13 @@ func _main() -> void:
 		for t in 20:
 			var q: Vector2 = (rute[i] as Vector2).lerp(rute[i + 1], t / 20.0) * Lahan.METER
 			if i != Halte.KELILING.size() - 1 and not Lahan.bisa_diinjak(q, d.kota.halte.halangan): await _salah("rute keliling menabrak di %s" % q)
+	for lv: int in [1, 3]:
+		if lv == 3: d._perintah_cp("mutu"); d._segarkan()
+		for r: Array in [Antrean.jalan_masuk(-1, 1 if lv > 1 else 0), Antrean.jalan_keluar(1), Antrean.jalan_keluar(-1)]:
+			for i in r.size() - 1:
+				for t in 20:
+					var q: Vector2 = (r[i] as Vector2).lerp(r[i + 1], t / 20.0) * Lahan.METER
+					if not Lahan.bisa_diinjak(q, d.kota.halte.halangan): await _salah("jalur penumpang Lv %d menabrak di %s" % [lv, q])
 	var asal: Array = d.kota.halte._patroli.map(func(r: Array) -> Vector3: return r[0].position)
 	await jeda(8.0)
 	for i in asal.size():
@@ -202,7 +209,7 @@ func _main() -> void:
 	for n in 200:
 		if d.preman.sudah_sampai(): break
 		await jeda(0.3)
-	await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776)); await ke(Preman.titik() + Vector2(-45, 0)); await foto("09_preman_kayu"); await hadapi_preman(); await foto("09_preman"); await klik("Tolak")
+	await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776)); await ke(Vector2(1950, 776)); await ke(Preman.titik() + Vector2(-45, 0)); await foto("09_preman_kayu"); await hadapi_preman(); await foto("09_preman"); await klik("Tolak")
 	if not d.keadaan.preman.get("ditolak", false): await _salah("preman tidak bisa ditolak")
 	var kas_preman: int = d.keadaan.kas
 	await hadapi_preman(); await klik("Bayar Rp")
@@ -266,8 +273,11 @@ func _main() -> void:
 	if d.keadaan.penumpang_hari <= naik + 1: await _salah("penumpang halte kedua tidak naik bus")
 	await foto("13_naik_dua")
 	if not d.jalanan._lagu.playing or d.jalanan._lagu.volume_db < -17: await _salah("musik halte tidak terdengar di dalam")
+	d.jalanan._pengumuman.volume_db = 0.0
+	for n in 60: d.jalanan.putar_lagu(0.05, 3.0, 3.0)
+	if d.jalanan._lagu.volume_db > -50 or d.jalanan._pengumuman.volume_db > -50: await _salah("musik atau pengumuman terdengar di luar halte")
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
-	if k == null or k.halte_ke != 2 or k.level_halte != 7 or k.dekor.size() != 14: await _salah("simpanan tidak cocok")
+	if k == null or k.halte_ke != 2 or k.level_halte != 7 or k.dekor.size() != 16: await _salah("simpanan tidak cocok")
 	print("ROBOT TAMAT. hari: %d, kas: %s" % [k.hari, DataGame.rupiah(k.kas)])
 	quit()

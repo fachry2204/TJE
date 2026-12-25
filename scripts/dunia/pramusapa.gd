@@ -24,7 +24,7 @@ var _data: Dictionary = DataGame.ambil("antrean")["pramusapa"]
 
 ## Pintu masuk: ujung ramp, atau tepat setelah gate kalau gate sudah ada.
 static func rumah(tingkat: int, ke: int) -> Vector2:
-	return Vector2(27.2 if tingkat >= 5 else 31.5, 20.6 + ke * 0.8)
+	return Vector2(26.4, 20.5 + ke * 0.5) if tingkat >= 5 else Vector2(31.9 - ke, 22.2)  # tidak di jalur masuk dan keluar
 
 func _init(o: Orang, ke: int) -> void:
 	gambar = o

@@ -62,6 +62,20 @@ func _init() -> void:
 	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
 		k.bangun(d["id"]); lewat(k, d["jam"] + 0.5)
 	cek(k.dekor.size() == DataGame.ambil("halte")["dekor"].size() and k.dekor_tersedia().is_empty(), "semua dekorasi terpasang")
+	print("Upgrade fasilitas")
+	var ku := Keadaan.new(); ku.sudah_mulai = true; ku.level_halte = 7; ku.kas = 100000000; ku.dekor = ["kipas", "mesin"]
+	var lama := [ku.level(), ku.sasaran_puas(), ku.permintaan(), ku._per_orang(), ku.kas]
+	cek(ku.mutu_dekor("kipas") == 1 and ku.mutu_dekor("tv") == 0 and ku.bangun("kipas") and ku.nama_proyek() == "Kipas angin Lv 2" and lama[4] - ku.kas == int(ku.info_dekor("kipas")["biaya2"]), "upgrade ke Lv 2 memakai harganya sendiri")
+	ku.proyek["selesai"] = 0.0; ku.cek_proyek()
+	cek(ku.mutu_dekor("kipas") == 2 and ku.level() == lama[0] + 1 and ku.dekor.size() == 2 and ku.sasaran_puas() > lama[1] and ku.permintaan() > lama[2], "Lv 2: Level, kepuasan, dan penumpang naik")
+	ku.bangun("kipas"); ku.proyek["selesai"] = 0.0; ku.cek_proyek()
+	cek(ku.mutu_dekor("kipas") == 3 and not ku.bangun("kipas") and ku.pekerjaan("kipas").is_empty(), "berhenti di Lv 3")
+	ku.bangun("mesin"); ku.proyek["selesai"] = 0.0; ku.cek_proyek()
+	cek(ku._per_orang() > lama[3], "mesin yang di-upgrade menghasilkan lebih banyak")
+	var ku2 := Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(ku.ke_kamus())))
+	cek(ku2.mutu_dekor("kipas") == 3 and ku2.level() == ku.level() and Keadaan.dari_kamus({"mutu": 5, "proyek": {"apa": "x", "mulai": 0, "selesai": 1}}).proyek.is_empty(), "upgrade tersimpan, isi aneh dibuang")
+	var lv := ku.level(); ku.buka_halte_dua()
+	cek(ku.mutu.is_empty() and ku.mutu_lama["kipas"] == 3 and ku.level() > lv, "halte pertama tetap memakai upgrade-nya")
 
 	for id: String in ["air", "wifi", "kanopi", "kipas", "musik", "mesin", "makanan", "gate"]:
 		cek(id in k.dekor and not k.info_dekor(id)["komentar"].is_empty(), "fasilitas %s terpasang dan dikomentari penumpang" % id)
@@ -203,6 +217,19 @@ func _init() -> void:
 			var v := DataGame.nilai(b["berkas"], a[0])
 			if v < a[2] or v > a[3]:
 				cek(false, "nilai bawaan di luar batas: " + str(a[0]))
+	for t: Dictionary in DataGame.ambil("cp")["tabel"]:
+		for d: Dictionary in DataGame.ambil("halte")[t["daftar"]]:
+			if not (d.has("biaya") or d.get("nama") == "Konter biasa") or (t["daftar"] == "dekor" and not (float(d["biaya"]) < float(d["biaya2"]) and float(d["biaya2"]) < float(d["biaya3"]))): cek(false, "harga bolong: " + str(d["nama"]))
+	DataGame.atur("halte", "dekor/gate/biaya2", 7000000); DataGame.atur("halte", "tingkat/1/biaya", 6000000)
+	DataGame._isi.erase("halte")
+	k = Keadaan.new(); k.dekor = ["gate"]
+	cek(k.pekerjaan("gate")["biaya"] == 7000000 and k.pekerjaan("tingkat")["biaya"] == 6000000, "harga upgrade dan bangunan diatur dari Game CP")
+	DataGame.kembalikan()
+	cek(DataGame.nilai("halte", "dekor/gate/biaya2") == 12000000, "harga kembali ke bawaan")
+	var halaman := PanelCp.new(null)
+	for i in halaman._halaman.size(): halaman._buka(i)
+	cek(halaman._halaman.size() == 10, "Game CP: semua halaman terbuka dari menu")
+	halaman.free()
 	k = Keadaan.new()
 	DataGame.atur("ekonomi", "waktu/jam_tutup", 20)
 	k.menit = 20 * 60
@@ -457,7 +484,39 @@ func _init() -> void:
 		cek(an._dilayani() .all(func(x: int) -> bool: return x in [2, -1]) and an._dilayani().size() == 2 and Antrean.kunci("byd", 1) == 1, "tingkat %d: bus kecil dari trotoar kiri, bus besar dari peron" % t)
 		an.queue_free()
 	cek([1, -1].all(func(a: int) -> bool: return Lahan.bisa_diinjak(Antrean.pintu(a * 2) * Lahan.METER, []) and Lahan.tinggi(Antrean.pintu(a * 2) * Lahan.METER) < 0.3), "bus stop kecil ada di trotoar")
-	cek(Lahan.terjal(Vector2(1400, 780), Vector2(1400, 830)) and Lahan.terjal(Vector2(1310, 870), Vector2(1345, 870)) and range(1310, 1690, 5).all(func(x: int) -> bool: return not Lahan.terjal(Vector2(x, 776), Vector2(x + 5, 776))), "ramp bisa dinaiki, tapi tidak bisa jatuh dari sisinya")
+	cek(Lahan.terjal(Vector2(1400, 780), Vector2(1400, 830)) and Lahan.terjal(Vector2(1310, 890), Vector2(1345, 890)) and range(1310, 1420, 5).all(func(x: int) -> bool: return not Lahan.terjal(Vector2(x, 842), Vector2(x + 5, 842)) and Lahan.bisa_diinjak(Vector2(x, 842), [])) and range(1310, 1690, 5).all(func(x: int) -> bool: return not Lahan.terjal(Vector2(x, 776), Vector2(x + 5, 776))), "ramp dan tangga bisa dilewati, tapi tidak bisa jatuh dari sisinya")
+	for s: int in [1, -1, 2, -2]:
+		cek(range(2, 80).all(func(x: int) -> bool: return absf(x - Antrean.pintu(s).x) < 1 or [8.9, 32.2].all(func(z: float) -> bool: return Antrean._tinggi(s, Vector2(x, z)) < 0.2)), "jalur %d: tidak ada yang terbang di trotoar" % s)
+	for t: Array in [[2, 0], [5, 0], [7, 1], [7, 3]]:
+		Lahan.tingkat = t[0]; Lahan.gate = t[1]
+		var ramai := Antrean.new(); root.add_child(ramai)
+		var kr := Keadaan.new(); kr.menunggu = 14.0; kr.level_halte = t[0]; kr.armada = ["byd", "byd"]; kr.sudah_mulai = true
+		ramai.keadaan = kr; ramai.lalin = Lalin.new(); ramai.lalin.siapkan()
+		for l in ramai.lalin.lajur: l.clear()
+		ramai.atur_jumlah(24, 24, 0)
+		var tempel := 0; var sampel := 0
+		for n in 60 * 100:
+			kr.menunggu = 14.0
+			ramai.maju(1 / 60.0, {1: [], -1: []}, Vector3.ZERO, kr, 0.0)
+			if n % 30 == 0:
+				for i in ramai.orang.size():
+					for j in i:
+						var a := ramai.orang[i]; var b := ramai.orang[j]
+						if a.keadaan != "luar" and b.keadaan != "luar" and a.gambar.visible and b.gambar.visible and a.arah.dot(b.arah) > 0.3:
+							sampel += 1
+							if a.gambar.position.distance_to(b.gambar.position) < 0.35: tempel += 1
+		var sampai: int = ramai.orang.filter(func(o: Antrean.Penumpang) -> bool: return o.keadaan == "antre" and o.jalur.is_empty()).size()
+		cek(sampel > 200 and tempel < sampel * 0.03 and sampai >= 10, "tingkat %s: penumpang tidak jalan menempel (%d dari %d), %d sampai" % [t, tempel, sampel, sampai])
+		ramai.lalin.free(); ramai.queue_free()
+		for s: int in [1, -1]:
+			var masuk: Array = [Antrean.MASUK] + Antrean.jalan_masuk(s, 1 if t[1] > 1 else 0)
+			var keluar := Antrean.jalan_keluar(s)
+			for ruas: Array in [masuk, keluar]:
+				for i in ruas.size() - 1:
+					for n in 40:
+						var q: Vector2 = (ruas[i] as Vector2).lerp(ruas[i + 1], n / 40.0) * Lahan.METER
+						if not Lahan.bisa_diinjak(q, []) or Lahan.terjal(q, (ruas[i] as Vector2).lerp(ruas[i + 1], (n + 1) / 40.0) * Lahan.METER): cek(false, "jalur penumpang tingkat %s menabrak di %s" % [t, q])
+	Lahan.gate = 0
 	Lahan.tingkat = 1
 
 	cek(DataGame.ambil("makanan")["penjual"].values().all(func(p: Dictionary) -> bool: return p["menu"].all(func(m: Array) -> bool: return ResourceLoader.exists(Hud.gambar_menu(m[0])))), "semua menu punya gambar")
@@ -614,6 +673,12 @@ func _init() -> void:
 		cek(terbuka and (bis._pintu[0].position + bis._pintu[0].rotation).distance_to(tutup_x) < 0.01, "pintu %s membuka lalu menutup" % m)
 		bis.free()
 
+	for ke: Array in [[false, 1], [false, 7], [true, 1], [true, 7]]:
+		Lahan.kedua = ke[0]; Lahan.tingkat = ke[1]
+		for q: Vector2 in [Vector2(-60, -39), Vector2(60, -39), Vector2(-60, 33), Vector2(60, 33), Vector2(-126, 89), Vector2(-34, 89)]:
+			var di := Lahan.dirman() + q
+			cek(absf(di.y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(di.x) and not Lahan.ZEBRA.has_point(di), "tenda Pak Dirman tidak di jalan %s %s" % [ke, di])
+	Lahan.kedua = false; Lahan.tingkat = 1
 	print("Level dan halte kedua")
 	var kd := Keadaan.new()
 	cek(kd.level() == 1 and not kd.lengkap(), "mulai dari Level 1")
@@ -623,10 +688,10 @@ func _init() -> void:
 	kd.kepuasan = 90
 	kd.armada = ["byd", "byd", "byd"]
 	kd.kas = 1000
-	cek(kd.level() == 21 and kd.lengkap(), "semua bangunan dan fasilitas jadi: Level 21")
+	cek(kd.level() == 23 and kd.lengkap(), "semua bangunan dan fasilitas jadi: Level 23")
 	var biaya_satu := kd.harga(DataGame.ambil("halte")["tingkat"][1])
 	kd.buka_halte_dua()
-	cek(kd.level() == 21 and kd.level_halte == 1 and kd.dekor.is_empty() and kd.armada.size() == 2 and kd.kas == 1000 and not kd.sudah_mulai, "halte kedua mulai dari konter, Level dan kas tetap")
+	cek(kd.level() == 23 and kd.level_halte == 1 and kd.dekor.is_empty() and kd.armada.size() == 2 and kd.kas == 1000 and not kd.sudah_mulai, "halte kedua mulai dari konter, Level dan kas tetap")
 	cek(kd.harga(DataGame.ambil("halte")["tingkat"][1]) == biaya_satu * 4 and kd.setoran > 1000000, "biaya empat kali, halte pertama menyetor")
 	var kd2 := Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(kd.ke_kamus())))
 	cek(kd2.halte_ke == 2 and kd2.setoran == kd.setoran and Keadaan.dari_kamus({}).halte_ke == 1, "halte kedua tersimpan, simpanan lama tetap di halte pertama")

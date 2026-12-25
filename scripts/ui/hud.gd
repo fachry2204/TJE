@@ -542,29 +542,18 @@ func jeda() -> void:
 	kolom.add_child(menu)
 	lanjut.grab_focus()
 
-## Panel admin. Selesai saat ditutup.
+## Halaman admin satu layar penuh. Selesai saat ditutup.
 func game_cp(k: Keadaan, uji: Callable) -> void:
-	var kolom := _buka("Game CP", 640)
 	var panel := PanelCp.new(k)
 	panel.uji.connect(func(apa: String) -> void:
 		_tutup()
 		uji.call(apa)
 		_dipilih.emit(""))
-	kolom.add_child(panel)
-	var baris := HBoxContainer.new()
-	baris.add_theme_constant_override("separation", 12)
-	var tutup := Gaya.tombol("Selesai")
-	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
-	baris.add_child(tutup)
-	var asal := Gaya.tombol("Kembalikan ke bawaan", false)
-	asal.pressed.connect(func() -> void:
-		DataGame.kembalikan()
-		_dipilih.emit("ulang"))
-	baris.add_child(asal)
-	kolom.add_child(baris)
-	tutup.grab_focus()
-	var hasil: String = await _dipilih
+	panel.selesai.connect(func() -> void: _dipilih.emit(""))
+	add_child(panel)
+	_jendela = panel
+	_mulai_sibuk()
+	panel.tutup.grab_focus()
+	await _dipilih
 	if _jendela:
 		_tutup()
-	if hasil == "ulang":
-		await game_cp(k, uji)

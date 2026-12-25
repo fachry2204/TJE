@@ -29,6 +29,16 @@ func _ready() -> void:
 			return
 		_buat_tokoh())
 	kolom.add_child(baru)
+	if DataGame.ambil("cp")["aktif"]:
+		var cp := Gaya.tombol("Game CP", false, true)
+		cp.pressed.connect(func() -> void:
+			var p := PanelCp.new(null)
+			p.selesai.connect(func() -> void:
+				p.queue_free()
+				cp.grab_focus())
+			add_child(p)
+			p.tutup.grab_focus())
+		kolom.add_child(cp)
 	if not OS.has_feature("web"):
 		var keluar := Gaya.tombol("Keluar", false, true)
 		keluar.pressed.connect(get_tree().quit)

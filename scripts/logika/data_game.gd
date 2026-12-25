@@ -25,16 +25,22 @@ static func _ubahan() -> Dictionary:
 ## `jalan` memakai garis miring, misalnya "waktu/jam_buka". Hanya kunci angka yang sudah ada yang diganti.
 static func _taruh(d: Dictionary, jalan: String, nilai_baru: float) -> void:
 	var p := jalan.split("/")
-	for i in p.size() - 1:
-		d = d.get(p[i], {})
-	if d.get(p[-1]) is float or d.get(p[-1]) is int:
-		d[p[-1]] = nilai_baru
+	var wadah: Variant = _telusur(d, p.slice(0, -1))
+	if wadah is Dictionary and (wadah.get(p[-1]) is float or wadah.get(p[-1]) is int):
+		wadah[p[-1]] = nilai_baru
+
+## Isi daftar dicari lewat "id"-nya, atau nomor urutnya kalau tidak ber-id: "dekor/gate/biaya2", "tingkat/3/biaya". null = tidak ada.
+static func _telusur(v: Variant, p: PackedStringArray) -> Variant:
+	for k in p:
+		if v is Array:
+			var isi: Array = v.filter(func(x: Variant) -> bool: return x is Dictionary and x.get("id") == k)
+			v = isi[0] if not isi.is_empty() else v[int(k)] if k.is_valid_int() and int(k) < v.size() else null
+		else:
+			v = v.get(k) if v is Dictionary else null
+	return v
 
 static func nilai(nama: String, jalan: String) -> float:
-	var d: Variant = ambil(nama)
-	for k in jalan.split("/"):
-		d = d[k]
-	return d
+	return _telusur(ambil(nama), jalan.split("/"))
 
 static func atur(nama: String, jalan: String, nilai_baru: float) -> void:
 	_taruh(ambil(nama), jalan, nilai_baru)
@@ -53,10 +59,9 @@ static func kembalikan() -> void:
 	for nama: String in u:
 		var asli := _asli(nama)
 		for jalan: String in u[nama]:
-			var v: Variant = asli
-			for k in jalan.split("/"):
-				v = v[k]
-			_taruh(ambil(nama), jalan, v)
+			var v: Variant = _telusur(asli, jalan.split("/"))
+			if v != null:
+				_taruh(ambil(nama), jalan, v)
 	if FileAccess.file_exists(jalur_cp):
 		DirAccess.remove_absolute(jalur_cp)
 
@@ -65,8 +70,6 @@ static var pemain := {"pemain": "Raka", "sapa": "Mas"}
 
 static func teks(mentah: String, tambahan: Dictionary = {}) -> String:
 	var merek: Dictionary = ambil("merek")
-	if Lahan.kedua:
-		mentah = mentah.replace("{halte}", "{halte_dua}")
 	return mentah.format(merek["profil"][merek["aktif"]]).format(tambahan).format(pemain)
 
 static func rupiah(nilai: int) -> String:
