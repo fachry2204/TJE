@@ -60,9 +60,12 @@ static func kembalikan() -> void:
 	if FileAccess.file_exists(jalur_cp):
 		DirAccess.remove_absolute(jalur_cp)
 
+## Nama dan sapaan tokoh utama untuk {pemain} dan {sapa}; diisi saat permainan dimulai.
+static var pemain := {"pemain": "Raka", "sapa": "Mas"}
+
 static func teks(mentah: String, tambahan: Dictionary = {}) -> String:
 	var merek: Dictionary = ambil("merek")
-	return mentah.format(merek["profil"][merek["aktif"]]).format(tambahan)
+	return mentah.format(merek["profil"][merek["aktif"]]).format(tambahan).format(pemain)
 
 static func rupiah(nilai: int) -> String:
 	var angka := str(absi(nilai))

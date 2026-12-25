@@ -1,0 +1,13 @@
+{
+  "bawaan": {"nama": "Raka", "kelamin": 0, "rambut": 3, "warna_rambut": 0, "kulit": 2, "baju": 0, "warna_baju": 0, "warna_celana": 0, "rompi": 1, "helm": 1, "kacamata": 0},
+  "kelamin": [["Laki-laki", "pria", "Mas"], ["Perempuan", "wanita", "Mbak"]],
+  "rambut": [
+    [["Cepak", "short01"], ["Rapi", "short02"], ["Belah samping", "short03"], ["Pendek acak", "short04"], ["Gondrong", "long01"], ["Kribo", "afro01"]],
+    [["Kuncir", "ponytail01"], ["Panjang", "long01"], ["Bob", "bob01"], ["Bob pendek", "bob02"], ["Kepang", "braid01"], ["Pendek", "short03"]]
+  ],
+  "baju": [["Kaus", "kaus"], ["Santai", "kemeja"], ["Resmi", "jas"]],
+  "warna_rambut": ["1c1a19", "4a2f20", "7a4a28", "b98a4a", "9a9690", "8c2f26"],
+  "kulit": ["fff0e0", "f0d8c2", "d9bda3", "bd9a7c", "96745a"],
+  "warna_baju": ["2a3443", "f1efe8", "17181a", "b3261e", "1f6fa8", "2f8a57", "e2a42a", "7b4a8f", "e88fa5"],
+  "warna_celana": ["33496a", "1b1c1f", "8a7a60", "5a5d61", "4a3a2c", "e4dfd2"]
+}

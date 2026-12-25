@@ -25,6 +25,7 @@ func _init(model: String, warna := "") -> void:
 		if n.name.begins_with("Roda"):
 			_roda.append(n)
 	_jari = _roda[0].position.y
+	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 85)
 	if warna != "":
 		var g: MeshInstance3D = _badan
 		for i in g.mesh.get_surface_count():
@@ -79,10 +80,10 @@ static func motor(ke: int, penumpang := true) -> Armada:
 		o.position.x = -0.3
 		o.rotation.y = PI / 2
 		n._badan.add_child(o)
-		if d[0] == "motor":
-			var h := Perakit.new()
-			h.bola(Vector3(-0.2, 1.52, 0), Vector3(0.165, 0.165, 0.15), Color(["1f2124", "e8e6e0", "8a2f2a"][ke % 3]), 10, 16)
-			n._badan.add_child(h.jadi(Perakit.kilap))
+		var h: Node3D = (load("res://aset/model/helm.glb") as PackedScene).instantiate()
+		var m: MeshInstance3D = h.find_children("*", "MeshInstance3D")[0]
+		m.set_surface_override_material(0, _bahan_cat("0d7a34" if d[0] == "motor_ojol" else str(["1f2124", "e8e6e0", "8a2f2a", "2b6c9b"][ke % 4])))
+		o.di_kepala(h, Vector3.ZERO)
 	else:
 		n._badan.rotation.x = 0.13  # bertumpu pada standar samping
 	return n

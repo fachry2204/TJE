@@ -1,6 +1,6 @@
 {
   "tokoh": {
-    "raka": "Raka",
+    "raka": "{pemain}",
     "dirman": "Pak Dirman",
     "leha": "Mpok Leha",
     "ratna": "Bu Ratna"
@@ -8,7 +8,7 @@
   "dirman_awal": [
     {
       "siapa": "dirman",
-      "teks": "Telat sepuluh menit. Semen nggak nungguin orang, Ka."
+      "teks": "Telat sepuluh menit. Semen nggak nungguin orang, {pemain}."
     },
     {
       "siapa": "raka",
@@ -190,7 +190,7 @@
   "ratna_periksa": [
     {
       "siapa": "ratna",
-      "teks": "Mas Raka? Saya Ratna, pengawas proyek. Bapak mana?"
+      "teks": "{sapa} {pemain}? Saya Ratna, pengawas proyek. Bapak mana?"
     },
     {
       "siapa": "raka",
@@ -248,7 +248,7 @@
   "ratna_selesai": [
     {
       "siapa": "ratna",
-      "teks": "Berkasnya sudah beres. Sampai ketemu di pondasi, Mas Raka."
+      "teks": "Berkasnya sudah beres. Sampai ketemu di pondasi, {sapa} {pemain}."
     }
   ],
   "leha_awal": [

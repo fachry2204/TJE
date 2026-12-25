@@ -44,6 +44,15 @@ func _process(_delta: float) -> void:
 	if k:
 		_huruf.rotation.y = 0.0 if k.global_position.z > _huruf.position.z else PI
 
+## Browser dan HP memakai renderer ringan: bayangan lebih dekat dan benda jauh tidak digambar.
+static func ringan() -> bool:
+	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
+
+static func batasi_jarak(n: Node, jarak: float) -> void:
+	if ringan():
+		for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
+			m.visibility_range_end = jarak
+
 static func di(x: float, y: float, tinggi := 0.0) -> Vector3:
 	return Vector3(x * M, tinggi, y * M)
 
@@ -97,8 +106,9 @@ func _siapkan_bahan() -> void:
 	b.metallic_specular = 0.8
 	bahan["bening"] = b
 
-func _tulis(kunci: String, p: Vector3, w: float, h: float, warna: Color, putar := 0.0) -> Label3D:
-	var l := Perakit.tulis(DataGame.teks("{%s}" % kunci), w, h, warna)
+## `isi` boleh teks biasa atau penanda merek seperti "{kantor}".
+func _tulis(isi: String, p: Vector3, w: float, h: float, warna: Color, putar := 0.0) -> Label3D:
+	var l := Perakit.tulis(DataGame.teks(isi), w, h, warna)
 	l.position = p
 	l.rotation.y = putar
 	add_child(l)
@@ -150,6 +160,14 @@ func _cahaya() -> void:
 	_matahari.shadow_bias = 0.03
 	_matahari.shadow_normal_bias = 1.0
 	_matahari.shadow_blur = 1.0
+	if ringan():
+		_matahari.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_matahari.directional_shadow_max_distance = 45
+		_matahari.shadow_bias = 0.08
+		_matahari.shadow_normal_bias = 2.5
+		# Renderer ringan menampilkan langit lebih gelap dan matahari lebih keras.
+		_langit.set_shader_parameter("kuat", 2.2)
+		_env.adjustment_contrast = 1.0
 	add_child(_matahari)
 
 func set_jam(jam: float) -> void:
@@ -171,7 +189,7 @@ func set_jam(jam: float) -> void:
 			_env.ambient_light_energy = lerpf(a[5], b[5], t)
 			_env.ambient_light_sky_contribution = clampf(terang * 1.6, 0.25, 1.0)
 			_matahari.light_color = (a[3] as Color).lerp(b[3], t)
-			_matahari.light_energy = lerpf(a[4], b[4], t)
+			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.72 if ringan() else 1.0)
 			var malam := lerpf(a[6], b[6], t)
 			for m in _menyala:
 				m.emission_energy_multiplier = malam * 1.5
@@ -327,7 +345,7 @@ func _neon_box(kunci: String, logo: String, pusat: Vector3, ukuran: Vector2, teb
 	var berkas := DataGame.teks("{%s}" % logo)
 	var depan := pusat + Vector3(0, 0, tebal / 2 + 0.01)
 	if berkas == "":
-		_tulis(kunci, depan, ukuran.x * 0.9, ukuran.y * 0.8, Color("9a1b22"))
+		_tulis("{%s}" % kunci, depan, ukuran.x * 0.9, ukuran.y * 0.8, Color("9a1b22"))
 		return
 	var gambar: Texture2D = load(berkas)
 	var s := Sprite3D.new()
@@ -343,9 +361,9 @@ func _neon_box(kunci: String, logo: String, pusat: Vector3, ukuran: Vector2, teb
 func _selatan() -> void:
 	var badan := Perakit.new()
 	badan.kotak(di(940, 1994, 5.0), Vector3(10, 2.4, 0.2), Color("f4f5f5"))
-	_tulis("dealer", di(940, 1990, 6.2), 9, 1.9, Color("d8232a"), PI)
-	_tulis("apartemen", di(2790, 2238, 51.3), 16, 3, Color("7a2f1d"), PI)
-	_tulis("hotel", di(165, 2076, 22.8), 7, 1.0, Color("8a5a2b"), PI)
+	_tulis("SHOWROOM MOBIL", di(940, 1990, 6.2), 9, 1.9, Color("d8232a"), PI)
+	_tulis("{apartemen}", di(2790, 2238, 51.3), 16, 3, Color("7a2f1d"), PI)
+	_tulis("HOTEL MELATI", di(165, 2076, 22.8), 7, 1.0, Color("8a5a2b"), PI)
 	# pagar tepi jalan, bukaan di gerbang dealer dan apartemen
 	for i in 200:
 		var x := i * 20.0
@@ -355,7 +373,7 @@ func _selatan() -> void:
 	for r: Array in [[0, 860], [1060, 2190], [2410, 4000]]:
 		for t: float in [0.35, 1.15]:
 			badan.kotak(di((r[0] + r[1]) / 2.0, 1296, t), Vector3((r[1] - r[0]) * M, 0.05, 0.05), Color("23272a"))
-	for d: Array in [["dealer", 1130, "ffffff", "c8102e"], ["apartemen", 2470, "7a2f1d", "fff3dc"], ["hotel", 260, "2a2320", "f0c96b"]]:
+	for d: Array in [["SHOWROOM", 1130, "ffffff", "c8102e"], ["{apartemen}", 2470, "7a2f1d", "fff3dc"], ["HOTEL MELATI", 260, "2a2320", "f0c96b"]]:
 		badan.kotak(di(d[1], 1880, 0.15), Vector3(0.3, 5.5, 0.3), Color("7d8386"))
 		badan.kotak(di(d[1], 1880, 5.5), Vector3(4.4, 1.5, 0.3), Color(str(d[2])))
 		_tulis(d[0], di(d[1], 1873, 6.25), 3.9, 0.9, Color(str(d[3])), PI)
@@ -429,7 +447,7 @@ func _halte() -> void:
 			if i in [3, 5]:
 				p.kotak(Vector3(c, LANTAI + 1.1, z + 0.03 * sisi), Vector3(w, 0.75, 0.06), BIRU)
 				if i == 5:
-					_tulis("halte", Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), w * 0.86, 0.4, Color.WHITE, 0.0 if sisi > 0 else PI)
+					_tulis("{halte}", Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), w * 0.86, 0.4, Color.WHITE, 0.0 if sisi > 0 else PI)
 				else:
 					_lencana(Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), 0.32, 0.0 if sisi > 0 else PI)
 	for x: float in [x0, x1]:
@@ -481,7 +499,7 @@ func _halte() -> void:
 		p.batang(Vector3(x1 - 0.4, LANTAI, z), Vector3(x1 + 0.6, ya, z), 0.32, TUA)
 	# ujung barat: papan nama gelap, toren biru, pot bunga
 	p.kotak(Vector3(x0 - 0.1, ya - 1.0, zt), Vector3(0.14, 0.95, 3.6), Color("2b2d31"))
-	_tulis("halte", Vector3(x0 - 0.19, ya - 0.52, zt), 3.3, 0.6, Color.WHITE, -PI / 2)
+	_tulis("{halte}", Vector3(x0 - 0.19, ya - 0.52, zt), 3.3, 0.6, Color.WHITE, -PI / 2)
 	for x: float in [x0 - 2.5, x0 - 1.1]:
 		for z: float in [zt - 0.7, zt + 0.7]:
 			p.batang(Vector3(x, 0.15, z), Vector3(x, 2.7, z), 0.1, Color("26282b"))
@@ -689,7 +707,7 @@ func _jalanan() -> void:
 			semak.append(_letak(x, 1322, _acak.randf_range(0.7, 1.0), 0.12))
 	_tanam("semak", semak)
 	var rumput: Array[Transform3D] = []
-	for i in 700:
+	for i in (250 if ringan() else 700):
 		var petak: Array = [[-400, 200, 740, 915], [1660, 3560, 738, 760], [1660, 3560, 900, 920], [3560, 4400, 740, 915], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, 3560, 740, 920]][i % 8]
 		var x := _acak.randf_range(petak[0], petak[1])
 		if x < 1990 or x > 2140:
@@ -713,7 +731,7 @@ func _jalanan() -> void:
 	for x: float in [240, 412]:
 		p.kotak(di(x, 330, 0.15), Vector3(0.7, 3.4, 0.7), Color("b7503a"))
 	p.kotak(di(326, 330, 3.4), Vector3(5.4, 1.0, 0.5), Color("1d3f7a"))
-	_tulis("kampus", di(326, 341, 3.9), 5.0, 0.7, Color.WHITE)
+	_tulis("{kampus}", di(326, 341, 3.9), 5.0, 0.7, Color.WHITE)
 	p.kotak(di(452, 310, 0.15), Vector3(1.4, 2.3, 1.2), Color("f0ead9"))
 	p.kotak(di(452, 310, 2.45), Vector3(1.7, 0.2, 1.5), Color("1d3f7a"))
 	# tembok parkir ruko di antara warkop dan es buah

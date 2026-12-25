@@ -1,0 +1,53 @@
+#!/bin/bash
+# Membuat paket browser yang kecil: salinan proyek dengan tekstur dikecilkan, lalu di-export.
+# bash alat/web.sh FOLDER_KERJA   -> hasil di FOLDER_KERJA/web
+set -e
+P=$(cd "$(dirname "$0")/.." && pwd); K=$1/proyek; mkdir -p "$K" "$1/web"
+cd "$P"; find "$K" -mindepth 1 -maxdepth 1 ! -name .godot -exec rm -rf {} +
+tar -c --exclude=.git --exclude=.godot --exclude=./bangun --exclude=./referensi --exclude=./alat . | tar -x -C "$K"
+python3 - "$K" <<'PY'
+import re, pathlib, sys
+for f in pathlib.Path(sys.argv[1]).glob("aset/**/*.import"):
+    t = f.read_text(); d = f.parts[-2]
+    if 'importer="texture"' not in t: continue
+    v = {"compress/mode": 0, "process/size_limit": 1024} if d == "langit" else {"compress/mode": 1, "compress/lossy_quality": .72, "process/size_limit": {"model": 512, "pbr": 512, "textures": 256, "gambar": 1024}.get(d, 512)}
+    for k, x in v.items(): t = re.sub(rf"^{k}=.*$", f"{k}={x}", t, flags=re.M)
+    f.write_text(t)
+for f in pathlib.Path(sys.argv[1]).glob("aset/**/*.gl*.import"):
+    f.write_text(f.read_text().replace("meshes/create_shadow_meshes=true", "meshes/create_shadow_meshes=false"))
+PY
+cd "$K"; godot --headless --path . --import > "$1/impor.log" 2>&1 || true
+godot --headless --path . --export-release Web "$1/web/index.html" > "$1/ekspor.log" 2>&1
+cd "$1/web"; rm -f index.pck.*; split -b 24M -d -a 1 index.pck index.pck.; rm index.pck
+python3 - <<'PY'
+import glob, re
+n = len(glob.glob("index.pck.*")); s = open("index.html").read()
+for i in range(n): __import__("os").rename("index.pck.%d" % i, "paket%d.bin" % i)
+for f in glob.glob("paket*.bin"):
+    if int(f[5:-4]) >= n: __import__("os").remove(f)
+s = re.sub(r"<title>.*?</title>", """<title>Bang TIJE</title>
+<meta name="claude:search" content="Bang TIJE, game simulasi 3D di browser. Pemain membuat tokoh sendiri lalu mengelola halte bus di tepi jalan kota Jakarta yang ramai. Tampilan kota 3D dengan bus, mobil, motor, dan ruko.">""", s, count=1, flags=re.S)
+# Paket game dipotong supaya tiap berkas di bawah 32 MB; digabung lagi saat diambil mesin game.
+s = s.replace('<script src="index.js"></script>', """<script>
+const ambilAsli = window.fetch;
+window.fetch = (u, o) => {
+	if (!String(u.url || u).endsWith('index.pck')) return ambilAsli(u, o);
+	const bagian = [...Array(%d).keys()].map((i) => 'paket' + i + '.bin');
+	return Promise.resolve(new Response(new ReadableStream({
+		async start(c) {
+			for (const b of bagian) {
+				const j = await ambilAsli(b);
+				if (!j.ok) { c.error(new Error('Gagal mengambil ' + b)); return; }
+				const r = j.body.getReader();
+				for (let x = await r.read(); !x.done; x = await r.read()) c.enqueue(x.value);
+			}
+			c.close();
+		},
+	}), { headers: { 'Content-Type': 'application/octet-stream' } }));
+};
+</script>
+<script src="index.js"></script>""" % n)
+assert "paket" in s
+open("index.html", "w").write(s)
+PY
+ls -la "$1/web"

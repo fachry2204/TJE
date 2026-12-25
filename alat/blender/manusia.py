@@ -19,12 +19,19 @@ TOKOH = {
     "dirman": dict(g=1, u=.82, w=.6, m=.45, t=.42, kulit="old_asian_male", tan=(.78, .68, .57), rambut="short01", uban=1, baju="male_casualsuit03", sepatu="shoes03"),
     "leha": dict(g=0, u=.68, w=.68, m=.45, t=.42, kulit="middleage_asian_female", tan=(.86, .76, .66), rambut="ponytail01", baju="female_casualsuit01", kaus=(.72, .16, .2), celana=(.4, .34, .3), sepatu="shoes03"),
     "ratna": dict(g=0, u=.42, w=.44, m=.5, t=.52, kulit="young_asian_female", tan=(.92, .83, .74), rambut="ponytail01", baju="female_casualsuit01", kaus=(.93, .92, .88), celana=(.2, .2, .23), sepatu="shoes03"),
+    # Tokoh utama yang bisa didandani. Warna dibuat netral, lalu diberi warna di game (scripts/dunia/orang.gd).
+    "pemain_pria_kaus": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(1, 1, 1), pilihan=("short01", "short02", "short03", "short04", "long01", "afro01"), baju="male_casualsuit06", kaus=(.95, .95, .95), celana=(.95, .95, .95), sepatu="shoes04", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
+    "pemain_pria_kemeja": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(1, 1, 1), pilihan=("short01", "short02", "short03", "short04", "long01", "afro01"), baju="male_casualsuit03", sepatu="shoes04", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
+    "pemain_pria_jas": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(1, 1, 1), pilihan=("short01", "short02", "short03", "short04", "long01", "afro01"), baju="male_elegantsuit01", sepatu="shoes03", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
+    "pemain_wanita_kaus": dict(g=0, u=.42, w=.46, m=.5, t=.52, kulit="young_asian_female", tan=(1, 1, 1), pilihan=("ponytail01", "long01", "bob01", "bob02", "braid01", "short03"), baju="female_casualsuit01", kaus=(.95, .95, .95), celana=(.95, .95, .95), sepatu="shoes03", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
+    "pemain_wanita_kemeja": dict(g=0, u=.42, w=.46, m=.5, t=.52, kulit="young_asian_female", tan=(1, 1, 1), pilihan=("ponytail01", "long01", "bob01", "bob02", "braid01", "short03"), baju="female_casualsuit02", sepatu="shoes03", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
+    "pemain_wanita_jas": dict(g=0, u=.42, w=.46, m=.5, t=.52, kulit="young_asian_female", tan=(1, 1, 1), pilihan=("ponytail01", "long01", "bob01", "bob02", "braid01", "short03"), baju="female_elegantsuit01", sepatu="shoes03", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
     "warga1": dict(g=1, u=.4, w=.42, m=.5, t=.5, kulit="young_asian_male", tan=(.8, .7, .6), rambut="short02", baju="male_casualsuit06", kaus=(.62, .14, .12), sepatu="shoes05"),
     "warga2": dict(g=1, u=.6, w=.66, m=.45, t=.46, kulit="middleage_asian_male", tan=(.8, .69, .58), rambut="short01", baju="male_casualsuit01", sepatu="shoes01"),
     "warga3": dict(g=0, u=.42, w=.45, m=.5, t=.5, kulit="young_asian_female", tan=(.88, .78, .68), rambut="long01", baju="female_casualsuit01", kaus=(.86, .62, .2), sepatu="shoes06"),
     "warga4": dict(g=1, u=.45, w=.5, m=.55, t=.56, kulit="young_asian_male", tan=(.86, .76, .66), rambut="short04", baju="male_elegantsuit01", sepatu="shoes03"),
     "warga5": dict(g=0, u=.6, w=.55, m=.5, t=.45, kulit="middleage_asian_female", tan=(.84, .74, .63), rambut="bob01", baju="female_casualsuit01", kaus=(.1, .42, .42), celana=(.3, .27, .24), sepatu="shoes03"),
-    "ojol": dict(g=1, u=.48, w=.55, m=.55, t=.48, kulit="young_asian_male", tan=(.78, .67, .56), rambut=None, baju="male_casualsuit05", jaket=(.03, .5, .16), sepatu="shoes04", helm=((.03, .42, .14), 1)),
+    "ojol": dict(g=1, u=.48, w=.55, m=.55, t=.48, kulit="young_asian_male", tan=(.78, .67, .56), rambut=None, baju="male_casualsuit05", jaket=(.03, .5, .16), sepatu="shoes04"),
     # fans: gambar kaus dipasang saat game jalan lewat data/merek.json
     "fans1": dict(g=1, u=.38, w=.5, m=.5, t=.5, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short04", baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.62, .56, .46), sepatu="shoes05", sablon=1),
     "fans2": dict(g=1, u=.42, w=.62, m=.5, t=.46, kulit="young_asian_male", tan=(.78, .67, .56), rambut="short01", baju="male_casualsuit06", kaus=(.9, .9, .9), celana=(.35, .35, .38), sepatu="shoes06", sablon=1),
@@ -324,7 +331,12 @@ def buat(nama):
         return a
     bahan(b, olah(c, warnai), .85, k)
     s = pakai("clothes", t["sepatu"], "Clothes"); c, k = tekstur("clothes", t["sepatu"]); bahan(s, olah(c, None, 512), .6, k)
-    if t["rambut"]:
+    for n in t.get("pilihan", ()):  # semua model rambut ikut; game menampilkan satu
+        r = pakai("hair", n, "Hair"); c, _ = tekstur("hair", n)
+        def terang(a):
+            g = abu(a); return np.repeat((np.clip(g / max(np.percentile(g, 90), .05), 0, 1) * .9)[..., None], 3, 2)
+        bahan(r, olah(c, terang, 512), .5, None, True); r.name = "rambut_" + n
+    if t.get("rambut"):
         r = pakai("hair", t["rambut"], "Hair"); c, _ = tekstur("hair", t["rambut"])
         bahan(r, olah(c, lambda a: (abu(a)[..., None] * np.array([1.5, 1.5, 1.45]) + .12) if t.get("uban") else abu(a)[..., None] * (np.array([.5, .47, .45]) if not t.get("hitam") else .3)), .5, None, True)
     for jenis, n, tipe in (("eyes", "low-poly", "Eyes"), ("eyebrows", "eyebrow001", "Eyebrows"), ("eyelashes", "eyelashes01", "Eyelashes")):
@@ -334,6 +346,13 @@ def buat(nama):
     if "rompi" in t: rompi(b, rig, t["rompi"])
     if "sablon" in t: sablon(b, rig)
     pelengkap(h, rig, t, pakai)
+    if "pilihan" in t:
+        h.name = "kulit"; b.name = "baju"
+        if "kaus" in t:  # celana jadi bahan sendiri supaya warnanya terpisah; pembagian UV sama dengan warnai()
+            m = b.data.materials[0]; m.name = "kaus"; m2 = m.copy(); m2.name = "celana"; b.data.materials.append(m2); uv = b.data.uv_layers.active.data
+            for p in b.data.polygons:
+                x, y = np.mean([uv[l].uv for l in p.loop_indices], 0); y = 1 - y
+                p.material_index = 0 if y < .43 or (x > .725 and .55 < y < .88) else 1
     for o in [x for x in bpy.data.objects if x.type == "MESH"]:
         for p in o.data.polygons: p.use_smooth = True
         for m in list(o.modifiers):

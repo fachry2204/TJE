@@ -17,6 +17,7 @@ var kualitas := 0
 var pernah_ngopi := false
 var posisi := Vector2(1570, 250)
 var nilai: Dictionary = {}
+var tokoh: Dictionary = Tokoh.bawaan()
 
 var _eko: Dictionary = DataGame.ambil("ekonomi")
 
@@ -118,7 +119,7 @@ func inspeksi() -> Dictionary:
 	return h
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true)}
+	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true), "tokoh": tokoh.duplicate()}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -134,6 +135,7 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.pernah_ngopi = bool(d.get("pernah_ngopi", false))
 	var p: Array = d.get("posisi", [k.posisi.x, k.posisi.y])
 	k.posisi = Vector2(p[0], p[1])
+	k.tokoh = Tokoh.rapikan(d["tokoh"] if d.get("tokoh") is Dictionary else {})
 	var n: Dictionary = d.get("nilai", {})
 	for l in LANGKAH:
 		if n.has(l) and n[l].size() == k.nilai[l].size():

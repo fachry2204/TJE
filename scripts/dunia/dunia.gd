@@ -33,15 +33,23 @@ var _pagar_kerja: MeshInstance3D
 @onready var kerja: Pekerjaan = $Pekerjaan
 @onready var hud: Hud = $Hud
 @onready var suara: Suara = $Suara
-var raka := Orang.new("raka")
+var raka: Orang
 var ratna := Orang.new("ratna")
 var _palu := _buat_palu()
 var _meteran := _buat_meteran()
 
 func _ready() -> void:
+	if Kota.ringan():
+		get_viewport().mesh_lod_threshold = 4.0
+		get_viewport().msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") else Viewport.MSAA_2X
 	var lama := Simpanan.muat()
 	keadaan = Keadaan.new() if Simpanan.mulai_baru or lama == null else lama
+	if Simpanan.mulai_baru and not Simpanan.tokoh_baru.is_empty():
+		keadaan.tokoh = Simpanan.tokoh_baru
 	Simpanan.mulai_baru = false
+	DataGame.pemain = {"pemain": keadaan.tokoh["nama"], "sapa": DataGame.ambil("tokoh")["kelamin"][keadaan.tokoh["kelamin"]][2]}
+	raka = Orang.pemain(keadaan.tokoh)
+	hud.potret_pemain(keadaan.tokoh)
 	kerja.keadaan = keadaan
 	lalin.siapkan(benda)
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)

@@ -7,7 +7,7 @@ var _waktu := 0.0
 
 func _ready() -> void:
 	_lalin.siapkan($Kota)
-	($Kota as Kota).set_jam(16.6)
+	($Kota as Kota).set_jam(9.0)
 	var kolom := VBoxContainer.new()
 	kolom.add_theme_constant_override("separation", 12)
 	kolom.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
@@ -31,14 +31,14 @@ func _ready() -> void:
 			_yakin = true
 			baru.text = "Hapus simpanan lama?"
 			return
-		_mulai(true))
+		_buat_tokoh())
 	kolom.add_child(baru)
 	if not OS.has_feature("web"):
 		var keluar := Gaya.tombol("Keluar", false)
 		keluar.pressed.connect(get_tree().quit)
 		kolom.add_child(keluar)
 	(pertama if pertama else baru).grab_focus()
-	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan ulang halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi 0.3", 16, Color("d8ccb8"))
+	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan ulang halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi 0.4", 16, Color("d8ccb8"))
 	ket.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	ket.offset_left = 84
 	ket.offset_top = -46
@@ -57,6 +57,14 @@ func _exit_tree() -> void:
 func _notification(apa: int) -> void:
 	if apa == NOTIFICATION_WM_GO_BACK_REQUEST:
 		get_tree().quit()
+
+func _buat_tokoh() -> void:
+	var p := PanelTokoh.new()
+	p.batal.connect(p.queue_free)
+	p.selesai.connect(func(d: Dictionary) -> void:
+		Simpanan.tokoh_baru = d
+		_mulai(true))
+	add_child(p)
 
 func _mulai(baru: bool) -> void:
 	Simpanan.mulai_baru = baru

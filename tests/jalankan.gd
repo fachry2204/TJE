@@ -34,6 +34,19 @@ func _init() -> void:
 	cek(Keadaan.hitung_kualitas(100, 100, 100) == 100, "semua sempurna = 100")
 	cek(Keadaan.hitung_kualitas(50, 80, 70) == 61, "bobot 60/25/15")
 
+	print("Tokoh")
+	var tk := Tokoh.rapikan({"nama": "  {judul}<Sari>  panjang sekali ", "kelamin": 9, "rambut": -4, "baju": 99, "kulit": 99})
+	cek(tk["nama"] == "judulSari  pan" and tk["kelamin"] == 1 and tk["rambut"] == 0 and tk["baju"] == 2 and tk["kulit"] == 4, "nama dibersihkan, pilihan di luar daftar dipotong")
+	cek(Tokoh.rapikan({"nama": "?!"})["nama"] == "Raka", "nama kosong memakai Raka")
+	for g in 2:
+		for b in 3:
+			var p_tokoh := Tokoh.rapikan({"kelamin": g, "baju": b, "rambut": 5})
+			cek(ResourceLoader.exists("res://aset/model/%s.glb" % Tokoh.model(p_tokoh)), "model ada: " + Tokoh.model(p_tokoh))
+	var k_tokoh := Keadaan.new()
+	k_tokoh.tokoh = tk
+	cek(Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(k_tokoh.ke_kamus()))).tokoh == tk, "dandanan ikut tersimpan")
+	cek(Keadaan.dari_kamus({"tokoh": 5}).tokoh == Tokoh.bawaan(), "simpanan lama memakai Raka")
+
 	print("Alur Tahap 1")
 	var k := Keadaan.new()
 	cek(k.langkah() == "temui" and k.kas == 15000000, "awal: temui Pak Dirman, kas 15 juta")
@@ -178,8 +191,11 @@ func _init() -> void:
 		for nama in DirAccess.get_files_at("res://" + folder):
 			if nama != "merek.json":
 				bocor += FileAccess.get_file_as_string("res://%s/%s" % [folder, nama])
-	for kata: String in asli.values() + ["masiv", "soundfresh"]:
+	for kunci: String in asli:
+		# Nama tamu pendek dan bisa muncul di dalam kata lain, jadi dicari sebagai teks utuh.
+		var kata: String = '"%s"' % asli[kunci] if kunci.begins_with("tamu_") else str(asli[kunci])
 		cek(not bocor.to_lower().contains(kata.to_lower()), "nama asli tidak bocor: " + kata)
+	cek(not bocor.to_lower().contains("masiv") and not bocor.to_lower().contains("soundfresh"), "nama band dan studio tidak bocor")
 	cek(DataGame.rupiah(15000000) == "Rp15.000.000" and DataGame.rupiah(-500) == "-Rp500", "format rupiah")
 
 	print("\n%s" % ("SEMUA LULUS" if gagal == 0 else "%d TES GAGAL" % gagal))

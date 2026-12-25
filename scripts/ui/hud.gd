@@ -7,6 +7,7 @@ signal minta_cp
 signal _lanjut
 signal _dipilih(kunci: String)
 
+var _potret: PanggungTokoh
 var _jam := Gaya.tulisan("", 34, Gaya.KREM, true)
 var _hari := Gaya.tulisan("", 15, Color("cfc3ae"))
 var _kas := Gaya.tulisan("", 20, Gaya.KREM, true)
@@ -264,14 +265,19 @@ func toast(teks: String) -> void:
 	_toast_tween = create_tween()
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5).set_delay(3.6)
 
+## Wajah tokoh utama dipotret sekali dari model 3D-nya, sesuai dandanan.
+func potret_pemain(d: Dictionary) -> void:
+	_potret = PanggungTokoh.new(d, true)
+	add_child(_potret)
+
 func dialog(baris: Array, tambahan: Dictionary = {}) -> void:
 	_dialog_aktif = true
 	_mulai_sibuk()
 	_dialog.visible = true
 	var tokoh: Dictionary = DataGame.ambil("dialog/bab1")["tokoh"]
 	for b: Dictionary in baris:
-		_nama.text = tokoh[b["siapa"]]
-		_wajah.texture = load("res://aset/gambar/potret_%s.png" % b["siapa"])
+		_nama.text = DataGame.teks(tokoh[b["siapa"]])
+		_wajah.texture = _potret.get_texture() if b["siapa"] == "raka" else load("res://aset/gambar/potret_%s.png" % b["siapa"])
 		_isi.text = DataGame.teks(b["teks"], tambahan)
 		_isi.visible_ratio = 0.0
 		await _lanjut

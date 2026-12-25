@@ -10,10 +10,10 @@
   "penumpang_dasar": 4,
   "penumpang_maksimal": 40,
   "tokoh": [
-    {"nama": "Bang Arga", "model": "tamu1"},
-    {"nama": "Bang Dito", "model": "tamu2"},
-    {"nama": "Bang Jaka", "model": "tamu3"},
-    {"nama": "Bang Satria", "model": "tamu4"},
-    {"nama": "Bang Bimo", "model": "tamu5"}
+    {"nama": "{tamu_1}", "model": "tamu1"},
+    {"nama": "{tamu_2}", "model": "tamu2"},
+    {"nama": "{tamu_3}", "model": "tamu3"},
+    {"nama": "{tamu_4}", "model": "tamu4"},
+    {"nama": "{tamu_5}", "model": "tamu5"}
   ]
 }

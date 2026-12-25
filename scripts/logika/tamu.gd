@@ -56,4 +56,4 @@ func penumpang() -> int:
 	return mini(int(_data["penumpang_dasar"]) * pengali(), int(_data["penumpang_maksimal"]))
 
 func nama(siapa: Array) -> String:
-	return ", ".join(siapa.map(func(i: int) -> String: return _data["tokoh"][i]["nama"]))
+	return ", ".join(siapa.map(func(i: int) -> String: return DataGame.teks(_data["tokoh"][i]["nama"])))

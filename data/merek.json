@@ -13,20 +13,17 @@
       "warkop": "WARKOP 58",
       "logo_kantor": "res://aset/merek/kantor.png",
       "logo_studio": "res://aset/merek/studio.png",
-      "minimarket_a": "Indomaret",
-      "minimarket_b": "Alfamart",
-      "minimarket_c": "FamilyMart",
-      "es_krim": "MIXUE",
-      "kopi": "janji jiwa",
-      "es_buah": "MOMOYO",
-      "dealer": "TOYOTA",
-      "hotel": "HOTEL HORISON",
       "kaus_1": "res://aset/merek/kaus_tur_hitam.png",
       "kaus_2": "res://aset/merek/kaus_tur_putih.png",
       "kaus_3": "res://aset/merek/kaus_lingkar.png",
       "kaus_4": "res://aset/merek/kaus_tua_hitam.png",
       "kaus_5": "res://aset/merek/kaus_pesawat.png",
-      "kaus_6": "res://aset/merek/kaus_tua_putih.png"
+      "kaus_6": "res://aset/merek/kaus_tua_putih.png",
+      "tamu_1": "Rian",
+      "tamu_2": "Rama",
+      "tamu_3": "Why",
+      "tamu_4": "Rai",
+      "tamu_5": "Kiki"
     },
     "aman": {
       "judul": "BANG HALTE",
@@ -40,20 +37,17 @@
       "warkop": "WARKOP 99",
       "logo_kantor": "",
       "logo_studio": "",
-      "minimarket_a": "Toko Kita",
-      "minimarket_b": "Serba Ada",
-      "minimarket_c": "Warga Mart",
-      "es_krim": "ES SALJU",
-      "kopi": "kopi senja",
-      "es_buah": "BUAHKU",
-      "dealer": "MOBILINDO",
-      "hotel": "HOTEL MELATI",
       "kaus_1": "",
       "kaus_2": "",
       "kaus_3": "",
       "kaus_4": "",
       "kaus_5": "",
-      "kaus_6": ""
+      "kaus_6": "",
+      "tamu_1": "Bang Arga",
+      "tamu_2": "Bang Dito",
+      "tamu_3": "Bang Jaka",
+      "tamu_4": "Bang Satria",
+      "tamu_5": "Bang Bimo"
     }
   }
 }

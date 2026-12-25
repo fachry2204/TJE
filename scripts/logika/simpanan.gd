@@ -5,6 +5,8 @@ const VERSI := 1
 static var jalur := "user://simpanan.json"
 ## Diisi menu: false = lanjutkan simpanan, true = mulai dari awal.
 static var mulai_baru := false
+## Dandanan dari layar Buat Tokoh untuk permainan baru.
+static var tokoh_baru: Dictionary = {}
 
 static func simpan(k: Keadaan) -> bool:
 	var sementara := jalur + ".tmp"
