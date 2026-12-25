@@ -296,6 +296,11 @@ func _init() -> void:
 		wajah.tunggu = 2; var w1 := an.suasana(wajah); wajah.tunggu = 30; var w2 := an.suasana(wajah); wajah.tunggu = 60
 		cek([w1, w2, an.suasana(wajah)] == ["senang", "biasa", "marah"], "tingkat %d: wajah senang, biasa, lalu marah" % t)
 		wajah.keadaan = "luar"; an._antre(wajah); wajah.tunggu = 60
+		var asal := Vector3(500, 0, 500)
+		var semula := wajah.gambar.position
+		wajah.gambar.position = asal + Vector3(0, 0, -1.5)
+		cek(an.terdekat(asal, PI) == wajah and Antrean.jarak_hadap(asal, PI, wajah.gambar.position) < Antrean.jarak_hadap(asal, PI, asal + Vector3(0, 0, 1)), "tingkat %d: F memilih orang yang dihadapi, bukan yang di belakang" % t)
+		wajah.gambar.position = semula
 		var boleh := an.pertanyaan(wajah).has("maaf")
 		var kata := an.sapaan(wajah) + an.pamitan()
 		for q: String in an.pertanyaan(wajah):

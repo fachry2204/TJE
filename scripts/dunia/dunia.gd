@@ -297,13 +297,19 @@ func _yang_dekat() -> String:
 	if preman.sudah_sampai():
 		calon["preman"] = Preman.titik()
 	var hasil := ""
-	var jarak := 74.0
+	var jarak := INF
 	for nama: String in calon:
-		var d := posisi.distance_to(calon[nama])
+		var c: Vector2 = calon[nama]
+		if posisi.distance_to(c) >= 74.0:
+			continue
+		var d := Antrean.jarak_hadap(raka.position, raka.rotation.y, Kota.di(c.x, c.y, 0))
+		if nama in ["masalah", "preman"]:  # sering di tengah antrean, tapi lebih mendesak
+			d *= 0.4
 		if d < jarak:
 			jarak = d
 			hasil = nama
-	if hasil == "" and keadaan.sudah_mulai and antrean.terdekat(raka.position):
+	var p := antrean.terdekat(raka.position, raka.rotation.y) if keadaan.sudah_mulai else null
+	if p and Antrean.jarak_hadap(raka.position, raka.rotation.y, p.gambar.position) < jarak:
 		return "penumpang"
 	return hasil
 
@@ -399,7 +405,7 @@ func _interaksi(siapa: String) -> void:
 		"masalah": await _urus()
 		"preman": await _hadapi_preman()
 		"penumpang":
-			await _ngobrol(antrean.terdekat(raka.position))
+			await _ngobrol(antrean.terdekat(raka.position, raka.rotation.y))
 			return
 	_segarkan()
 	_simpan()

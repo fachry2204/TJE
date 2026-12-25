@@ -417,13 +417,20 @@ func jawaban(p: Penumpang, tanya: String) -> Array:
 			_pasang_muka(p)
 	return b
 
-## Penumpang yang sedang antre dan paling dekat dari titik ini, atau null.
-func terdekat(dari: Vector3) -> Penumpang:
+## Jarak yang dirasakan pemain: yang dihadapi dihitung apa adanya, yang di belakang dua kali lebih jauh.
+static func jarak_hadap(dari: Vector3, hadap: float, ke: Vector3) -> float:
+	var s := Vector2(ke.x - dari.x, ke.z - dari.z)
+	return s.length() * (1.5 - 0.5 * s.normalized().dot(Vector2(sin(hadap), cos(hadap))))
+
+## Penumpang yang sedang antre dan paling dekat dan dihadapi dari titik ini, atau null.
+func terdekat(dari: Vector3, hadap: float) -> Penumpang:
 	var hasil: Penumpang = null
-	var jarak := 1.8
+	var jarak := INF
 	for p in orang:
-		var d := p.gambar.position.distance_to(dari)
-		if p.keadaan == "antre" and d < jarak:
+		if p.keadaan != "antre" or p.gambar.position.distance_to(dari) > 1.8:
+			continue
+		var d := jarak_hadap(dari, hadap, p.gambar.position)
+		if d < jarak:
 			jarak = d
 			hasil = p
 	return hasil

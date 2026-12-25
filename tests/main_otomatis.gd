@@ -113,7 +113,7 @@ func _main() -> void:
 	if not d._masalah.is_empty() or d.keadaan.kepuasan <= puas: await _salah("masalah tidak beres")
 	await ke(Vector2(1000, 850))
 	for n in 200:
-		if d.antrean.terdekat(d.raka.position): break
+		if d._yang_dekat() == "penumpang": break
 		var antre: Array = d.antrean.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty())
 		if antre.is_empty(): await jeda(0.3)
 		else: await ke(Vector2(antre[0].gambar.position.x, antre[0].gambar.position.z) * 40, 45.0)
@@ -122,7 +122,7 @@ func _main() -> void:
 	await klik("Menurut kamu"); await ketuk(KEY_F); await foto("05b_penumpang")
 	while d.hud._jendela == null: await ketuk(KEY_F)
 	await klik("Udah, makasih"); await obrolan()
-	await ke(Vector2(1300, 850)); await ke(Vector2(1700, 850)); await ke(Vector2(1830, 850)); await ketuk(KEY_F)
+	await ke(Vector2(1300, 850)); await ke(Vector2(1700, 850)); await ke(Vector2(1812, 850)); await ketuk(KEY_F)
 	await jeda(0.3)
 	while d.hud._jendela == null: await ketuk(KEY_F)
 	await foto("06_kelola"); await klik("Suruh bangun"); await klik("Tutup"); await obrolan()
