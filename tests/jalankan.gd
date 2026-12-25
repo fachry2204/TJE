@@ -449,6 +449,8 @@ func _init() -> void:
 	Lahan.tingkat = 1
 	cek([500, 900, 1300, 1600].all(func(x: int) -> bool: return range(440, 1210, 3).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(x, y), []))), "dari halte awal bisa langsung menyeberang ke dua sisi")
 
+	cek(Hud.bagi_suasana(24, {"senang": 5, "biasa": 3, "marah": 1}) == [24, 13, 8, 3] and Hud.bagi_suasana(5, {"senang": 0, "biasa": 0, "marah": 0}) == [5, 5, 0, 0] and Hud.bagi_suasana(1, {"senang": 0, "biasa": 1, "marah": 1}) == [1, 0, 0, 1], "panel penumpang: senang, biasa, dan marah selalu pas dengan jumlahnya")
+
 	print("Macet dan banjir")
 	var arus := {}
 	for apa: String in ["lancar", "macet", "banjir"]:

@@ -254,7 +254,7 @@ func _process(delta: float) -> void:
 	var target := _target()
 	hud.atur_target(target[0])
 	hud.perbarui(keadaan, _petunjuk(dekat), target[1], kamera)
-	hud.atur_antrean(keadaan.nama_tempat(), keadaan.menunggu, antrean[_dekat_halte].hitung_suasana())
+	hud.atur_antrean(keadaan.buka().map(func(id: String) -> Array: return [keadaan.nama_tempat(id), keadaan.tempat[id]["menunggu"], antrean[id].hitung_suasana(), id == _dekat_halte]))
 	hud.atur_berita(_kejadian())
 	hud.atur_tombol(dekat != "")
 	if dekat != "" and hud.interaksi_ditekan():

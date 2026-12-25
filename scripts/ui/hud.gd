@@ -22,8 +22,10 @@ var _petunjuk_kotak := PanelContainer.new()
 var _toast := PanelContainer.new()
 var _toast_teks := Gaya.tulisan("", 14)
 var _toast_tween: Tween
-var _menunggu := Gaya.tulisan("", 15, Color.WHITE, true)
-var _muka: Dictionary = {}  ## suasana: tulisan jumlahnya
+var _antrean_judul := Gaya.tulisan("", 12, Color("cfc3ae"))
+var _antrean_isi := GridContainer.new()
+var _antrean_tombol := Gaya.tombol("", false)
+static var _antrean_kecil := false
 var _panah := Control.new()
 var _panah_titik := Vector2.INF
 var _panah_tepi := false
@@ -42,7 +44,6 @@ var _level := Gaya.tulisan("", 15, Color("ffc21c"), true)
 var _xp := ProgressBar.new()
 var _persen := Gaya.tulisan("", 12)
 var _rating := Gaya.tulisan("", 15, Gaya.KREM, true)
-var _halte := Gaya.tulisan("", 12, Color("cfc3ae"))
 var _berita := ColorRect.new()  ## tulisan berjalan di tepi atas layar
 var _berita_teks := Gaya.tulisan("", 13, Gaya.HITAM, true)
 var _bingkai := Panel.new()
@@ -121,7 +122,7 @@ func _buat_atas() -> void:
 	bintang.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bintang.custom_minimum_size = Vector2(15, 15)
 	bintang.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for isi: Array in [[_jam, _hari], [_level, _sebaris([_xp, _persen])], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Rating sosial", 12, Color("cfc3ae")), _sebaris([bintang, _rating])], [_halte, _buat_antrean()], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
+	for isi: Array in [[_jam, _hari], [_level, _sebaris([_xp, _persen])], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Rating sosial", 12, Color("cfc3ae")), _sebaris([bintang, _rating])], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -130,6 +131,7 @@ func _buat_atas() -> void:
 		baris.add_child(k)
 	kiri.add_child(baris)
 	_akar.add_child(kiri)
+	_buat_antrean()
 
 	var target := PanelContainer.new()
 	target.add_theme_stylebox_override("panel", Gaya.kotak(Color("ffc21c"), 5, 7))
@@ -357,29 +359,74 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 		_panah_titik = p.clamp(aman.position, aman.end)
 		_panah.set_meta("arah", (p - _panah_titik).angle() if _panah_tepi else PI / 2)
 
-## Jumlah yang menunggu, lalu wajah senang, biasa, dan marah dengan jumlahnya.
-func _buat_antrean() -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
-	h.add_child(_menunggu)
-	for s: String in ["senang", "biasa", "marah"]:
-		var g := TextureRect.new()
-		g.texture = load("res://aset/gambar/muka_%s.png" % s)
-		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		g.custom_minimum_size = Vector2(17, 17)
-		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(g)
-		_muka[s] = Gaya.tulisan("0", 13)
-		h.add_child(_muka[s])
-	return h
+## Panel kiri: penumpang yang menunggu di tiap halte, wajah senang, biasa, dan marah, lalu totalnya. Bisa dikecilkan.
+func _buat_antrean() -> void:
+	var p := PanelContainer.new()
+	p.position = Vector2(14, 68)
+	p.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.8), 8, 7))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var kolom := VBoxContainer.new()
+	kolom.add_theme_constant_override("separation", 3)
+	var judul := _sebaris([_antrean_judul, _antrean_tombol])
+	_antrean_judul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_antrean_tombol.focus_mode = Control.FOCUS_NONE
+	_antrean_tombol.custom_minimum_size = Vector2(28, 22)
+	_antrean_tombol.pressed.connect(_kecilkan_antrean)
+	_antrean_isi.columns = 8
+	_antrean_isi.add_theme_constant_override("h_separation", 5)
+	_antrean_isi.add_theme_constant_override("v_separation", 1)
+	kolom.add_child(judul)
+	kolom.add_child(_antrean_isi)
+	p.add_child(kolom)
+	_akar.add_child(p)
+	_antrean_isi.resized.connect(p.reset_size)
+	_antrean_kecil = not _antrean_kecil
+	_kecilkan_antrean()
 
-func atur_antrean(halte: String, menunggu: float, suasana: Dictionary) -> void:
-	_halte.text = halte
-	_menunggu.text = str(int(menunggu)) + "  "
-	var tampil := maxi(suasana.values().reduce(func(a: int, b: int) -> int: return a + b, 0), 1)
-	for s: String in suasana:  # yang tidak kebagian tempat di layar dianggap sama suasananya
-		_muka[s].text = str(roundi(suasana[s] * maxf(menunggu / tampil, 1.0)))
+func _kecilkan_antrean() -> void:
+	_antrean_kecil = not _antrean_kecil
+	_antrean_isi.visible = not _antrean_kecil
+	_antrean_tombol.text = "+" if _antrean_kecil else "–"
+	_antrean_tombol.tooltip_text = "Tampilkan per halte" if _antrean_kecil else "Kecilkan"
+	(_antrean_isi.get_parent().get_parent() as Control).reset_size.call_deferred()
+
+## `baris` = [nama halte, jumlah menunggu, hitungan suasana, sedang di halte ini] tiap halte yang buka.
+func atur_antrean(baris: Array) -> void:
+	var total := [0, 0, 0, 0]
+	var isi := []
+	for b: Array in baris:
+		var angka := bagi_suasana(int(b[1]), b[2])
+		isi.append([b[0], angka, Color("ffc21c") if b[3] else Gaya.KREM])
+		for i in 4:
+			total[i] += angka[i]
+	isi.append(["Total", total, Color.WHITE])
+	_antrean_judul.text = "Penumpang menunggu" + (": %d" % total[0] if _antrean_kecil else "")
+	while _antrean_isi.get_child_count() < isi.size() * 8:
+		_antrean_isi.add_child(Gaya.tulisan("", 13))
+		_antrean_isi.add_child(Gaya.tulisan("", 13, Color.WHITE, true))
+		for s: String in ["senang", "biasa", "marah"]:
+			var g := TextureRect.new()
+			g.texture = load("res://aset/gambar/muka_%s.png" % s)
+			g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			g.custom_minimum_size = Vector2(15, 15)
+			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_antrean_isi.add_child(g)
+			_antrean_isi.add_child(Gaya.tulisan("", 13))
+	for n in _antrean_isi.get_child_count():
+		var c := _antrean_isi.get_child(n)
+		c.visible = n < isi.size() * 8
+		if c is Label and c.visible:
+			var b: Array = isi[n / 8]
+			c.text = b[0] if n % 8 == 0 else str(b[1][n % 8 / 2])
+			c.modulate = b[2]
+
+## [jumlah, senang, biasa, marah]. Yang tidak kebagian tempat di layar dianggap sama suasananya; ketiganya selalu pas dengan jumlahnya.
+static func bagi_suasana(jumlah: int, suasana: Dictionary) -> Array:
+	var tampil: int = suasana["senang"] + suasana["biasa"] + suasana["marah"]
+	var marah := roundi(float(jumlah) * suasana["marah"] / maxi(tampil, 1))
+	var biasa := mini(roundi(float(jumlah) * suasana["biasa"] / maxi(tampil, 1)), jumlah - marah)
+	return [jumlah, jumlah - marah - biasa, biasa, marah]
 
 func atur_target(teks: String) -> void:
 	_target.text = teks
