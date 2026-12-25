@@ -215,7 +215,7 @@ func _init() -> void:
 			terdekat = minf(terdekat, o.p.distance_to(Vector2(1570, 410)))
 	cek(di_trotoar, "pejalan kaki tetap di trotoar")
 	cek(terdekat > 15, "pejalan kaki minggir dari pemain (%.0f px)" % terdekat)
-	for jenis: String in ["sekolah", "mahasiswa", "kantor", "fans"]:
+	for jenis: String in ["sd", "smp", "sma", "bocah", "mahasiswa", "kantor", "fans"]:
 		cek(Pejalan.KELOMPOK.any(func(g: Array) -> bool: return str(g[0]).begins_with(jenis)), "ada " + jenis)
 	pj.free()
 

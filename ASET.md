@@ -5,6 +5,8 @@
 | `aset/gambar/*` | Buatan sendiri, dihasilkan `alat/gambar.mjs` | Milik proyek |
 | `aset/suara/latar.ogg` | Buatan sendiri, dihasilkan `alat/musik.py`. Bukan lagu D'MASIV | Milik proyek |
 | Efek suara | Dibuat saat game berjalan, `scripts/dunia/suara.gd` | Milik proyek |
+| `aset/model/ojol2.glb`, `aset/model/tamu1.glb` | Dibuat pemilik proyek lewat Meshy, diringankan dan diberi rangka oleh `alat/blender/meshy.py` | Mengikuti paket Meshy pemilik. PERLU DICEK sebelum rilis |
+| Tokoh lain gaya baru di `aset/model` | Buatan sendiri, dipahat `alat/blender/tokoh.py`; tangan, kaki, dan rangka dari MakeHuman/MPFB | Milik proyek; MakeHuman CC0 |
 | `aset/font/Barlow-*.ttf` | Barlow, The Barlow Project Authors | SIL OFL 1.1 (`aset/font/OFL.txt`) |
 
 Letak dan ukuran bangunan mengacu ke OpenStreetMap (ODbL, © kontributor OpenStreetMap).

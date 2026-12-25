@@ -1,3 +1,4 @@
 .godot/
 bangun/
 *.keystore
+__pycache__/

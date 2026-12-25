@@ -6,7 +6,6 @@ const WARGA := ["warga1", "warga2", "warga3", "warga4", "warga5"]
 ## Desain kaus penggemar yang cocok dengan warna bajunya. Gambarnya dari data/merek.json.
 const KAUS := {"fans1": ["kaus_1", "kaus_4", "kaus_3"], "fans2": ["kaus_2", "kaus_6"], "fans3": ["kaus_6", "kaus_5"], "fans4": ["kaus_4", "kaus_3", "kaus_1"], "fans5": ["kaus_5"]}
 const SKALA := 1.08
-const KEPALA := 1.32  ## pembesaran kepala kartun, sama dengan KEPALA di alat/blender/manusia.py
 ## Laju asli rekaman dalam m/detik.
 const LAJU := {"jalan": 1.83 * SKALA, "lari": 3.21 * SKALA}
 const DUDUK_KURSI := {"UpLeg": Vector3(.22, -.08, 1), "Leg": Vector3(0, -1, .05), "Foot": Vector3(.1, -.35, 1), "Arm": Vector3(.2, -1, .3), "ForeArm": Vector3(-.12, -.3, 1), "Hand": Vector3(-.1, -.3, 1)}
@@ -83,7 +82,13 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 	if KAUS.has(nama):
 		_pasang_kaus(model, KAUS[nama])
 	Kota.batasi_jarak(model, 45)
-	for m: Node in model.find_children("kepal*", "MeshInstance3D", true, false):
+	for m: MeshInstance3D in _tulang.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var b := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if b and b.vertex_color_use_as_albedo:
+				b.vertex_color_is_srgb = true
+	_kedip()
+	for m: Node in model.find_children("kepal", "MeshInstance3D", true, false):
 		m.visible = false
 	if not pose.is_empty():
 		# Tulang baru bisa diarahkan setelah tokoh masuk ke adegan.
@@ -174,7 +179,7 @@ func _duduk(pose: Dictionary, naik: float) -> void:
 			_putar(tangan, putar * _tulang.get_bone_global_rest(tangan).basis)
 	for m: Node in _tulang.find_children("tangan*", "MeshInstance3D", true, false):
 		m.visible = not pose.has("genggam")
-	for m: Node in _tulang.find_children("kepal*", "MeshInstance3D", true, false):
+	for m: Node in _tulang.find_children("kepal", "MeshInstance3D", true, false):
 		m.visible = pose.has("genggam")
 
 static func _rangka(x: Vector3, z: Vector3) -> Basis:
@@ -204,7 +209,7 @@ func pakai_helm(cat: Material) -> void:
 	b.bone_name = "Head"
 	_tulang.add_child(b)
 	var r := _tulang.get_bone_global_rest(_tulang.find_bone("Head"))
-	benda.transform = r.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * KEPALA), r.origin)
+	benda.transform = r.affine_inverse() * Transform3D(Basis.IDENTITY, r.origin)
 	b.add_child(benda)
 
 ## Duduk di kursi memakai pose yang sama dengan tokoh yang duduk terus.
@@ -246,3 +251,16 @@ func langkah(jarak: float, delta: float) -> bool:
 	var tapak := int(t * 2) != int(_lama * 2)
 	_lama = t
 	return tapak
+
+## Berkedip tiap beberapa detik. Hanya tokoh dengan bentuk wajah "kedip" yang punya.
+func _kedip() -> void:
+	var kelopak: Array = _tulang.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.find_blend_shape_by_name("kedip") >= 0)
+	if kelopak.is_empty():
+		return
+	ready.connect(func() -> void:
+		var t := create_tween().set_loops()
+		t.tween_interval(randf_range(2.2, 5.0))
+		for tutup: float in [1.0, 0.0]:
+			t.tween_method(func(v: float) -> void:
+				for m: MeshInstance3D in kelopak:
+					m.set_blend_shape_value(m.find_blend_shape_by_name("kedip"), v), 1.0 - tutup, tutup, 0.09))

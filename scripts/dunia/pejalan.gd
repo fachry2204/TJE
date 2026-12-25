@@ -2,7 +2,7 @@ class_name Pejalan
 extends Node3D
 ## Orang lalu-lalang di dua trotoar: anak sekolah, mahasiswa, pekerja kantor, warga, dan penggemar berkaus band.
 
-const KELOMPOK := [["sekolah1", "sekolah2"], ["fans1", "fans4"], ["kantor1"], ["mahasiswa1", "mahasiswa2"], ["fans3", "fans5"], ["kantor2", "kantor1"], ["sekolah2", "sekolah1"], ["warga4"], ["fans2"], ["mahasiswa2"], ["kantor2"], ["warga5"]]
+const KELOMPOK := [["sma1", "sma2"], ["fans1", "fans4"], ["kantor1"], ["mahasiswa1", "mahasiswa2"], ["sd1", "sd2"], ["fans3", "fans5"], ["smp1", "smp2"], ["kantor2", "kantor1"], ["bocah1", "kantor2", "bocah2"], ["fans2"], ["satpam"], ["mahasiswa2"], ["ojol2"], ["warga5"]]
 ## [tepi trotoar, tepi trotoar, jalur ke timur, jalur ke barat] dalam piksel.
 const TROTOAR := [[387.0, 428.0, 394.0, 418.0], [1226.0, 1276.0, 1236.0, 1262.0]]
 const UJUNG := 150.0  ## jarak di luar batas main tempat orang muncul lagi

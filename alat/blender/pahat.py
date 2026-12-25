@@ -63,7 +63,7 @@ def jala(kisi, d, nama, warna, kasar=.7, logam=0., segitiga=6000):
     """Ubah bentuk jadi objek Blender: jala dirapatkan seperlunya, arah permukaan diambil dari bentuk aslinya."""
     d = np.broadcast_to(d, tuple(kisi.n)).astype(np.float32)
     d = np.pad(d, 1, constant_values=1.)
-    v, f, _, _ = measure.marching_cubes(d, 0, gradient_direction="ascent"); v = (v - 1) * kisi.h * getattr(kisi, "skala", 1.) + kisi.lo
+    v, f, _, _ = measure.marching_cubes(d, 0, gradient_direction="descent"); v = (v - 1) * kisi.h * getattr(kisi, "skala", 1.) + kisi.lo
     o = dari(nama, v, f, warna, kasar, logam); bpy.context.view_layer.objects.active = o
     if len(f) > segitiga:
         m = o.modifiers.new("d", "DECIMATE"); m.ratio = segitiga / len(f); bpy.ops.object.modifier_apply(modifier="d")

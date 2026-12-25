@@ -8,8 +8,8 @@ SAWO, KUNING, TERANG = (.74, .50, .36), (.82, .59, .45), (.88, .66, .53)
 SMA = dict(lengan="pendek", atas=PUTIH, kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=1)
 TOKOH = {
     # 14 NPC dasar
-    "ojol": dict(g=1, u=.42, t=.56, w=.44, rambut="quiff", kulit=KUNING, atas=(.20, .56, .20), jaket=1, lengan="panjang", kerah="tegak", warna_lengan=HITAM, bawahan=HITAM, kargo=1, sepatu_w=(.20, .20, .22), garis_jaket=1, tali_dada=HITAM, helm_tangan=1, benih=11),
-    "leha": dict(g=0, u=.52, t=.42, w=.62, rambut=None, hijab=(.74, .50, .10), kulit=KUNING, atas=KREM, lengan="gulung", bawahan=(.29, .18, .17), lebar_celana=1.25, celemek=(.31, .19, .175), sepatu="sandal", sepatu_w=(.25, .20, .19), sol=(.25, .20, .19), pipi=1.08, benih=12),
+    "ojol_pahat": dict(g=1, u=.42, t=.56, w=.44, rambut="quiff", kulit=KUNING, atas=(.20, .56, .20), jaket=1, lengan="panjang", kerah="tegak", warna_lengan=HITAM, bawahan=HITAM, kargo=1, sepatu_w=(.20, .20, .22), garis_jaket=1, tali_dada=HITAM, helm_tangan=1, benih=11),
+    "leha": dict(g=0, u=.52, t=.42, w=.62, rambut=None, hijab=(.74, .50, .10), kulit=KUNING, atas=KREM, lengan="gulung", masuk=1, bawahan=(.29, .18, .17), lebar_celana=1.25, celemek=(.31, .19, .175), sepatu="sandal", sepatu_w=(.25, .20, .19), sol=(.25, .20, .19), pipi=1.08, benih=12),
     "kantor1": dict(g=1, u=.44, t=.58, w=.45, rambut="quiff", kulit=TERANG, atas=PUTIH, lengan="gulung", kerah="kemeja", masuk=1, sabuk=HITAM, bawahan=(.17, .17, .21), sepatu="pantofel", sepatu_w=(.09, .09, .10), sol=(.1, .1, .1), kacamata=(.13, .12, .13), kartu=1, tas_samping=HITAM, jam=HITAM, benih=13),
     "kantor2": dict(g=0, u=.40, t=.54, w=.44, rambut="gelombang", kulit=TERANG, atas=(.78, .70, .61), lengan="gulung", kerah="kemeja", masuk=1, bawahan=(.29, .42, .60), cutbray=1, sepatu_w=(.92, .90, .87), tas_samping=(.42, .24, .16), jam=(.35, .22, .16), benih=14),
     "dirman": dict(g=1, u=.70, t=.47, w=.54, rambut="cepak", warna_rambut=(.27, .26, .26), kulit=SAWO, atas=(.56, .48, .39), lengan="gulung", kerah="kemeja", rompi=(.93, .36, .06), helm=(.95, .70, .05), kumis=(.24, .23, .22), bawahan=(.34, .28, .24), kargo=1, sepatu="lars", sepatu_w=(.42, .30, .20), sol=(.2, .16, .13), hidung=1.15, benih=15),
@@ -53,13 +53,13 @@ def bangun(p):
     if t.get("lencana"): p.tempel_dada(.006, np.maximum(np.abs(ax - bahu[0] * .78) - .034 * S, np.maximum(np.abs(k.y - bahu[1]) - .021 * S, bahu[2] - .02 * S - k.z)), "atasan", t["atas"], segitiga=600)
     if t.get("dasi"):
         ujung = zp + .015 * S; h = np.clip((zk - k.z) / (zk - ujung), 0, 1); lb = np.interp(h, [0, .06, .10, .80, 1.], np.array([.019, .015, .013, .027, .0]) * S); p.tempel_dada(.0075, np.maximum(np.maximum(ax - lb, dep), np.maximum(k.z - zk - .012 * S, ujung - k.z)), "dasi", t["dasi"], .6, 900); p.tempel_dada(.014, np.maximum(ax - .0165 * S + (zk - k.z) * .15, np.maximum(np.abs(k.z - zk + .001) - .017 * S, dep)), "dasi", t["dasi"], .6, 500)
-    if t.get("warna_lengan"): p.tempel_dada(.0025, np.maximum(np.minimum(.012 * S - p.tl + (k.z - bahu[2]) * -.0, 9), -1), "lengan", t["warna_lengan"], segitiga=5000)
+    if t.get("warna_lengan"): p.tempel_dada(.0025, np.maximum(.012 * S - p.tl, np.maximum(p.rl - .10 * S, bahu[0] * .90 - ax + np.clip(bahu[2] - .05 * S - k.z, 0, 1) * .55)), "lengan", t["warna_lengan"], segitiga=5000)
     if t.get("garis"): p.tempel_dada(.0016, (np.abs((k.z / (.052 * S)) % 1 - .5) - .24) * .052 * S, "garis", t["garis"], segitiga=9000)
     if t.get("garis_jaket"):
-        p.tempel_dada(.0055, np.abs(p.tl - p.l1 * .80) - .017 * S, "pantul", (.80, .82, .84), .35, 900); p.tempel_dada(.004, np.maximum(ax - .0045 * S, dep), "ritsleting", (.08, .08, .09), .4, 300)
+        p.tempel_dada(.0055, np.maximum(np.abs(p.tl - p.l1 * .80) - .017 * S, np.maximum(p.rl - .10 * S, bahu[0] * 1.1 - ax)), "pantul", (.80, .82, .84), .35, 900); p.tempel_dada(.004, np.maximum(ax - .0045 * S, dep), "ritsleting", (.08, .08, .09), .4, 300)
         q = np.abs(ax - .135 * S + (k.z - bahu[2]) * -.35 + .05 * S) - .008 * S; p.tempel_dada(.0035, np.maximum(q, np.maximum(dep, np.maximum(bahu[2] - .09 * S - k.z, k.z - bahu[2] - .06 * S))), "pantul", (.80, .82, .84), .35, 600); p.tempel_dada(.0062, np.abs(k.z - T["Hips"][2] - .0 * S) - .021 * S, "karet", HITAM, .9, 1500)
     if t.get("rompi"):
-        w = t["rompi"]; hem = T["Hips"][2] - .005 * S; v = np.clip((k.z - (bahu[2] - .12 * S)) / (.16 * S), 0, 1) * .052 * S + .003 * S; R = np.maximum(np.maximum(ax - bahu[0] * .80 - .012 * S - np.clip(bahu[2] - .13 * S - k.z, 0, 1) * 3, hem - k.z), np.maximum(np.where(dep < 0, v - ax, -1), np.where(k.z > bahu[2] - .02 * S, norma(k.x, k.y - n[1] - .01 * S) * -1 + .075 * S, -1))); p.tempel_dada(.0085, R, "rompi", w, .75, 3500)
+        w = t["rompi"]; hem = T["Hips"][2] - .005 * S; v = np.clip((k.z - (bahu[2] - .12 * S)) / (.16 * S), 0, 1) * .052 * S + .003 * S; R = np.maximum(np.maximum(ax - bahu[0] * .80 - .012 * S - np.clip(bahu[2] - .13 * S - k.z, 0, 1) * 3, np.maximum(hem - k.z, ax - bahu[0] * 1.0)), np.maximum(np.where(dep < 0, v - ax, -1), np.where(k.z > bahu[2] - .02 * S, norma(k.x, k.y - n[1] - .01 * S) * -1 + .075 * S, -1))); p.tempel_dada(.0085, R, "rompi", w, .75, 3500)
         for z in (zp - .035 * S, zp + .085 * S): p.tempel_dada(.0112, np.maximum(R + .002, np.abs(k.z - z) - .019 * S), "pantul", (.80, .81, .82), .35, 1100)
         p.tempel_dada(.0112, np.maximum(R + .002, np.maximum(np.abs(ax - .092 * S) - .016 * S, zp + .1 * S - k.z)), "pantul", (.80, .81, .82), .35, 900)
     if t.get("celemek"): celemek(p, t["celemek"])
