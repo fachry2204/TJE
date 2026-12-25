@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b8qkfs2yfynrv"
-path="res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.ctex"
+path.s3tc="res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.s3tc.ctex"
+path.etc2="res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5e8d47844e63be019f6c03caca976f9d"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://aset/model/mahasiswa2_eyelashes01_383895175.png"
-dest_files=["res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.ctex"]
+dest_files=["res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.s3tc.ctex", "res://.godot/imported/mahasiswa2_eyelashes01_383895175.png-9dfd2bc88e90c12335b4bf87b706684f.etc2.ctex"]
 
 [params]
 

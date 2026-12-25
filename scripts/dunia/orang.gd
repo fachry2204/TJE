@@ -4,9 +4,9 @@ extends Node3D
 
 const WARGA := ["warga1", "warga2", "warga3", "warga4", "warga5"]
 ## Desain kaus penggemar yang cocok dengan warna bajunya. Gambarnya dari data/merek.json.
-const KAUS := {"fans1": ["kaus_1", "kaus_4", "kaus_3"], "fans2": ["kaus_2", "kaus_6"], "fans3": ["kaus_6", "kaus_5"], "fans4": ["kaus_4", "kaus_3", "kaus_1"], "fans5": ["kaus_5"],
-	"tamu1": ["kaus_1"], "tamu2": ["kaus_4"], "tamu4": ["kaus_3"], "tamu5": ["kaus_5"]}
+const KAUS := {"fans1": ["kaus_1", "kaus_4", "kaus_3"], "fans2": ["kaus_2", "kaus_6"], "fans3": ["kaus_6", "kaus_5"], "fans4": ["kaus_4", "kaus_3", "kaus_1"], "fans5": ["kaus_5"]}
 const SKALA := 1.08
+const KEPALA := 1.32  ## pembesaran kepala kartun, sama dengan KEPALA di alat/blender/manusia.py
 ## Laju asli rekaman dalam m/detik.
 const LAJU := {"jalan": 1.83 * SKALA, "lari": 3.21 * SKALA}
 const DUDUK_KURSI := {"UpLeg": Vector3(.22, -.08, 1), "Leg": Vector3(0, -1, .05), "Foot": Vector3(.1, -.35, 1), "Arm": Vector3(.2, -1, .3), "ForeArm": Vector3(-.12, -.3, 1), "Hand": Vector3(-.1, -.3, 1)}
@@ -204,7 +204,7 @@ func pakai_helm(cat: Material) -> void:
 	b.bone_name = "Head"
 	_tulang.add_child(b)
 	var r := _tulang.get_bone_global_rest(_tulang.find_bone("Head"))
-	benda.transform = r.affine_inverse() * Transform3D(Basis.IDENTITY, r.origin)
+	benda.transform = r.affine_inverse() * Transform3D(Basis.from_scale(Vector3.ONE * KEPALA), r.origin)
 	b.add_child(benda)
 
 ## Duduk di kursi memakai pose yang sama dengan tokoh yang duduk terus.

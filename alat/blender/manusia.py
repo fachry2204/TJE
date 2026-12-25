@@ -5,7 +5,7 @@ import sys, os, math, tempfile
 import bpy, bmesh, addon_utils
 import numpy as np
 from mathutils import Matrix, Vector
-from PIL import Image
+from PIL import Image, ImageFilter
 
 MH, BVH, HASIL, *NAMA = sys.argv[1:]
 addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
@@ -16,8 +16,8 @@ A, F, M, O = "asian", "female", "male", "old"
 # umur, kelamin, umur mpfb, berat, otot, tinggi, kulit, warna kulit, rambut, baju, warna kaus, sepatu
 TOKOH = {
     "raka": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(.84, .74, .64), rambut="short04", baju="male_casualsuit06", kaus=(.16, .2, .27), sepatu="shoes04", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0)),
-    "dirman": dict(g=1, u=.82, w=.6, m=.45, t=.42, kulit="old_asian_male", tan=(.78, .68, .57), rambut="short01", uban=1, baju="male_casualsuit03", sepatu="shoes03"),
-    "leha": dict(g=0, u=.68, w=.68, m=.45, t=.42, kulit="middleage_asian_female", tan=(.86, .76, .66), rambut="ponytail01", baju="female_casualsuit01", kaus=(.72, .16, .2), celana=(.4, .34, .3), sepatu="shoes03"),
+    "dirman": dict(g=1, u=.72, w=.56, m=.5, t=.46, kulit="middleage_asian_male", tan=(.78, .67, .56), rambut="short01", uban=1, baju="male_casualsuit01", kemeja1=(.52, .45, .36), celana=(.3, .25, .21), sepatu="shoes01", cokelat=1, rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kumis=(.2, .19, .18)),
+    "leha": dict(g=0, u=.55, w=.6, m=.45, t=.44, kulit="young_asian_female", tan=(.9, .8, .7), rambut=None, baju="female_casualsuit01", kaus=(.66, .58, .48), celana=(.27, .16, .14), sepatu="shoes03", hijab=(.72, .47, .08), celemek=(.27, .16, .14)),
     "ratna": dict(g=0, u=.42, w=.44, m=.5, t=.52, kulit="young_asian_female", tan=(.92, .83, .74), rambut="ponytail01", baju="female_casualsuit01", kaus=(.93, .92, .88), celana=(.2, .2, .23), sepatu="shoes03"),
     # Tokoh utama yang bisa didandani. Warna dibuat netral, lalu diberi warna di game (scripts/dunia/orang.gd).
     "pemain_pria_kaus": dict(g=1, u=.45, w=.5, m=.62, t=.5, kulit="young_asian_male", tan=(1, 1, 1), pilihan=("short01", "short02", "short03", "short04", "long01", "afro01"), baju="male_casualsuit06", kaus=(.95, .95, .95), celana=(.95, .95, .95), sepatu="shoes04", rompi=(1.0, .36, .04), helm=((1.0, .72, .02), 0), kacamata=1),
@@ -36,21 +36,23 @@ TOKOH = {
     "sekolah2": dict(g=0, u=.32, w=.42, m=.45, t=.42, kulit="young_asian_female", tan=(.88, .78, .69), rambut="ponytail01", hitam=1, baju="female_casualsuit01", kaus=(.93, .93, .92), celana=(.42, .44, .48), sepatu="shoes04", tas=(.6, .12, .2)),
     "mahasiswa1": dict(g=1, u=.4, w=.45, m=.52, t=.54, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short03", baju="male_casualsuit04", sepatu="shoes05", tas=(.1, .1, .11)),
     "mahasiswa2": dict(g=0, u=.4, w=.46, m=.5, t=.5, kulit="young_asian_female", tan=(.88, .78, .68), rambut="long01", baju="female_casualsuit01", kaus=(.42, .55, .4), sepatu="shoes06", tas=(.32, .24, .16)),
-    "kantor1": dict(g=1, u=.5, w=.52, m=.5, t=.52, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short02", baju="male_casualsuit03", sepatu="shoes03"),
-    "kantor2": dict(g=0, u=.48, w=.48, m=.5, t=.5, kulit="young_asian_female", tan=(.9, .8, .71), rambut="bob01", baju="female_elegantsuit01", sepatu="shoes03"),
+    "kantor1": dict(g=1, u=.46, w=.46, m=.52, t=.56, kulit="young_asian_male", tan=(.88, .78, .68), rambut="short04", hitam=1, baju="male_casualsuit01", kemeja1=(.84, .82, .88), celana=(.13, .13, .16), sepatu="shoes04", kacamata="bening", jam=1, kartu=1, selempang=(.09, .09, .1)),
+    "kantor2": dict(g=0, u=.42, w=.44, m=.5, t=.52, kulit="young_asian_female", tan=(.95, .86, .77), rambut="long01", baju="female_casualsuit01", kaus=(.74, .66, .57), celana=(.3, .42, .6), sepatu="shoes03", selempang=(.38, .2, .13), jam=1),
     "ojol": dict(g=1, u=.48, w=.55, m=.55, t=.48, kulit="young_asian_male", tan=(.78, .67, .56), rambut=None, baju="male_casualsuit05", jaket=(.03, .5, .16), sepatu="shoes04"),
+    "ojol1": dict(g=1, u=.42, w=.45, m=.55, t=.55, kulit="young_asian_male", tan=(.86, .76, .66), rambut="short01", hitam=1, ikal=.8, baju="male_casualsuit05", jaket=(.12, .5, .16), kemeja=(.1, .1, .11), celana=(.13, .13, .15), sepatu="shoes04", helm_tangan=1, tali_dada=(.08, .08, .09)),
+    "satpam": dict(g=1, u=.44, w=.52, m=.62, t=.56, kulit="young_asian_male", tan=(.84, .73, .62), rambut="short01", hitam=1, baju="male_casualsuit06", kaus=(.1, .12, .2), celana=(.1, .12, .2), sepatu="shoes04", pet=(.09, .11, .19), lencana=1),
     # fans: gambar kaus dipasang saat game jalan lewat data/merek.json
     "fans1": dict(g=1, u=.38, w=.5, m=.5, t=.5, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short04", baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.62, .56, .46), sepatu="shoes05", sablon=1),
     "fans2": dict(g=1, u=.42, w=.62, m=.5, t=.46, kulit="young_asian_male", tan=(.78, .67, .56), rambut="short01", baju="male_casualsuit06", kaus=(.9, .9, .9), celana=(.35, .35, .38), sepatu="shoes06", sablon=1),
     "fans3": dict(g=0, u=.38, w=.45, m=.5, t=.5, kulit="young_asian_female", tan=(.9, .8, .71), rambut="long01", baju="female_casualsuit01", kaus=(.9, .9, .9), sepatu="shoes05", sablon=1),
     "fans4": dict(g=0, u=.42, w=.55, m=.5, t=.47, kulit="young_asian_female", tan=(.84, .74, .64), rambut="ponytail01", baju="female_casualsuit01", kaus=(.05, .05, .055), celana=(.25, .25, .28), sepatu="shoes06", sablon=1),
     "fans5": dict(g=1, u=.4, w=.45, m=.55, t=.54, kulit="young_asian_male", tan=(.86, .76, .66), rambut="short02", baju="male_casualsuit06", kaus=(.23, .23, .26), sepatu="shoes04", sablon=1),
-    # tamu istimewa: lima anak band karangan, bukan tiruan orang asli
-    "tamu1": dict(g=1, u=.44, w=.42, m=.6, t=.58, kulit="young_asian_male", tan=(.84, .74, .64), rambut="short04", baju="male_casualsuit06", kaus=(.9, .9, .9), celana=(.2, .2, .22), sepatu="shoes03", kacamata=1, gitar=1, sablon=1),
-    "tamu2": dict(g=1, u=.5, w=.55, m=.62, t=.55, kulit="young_asian_male", tan=(.76, .66, .56), rambut="short01", baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.4, .36, .3), sepatu="shoes03", kacamata=1, topi=1, sablon=1),
-    "tamu3": dict(g=1, u=.4, w=.4, m=.5, t=.62, kulit="young_asian_male", tan=(.9, .8, .7), rambut="long01", hitam=1, baju="male_casualsuit05", jaket=(.07, .07, .08), sepatu="shoes03", gitar=1),
-    "tamu4": dict(g=1, u=.52, w=.68, m=.55, t=.5, kulit="middleage_asian_male", tan=(.8, .7, .6), rambut="short02", baju="male_casualsuit06", kaus=(.23, .23, .26), celana=(.12, .12, .13), sepatu="shoes05", sablon=1),
-    "tamu5": dict(g=1, u=.46, w=.5, m=.68, t=.53, kulit="young_asian_male", tan=(.72, .62, .52), rambut="short03", hitam=1, baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.25, .28, .34), sepatu="shoes06", kacamata=1, sablon=1),
+    # tamu istimewa: baju, rambut, dan alat musik dari lembar tokoh pemilik proyek; wajah karangan, bukan tiruan orang asli
+    "tamu1": dict(g=1, u=.45, w=.47, m=.55, t=.55, kulit="young_asian_male", tan=(.86, .76, .66), rambut="short02", hitam=1, baju="male_casualsuit05", jaket=(.36, .1, .12), kemeja=(.93, .92, .89), celana=(.13, .17, .27), sepatu="shoes01", cokelat=1),
+    "tamu2": dict(g=1, u=.47, w=.55, m=.58, t=.5, kulit="young_asian_male", tan=(.8, .69, .58), rambut="afro01", hitam=1, ikal=1, baju="male_casualsuit05", jaket=(.27, .31, .17), kemeja=(.2, .2, .21), celana=(.11, .11, .12), sepatu="shoes01", cokelat=1, jam=1),
+    "tamu3": dict(g=1, u=.48, w=.48, m=.52, t=.53, kulit="young_asian_male", tan=(.88, .78, .68), rambut="short04", hitam=1, baju="male_casualsuit06", kaus=(.13, .13, .14), garis=(.88, .87, .84), celana=(.17, .2, .27), sepatu="shoes04", jam=1, stik=1),
+    "tamu4": dict(g=1, u=.47, w=.64, m=.56, t=.49, kulit="young_asian_male", tan=(.84, .73, .62), rambut="short01", hitam=1, ikal=.72, baju="male_casualsuit05", jaket=(.1, .1, .11), kemeja=(.24, .24, .25), celana=(.13, .14, .16), sepatu="shoes04", gitar="bas"),
+    "tamu5": dict(g=1, u=.45, w=.46, m=.5, t=.5, kulit="young_asian_male", tan=(.8, .69, .58), rambut="afro01", hitam=1, ikal=1, baju="male_casualsuit05", jaket=(.29, .35, .2), kemeja=(.92, .92, .9), celana=(.16, .2, .28), sepatu="shoes01", cokelat=1, kacamata="bening", gitar="akustik"),
 }
 KLIP = {  # nama: berkas, awal, panjang minimum, maksimum (detik), berpindah tempat, berulang
     "jalan": ("07_12", 0, .8, 1.3, True, True), "lari": ("09_01", 0, .55, .95, True, True), "diam": ("40_10", 6, 7, 11, False, True),
@@ -72,7 +74,7 @@ def olah(berkas, fungsi, ukuran=1024):
 
 
 def bahan(ob, warna, kasar, normal=None, tembus=False):
-    m = bpy.data.materials.new(ob.name); m.use_nodes = True
+    ob["gambar"] = warna; m = bpy.data.materials.new(ob.name); m.use_nodes = True
     n = m.node_tree; b = next(x for x in n.nodes if x.type == "BSDF_PRINCIPLED")
     t = n.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(warna)
     n.links.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = kasar
@@ -220,7 +222,6 @@ def rompi(baju, rig, warna):
     pinggul, leher = rig.data.bones["Hips"].head_local.z, rig.data.bones["Neck"].head_local.z
     r = baju.copy(); r.data = baju.data.copy(); r.name = "rompi"; bpy.context.collection.objects.link(r)
     lebar = abs(rig.data.bones["LeftArm"].head_local.x) * .93
-    import bmesh
     bm = bmesh.new(); bm.from_mesh(r.data)
     # potong rata di pinggul dan di kedua bahu
     for titik, arah in (((0, 0, pinggul + .005), (0, 0, -1)), ((0, 0, leher + .02), (0, 0, 1)), ((lebar, 0, leher), (1, 0, .12)), ((-lebar, 0, leher), (-1, 0, .12))):
@@ -242,7 +243,6 @@ def rompi(baju, rig, warna):
 
 def sablon(baju, rig):
     """Bidang gambar di dada, mengikuti lekuk kaus. Gambarnya dipasang dari game."""
-    import bmesh
     leher = rig.data.bones["Neck"].head_local.z; bahu = abs(rig.data.bones["LeftArm"].head_local.x)
     r = baju.copy(); r.data = baju.data.copy(); r.name = "sablon"; bpy.context.collection.objects.link(r)
     w, t, b = bahu * .86, leher - bahu * .5, leher - bahu * 2.35
@@ -258,6 +258,29 @@ def sablon(baju, rig):
         for l in f.loops: l[uv].uv = ((l.vert.co.x + w) / (2 * w), (l.vert.co.z - b) / (t - b))
     bm.to_mesh(r.data); bm.free()
     r.data.materials.clear(); r.data.materials.append(bpy.data.materials.new("sablon"))
+
+
+def ikal(rambut, rig, besar=1):
+    """Ganti rambut lurus dengan ikal: untai spiral pendek yang tumbuh dari permukaan model rambut."""
+    acak = np.random.default_rng(8); v = [x for x in rambut.data.vertices]; pusat = sum((x.co for x in v), Vector()) / len(v)
+    muka = min(x.co.y for x in v); titik = []
+    for i in acak.permutation(len(v)):
+        c = v[i].co
+        if all((c - q).length > .0135 for q in titik): titik.append(c.copy())
+        if len(titik) >= 330: break
+    k = bpy.data.curves.new("ikal", "CURVE"); k.dimensions = "3D"; k.bevel_depth = .0036; k.bevel_resolution = 0; k.resolution_u = 1
+    for c in titik:
+        luar = (c - pusat).normalized(); turun = Vector((0, 0, -1)); arah = (luar * acak.uniform(.35, .9) + turun * acak.uniform(.5, 1) + Vector(acak.normal(0, .3, 3))).normalized()
+        if c.y < muka + .05 and c.z > pusat.z: arah = (luar + Vector((acak.choice([-1, 1]) * .8, 0, .25))).normalized()  # poni tidak menutup mata
+        u = arah.orthogonal().normalized(); w = arah.cross(u); jj = acak.uniform(.006, .0105); f = acak.uniform(0, 6.3); panjang = acak.uniform(.028, .05) * besar
+        sp = k.splines.new("POLY"); sp.points.add(11); dasar = pusat + (c - pusat) * .9
+        for n in range(12):
+            a = f + n * .95; e = n / 11; q = dasar + arah * panjang * e + (u * math.cos(a) + w * math.sin(a)) * jj * (1 - e * .35)
+            sp.points[n].co = (*q, 1); sp.points[n].radius = 1.15 - e * .7
+    o = bpy.data.objects.new("ikal", k); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.convert(target="MESH")
+    for f in bpy.context.object.data.polygons: f.use_smooth = True
+    tempel(rig, "Head", "ikal", (.045, .04, .038), .5)
 
 
 def tempel(rig, tulang, nama, warna, kasar, logam=0.0):
@@ -288,7 +311,6 @@ def pelengkap(h, rig, t, pakai):
         rz = hi.z + (.035 if penuh else .03) - dasar
         cy = (lo.y + hi.y) / 2 + .008
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1, location=(tengah.x, cy, dasar if not penuh else dasar + rz * .42), scale=(rx, ry, rz if not penuh else rz * .6))
-        import bmesh
         o = bpy.context.object; bm = bmesh.new(); bm.from_mesh(o.data)
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, -.62 if penuh else 0), plane_no=(0, 0, -1), clear_outer=True)
         if penuh:
@@ -308,23 +330,154 @@ def pelengkap(h, rig, t, pakai):
             bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=(tengah.x, cy - .012, zm + .075), scale=(rx + .004, ry + .012, .04)); tempel(rig, "Head", "kaca", (.03, .035, .04), .08)
     if "kacamata" in t:
         for s in (-1, 1):
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=1, location=(s * xm, ym - .012, zm - .003), scale=(.026, .005, .021)); tempel(rig, "Head", "lensa", (.02, .02, .025), .05)
+            if t["kacamata"] == "bening":
+                bpy.ops.mesh.primitive_torus_add(major_radius=.025, minor_radius=.0022, major_segments=20, minor_segments=6, location=(s * xm, ym - .012, zm - .003), rotation=(math.pi / 2, 0, 0)); tempel(rig, "Head", "bingkai", (.12, .08, .06), .3)
+            else:
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=10, radius=1, location=(s * xm, ym - .012, zm - .003), scale=(.026, .005, .021)); tempel(rig, "Head", "lensa", (.02, .02, .025), .05)
             bpy.ops.mesh.primitive_cube_add(size=1, location=(s * (xm + .036), ym + .035, zm + .006), scale=(.004, .1, .006)); tempel(rig, "Head", "gagang", (.03, .03, .03), .3)
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, ym - .014, zm + .006), scale=(.026, .004, .005)); tempel(rig, "Head", "jembatan", (.03, .03, .03), .3)
     if "topi" in t:
         o = pakai("clothes", "fedora01", "Clothes"); c, k = tekstur("clothes", "fedora01"); bahan(o, olah(c, lambda a: a * .45, 512), .8, k)
+    if "jam" in t:
+        tangan, siku = rig.data.bones["LeftHand"].head_local, rig.data.bones["LeftForeArm"].head_local; arah = (siku - tangan).normalized()
+        putar = arah.to_track_quat("Z", "Y").to_euler()
+        bpy.ops.mesh.primitive_torus_add(major_radius=.033, minor_radius=.006, location=tangan + arah * .035, rotation=putar); tempel(rig, "LeftForeArm", "tali", (.06, .05, .05), .7)
     if "tas" in t:  # ransel: badan tas dan kantong depan
         dada = rig.data.bones["Spine1"].head_local; y = max(v.co.y for v in h.data.vertices if abs(v.co.z - dada.z) < .08 and abs(v.co.x) < .1) + .07
         for dy, z, s in ((0, .02, (.145, .075, .2)), (.085, -.05, (.11, .03, .1))):
             bpy.ops.mesh.primitive_cube_add(size=2, location=(0, y + dy, dada.z + z), scale=s)
             o = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=False); o.modifiers.new("b", "BEVEL").width = .045 if dy == 0 else .025; o.modifiers["b"].segments = 4
             bpy.ops.object.modifier_apply(modifier="b"); tempel(rig, "Spine1", "tas", t["tas"], .8)
-    if "gitar" in t:
-        dada = rig.data.bones["Spine1"].head_local; y = max(v.co.y for v in h.data.vertices if abs(v.co.z - dada.z) < .08 and abs(v.co.x) < .1) + .085
-        for z, sx, sz in ((-.2, .17, .2), (.06, .13, .15), (.34, .05, .28)):
-            bpy.ops.mesh.primitive_cube_add(size=2, location=(z * -.18, y, dada.z + z), scale=(sx, .055, sz), rotation=(0, -.18, 0))
-            o = bpy.context.object; o.modifiers.new("b", "BEVEL").width = .1 if sx > .1 else .03; o.modifiers["b"].segments = 5
-            bpy.ops.object.modifier_apply(modifier="b"); tempel(rig, "Spine1", "gitar", (.05, .05, .06), .75)
+    kotak = lambda pos, uk, nama, warna, kasar=.7, tulang="Spine1", b=.004: (bpy.ops.mesh.primitive_cube_add(size=1, location=pos, scale=uk), bpy.ops.object.transform_apply(location=False, rotation=False), setattr(bpy.context.object.modifiers.new("b", "BEVEL"), "width", b), bpy.ops.object.modifier_apply(modifier="b"), tempel(rig, tulang, nama, warna, kasar))
+    baju = next((o for o in bpy.data.objects if "suit" in o.name.lower()), h)
+    def depan(x, z):  # titik permukaan baju di dada
+        k = baju.ray_cast(baju.matrix_world.inverted() @ Vector((x, -1, z)), Vector((0, 1, 0))); return (baju.matrix_world @ k[1]).y if k[0] else -.1
+    dd = rig.data.bones["Spine1"].head_local; bahu = rig.data.bones["LeftArm"].head_local; ping = rig.data.bones["Hips"].head_local
+    if "pet" in t:
+        rx, ry = (hi.x - lo.x) / 2 + .016, (hi.y - lo.y) / 2 + .014; cy = (lo.y + hi.y) / 2 + .006; dasar = zm + .036
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(tengah.x, cy, dasar), scale=(rx, ry, hi.z + .022 - dasar)); o = bpy.context.object
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, -1), clear_outer=True); bm.to_mesh(o.data); bm.free(); tempel(rig, "Head", "pet", t["pet"], .85)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=10, radius=1, location=(tengah.x, cy - ry * .78, dasar + .002), rotation=(.16, 0, 0), scale=(rx * .8, ry * .62, .006)); tempel(rig, "Head", "pet", t["pet"], .8)
+    if "kumis" in t:
+        for s in (-1, 1):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1, location=(s * .0125, ym - .004, zm - .056), rotation=(0, s * .32, s * -.35), scale=(.0165, .006, .0058)); tempel(rig, "Head", "kumis", t["kumis"], .8)
+    if "lencana" in t:
+        for s in (-1, 1):
+            z = dd.z + .1; kotak((s * bahu.x * .5, depan(s * bahu.x * .5, z) - .002, z), (.09, .012, .085), "saku", (.085, .1, .17), .85)
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=.006, location=(s * bahu.x * .5, depan(s * bahu.x * .5, z) - .01, z + .025)); tempel(rig, "Spine1", "kancing", (.8, .65, .25), .25, .8)
+            kotak((s * .15, ping.y - .03, ping.z + .06), (.05, .08, .09), "kantong", (.05, .05, .055), .5, "Hips", .012)
+        kotak((0, depan(0, ping.z + .06) - .004, ping.z + .065), (.05, .01, .036), "gesper", (.65, .6, .5), .25, "Hips")
+    if "kartu" in t:
+        z = dd.z + .02; kotak((0, depan(0, z) - .012, z), (.055, .004, .08), "kartu", (.92, .93, .95), .4)
+        for s in (-1, 1):
+            a, b = Vector((s * .055, depan(s * .055, dd.z + .2) - .006, dd.z + .2)), Vector((0, depan(0, z + .04) - .01, z + .045)); arah = b - a
+            for i in range(6):  # tali mengikuti lekuk dada
+                p, q = a + arah * i / 6, a + arah * (i + 1) / 6; p.y = depan(p.x, p.z) - .005; q.y = depan(q.x, q.z) - .005; m = (p + q) / 2
+                bpy.ops.mesh.primitive_cube_add(size=1, location=m, rotation=(q - p).to_track_quat("Z", "Y").to_euler(), scale=(.011, .003, (q - p).length * 1.08)); tempel(rig, "Spine1", "tali", (.1, .18, .42), .7)
+    if "selempang" in t:
+        kotak((-bahu.x * 1.02 - .02, ping.y, ping.z - .03), (.07, .24, .24), "tas", t["selempang"], .55, "Hips", .025); sabuk(h, rig, t["selempang"])
+    if "tali_dada" in t: sabuk(h, rig, t["tali_dada"])
+    if "helm_tangan" in t:
+        p = rig.data.bones["RightHand"].head_local + Vector((.0, -.05, -.1))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=18, radius=1, location=p, scale=(.125, .145, .135)); tempel(rig, "RightHand", "helmtangan", (.07, .07, .08), .2)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=1, location=p + Vector((0, -.022, .012)), scale=(.108, .13, .07)); tempel(rig, "RightHand", "helmtangan", (.22, .25, .3), .05)
+    if "hijab" in t: hijab(h, rig, t["hijab"], zm)
+    if "celemek" in t: celemek(baju, rig, t["celemek"])
+    if "stik" in t:
+        tangan, jari = rig.data.bones["RightHand"].head_local, rig.data.bones["RightFingerBase"].head_local; pegang = tangan.lerp(jari, .9) + Vector((0, -.012, -.02))
+        for a in (-.1, .12):
+            bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=.0075, radius2=.004, depth=.4, location=pegang + Vector((a * .06, -.09, a * .1)), rotation=(math.pi / 2 + a, 0, a)); tempel(rig, "RightHand", "stik", (.82, .66, .42), .5)
+    if "gitar" in t: gitar(h, rig, t["gitar"] == "bas")
+
+
+def gitar(h, rig, bas):
+    """Gitar akustik atau bas disandang di punggung, leher serong ke atas, dengan tali di dada."""
+    dada = rig.data.bones["Spine1"].head_local; y = max(v.co.y for v in h.data.vertices if abs(v.co.z - dada.z) < .12 and abs(v.co.x) < .12) + (.055 if bas else .085)
+    P = Matrix.Translation((0, y, dada.z - .1)) @ Matrix.Rotation(-.5, 4, "Y"); tebal = .021 if bas else .048
+    def lempeng(titik, tb, yy, warna, kasar, nama="gitar"):
+        bm = bmesh.new(); f = bm.faces.new([bm.verts.new((a, yy - tb, b)) for a, b in titik]); e = bmesh.ops.extrude_face_region(bm, geom=[f])
+        bmesh.ops.translate(bm, vec=(0, 2 * tb, 0), verts=[v for v in e["geom"] if isinstance(v, bmesh.types.BMVert)]); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        d = bpy.data.meshes.new(nama); bm.to_mesh(d); bm.free(); o = bpy.data.objects.new(nama, d); bpy.context.collection.objects.link(o); o.matrix_world = P
+        bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; return tempel(rig, "Spine1", nama, warna, kasar)
+    def badan(k):
+        n = []
+        for i in range(40):
+            a = i / 40 * 2 * math.pi; z = -math.cos(a)
+            lebar = (.15 + .035 * math.cos(a) - .045 * math.exp(-((z - .15) / .28) ** 2)) if not bas else (.135 + .02 * math.cos(a) - .03 * math.exp(-((z - .1) / .3) ** 2))
+            n.append((math.sin(a) * lebar * 1.12 * k, z * (.22 if not bas else .2) * k))
+        return n
+    # punggung alat menempel di badan; muka (papan suara) menghadap ke luar
+    lempeng(badan(1), tebal, 0, (.24, .09, .04), .25); lempeng(badan(.985), .002, tebal, (.36, .14, .05), .2); lempeng(badan(.8), .002, tebal + .0015, (.72, .36, .1), .2)
+    if bas: lempeng([(-.075, -.13), (.06, -.13), (.085, .02), (.05, .13), (-.03, .13), (-.06, 0)], .0015, tebal + .003, (.3, .06, .04), .3)
+    else: lempeng([(math.cos(a / 24 * 6.2832) * .042, math.sin(a / 24 * 6.2832) * .042 + .05) for a in range(24)], .001, tebal + .003, (.03, .02, .015), .6)
+    pj = .62 if bas else .47; w = .02 if bas else .026
+    lempeng([(-w, .1), (w, .1), (w * .8, .2 + pj), (-w * .8, .2 + pj)], .009, tebal + .008, (.12, .06, .04), .4)
+    lempeng([(-w * 1.1, .2 + pj), (w * 1.1, .2 + pj), (w * 1.6, .36 + pj), (-w * 1.3, .37 + pj)], .007, tebal + .004, (.7, .5, .28) if bas else (.2, .09, .05), .35)
+    lempeng([(-.05, -.12), (.05, -.12), (.05, -.1), (-.05, -.1)], .006, tebal + .005, (.75, .75, .77) if bas else (.1, .05, .03), .3)
+    for i in range(4 if bas else 6):
+        x = (i - (1.5 if bas else 2.5)) * w * (.42 if bas else .3); lempeng([(x - .0008, -.11), (x + .0008, -.11), (x + .0008, .2 + pj), (x - .0008, .2 + pj)], .0006, tebal + .019, (.8, .8, .78), .25)
+        s = -1 if bas or i < 3 else 1; z = .225 + pj + (i if bas else i % 3) * .035
+        lempeng([(s * w, z), (s * (w + .03), z), (s * (w + .03), z + .013), (s * w, z + .013)], .004, tebal + .004, (.8, .8, .8), .2)
+    sabuk(h, rig, (.3, .2, .12))
+
+
+def sabuk(h, rig, warna):
+    """Tali menyilang dada, dari pundak kiri ke pinggang kanan, mengikuti permukaan baju."""
+    from mathutils.bvhtree import BVHTree
+    dada = rig.data.bones["Spine1"].head_local; lengan = rig.data.bones["LeftArm"].head_local; bm = bmesh.new()
+    pohon = BVHTree.FromObject(next((o for o in bpy.data.objects if "suit" in o.name.lower()), h), bpy.context.evaluated_depsgraph_get())
+    poros = Vector((0, dada.y, dada.z + .04)); atas = Vector((lengan.x * .55, 0, lengan.z + .02 - poros.z)).normalized(); lama = None
+    for i in range(41):
+        a = i / 40 * 2 * math.pi; arah = atas * math.cos(a) + Vector((0, -1, 0)) * math.sin(a); kena = pohon.ray_cast(poros + arah * .6, -arah)[0]
+        if kena is None: continue
+        q = kena + arah * .012; sisi = atas.cross(Vector((0, -1, 0))).normalized() * .022; kini = (bm.verts.new(q - sisi), bm.verts.new(q + sisi))
+        if lama: bm.faces.new((lama[0], lama[1], kini[1], kini[0]))
+        lama = kini
+    d = bpy.data.meshes.new("tali"); bm.to_mesh(d); bm.free(); o = bpy.data.objects.new("tali", d); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; o.modifiers.new("t", "SOLIDIFY").thickness = .004; bpy.ops.object.modifier_apply(modifier="t"); tempel(rig, "Spine1", "tali", warna, .8)
+
+
+
+def hijab(h, rig, warna, zm):
+    """Kerudung: salinan kulit kepala sampai dada atas, dihaluskan dan digembungkan, dengan lubang muka."""
+    bahu = rig.data.bones["LeftArm"].head_local; r = h.copy(); r.data = h.data.copy(); r.name = "hijab"; bpy.context.collection.objects.link(r)
+    grup = h.vertex_groups["body"].index; badan = {v.index for v in h.data.vertices if any(g.group == grup for g in v.groups)}
+    bm = bmesh.new(); bm.from_mesh(r.data); bm.verts.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.index not in badan or v.co.z < bahu.z - .075 or abs(v.co.x) > bahu.x * 1.02], context="VERTS")
+    muka = min(v.co.y for v in bm.verts)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < muka + .1 and (f.calc_center_median().x / .06) ** 2 + ((f.calc_center_median().z - zm + .03) / .082) ** 2 < 1], context="FACES")
+    for v in list(bm.verts):
+        if not v.link_faces: bm.verts.remove(v)
+    for _ in range(14): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    for v in bm.verts:
+        t = np.clip((zm - .06 - v.co.z) / .16, 0, 1); v.co += v.normal * (.017 + .02 * t + .004 * math.sin(v.co.z * 130 + v.co.x * 34) * t)
+    bm.to_mesh(r.data); bm.free()
+    r.data.materials.clear(); m = bpy.data.materials.new("hijab"); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in warna], 1); b.inputs["Roughness"].default_value = .9; r.data.materials.append(m)
+    bpy.ops.object.select_all(action="DESELECT"); r.select_set(True); bpy.context.view_layer.objects.active = r
+    k = r.modifiers.new("tebal", "SOLIDIFY"); k.thickness = .008; bpy.ops.object.modifier_move_to_index(modifier="tebal", index=0); bpy.ops.object.modifier_apply(modifier="tebal")
+
+
+def celemek(baju, rig, warna):
+    """Celemek: bidang dada dari salinan baju, rok lurus sampai lutut, dan ikatan pinggang."""
+    ping, dada = rig.data.bones["Hips"].head_local, rig.data.bones["Spine1"].head_local; r = baju.copy(); r.data = baju.data.copy(); r.name = "celemek"; bpy.context.collection.objects.link(r)
+    lutut = rig.data.bones["LeftLeg"].head_local.z; bm = bmesh.new(); bm.from_mesh(r.data)
+    for titik, arah in (((.105, 0, 0), (1, 0, 0)), ((-.105, 0, 0), (-1, 0, 0)), ((0, 0, dada.z + .11), (0, 0, 1)), ((0, 0, ping.z + .05), (0, 0, -1)), ((0, dada.y, 0), (0, 1, 0))):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=titik, plane_no=arah, clear_outer=True)
+    bm.normal_update()
+    for v in bm.verts: v.co += v.normal * .008
+    bm.to_mesh(r.data); bm.free(); r.data.materials.clear(); m = bpy.data.materials.new("celemek"); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"); b.inputs["Base Color"].default_value = (*[c ** 2.2 for c in warna], 1); b.inputs["Roughness"].default_value = .9; r.data.materials.append(m)
+    lebar = max(abs(v.co.x) for v in baju.data.vertices if abs(v.co.z - ping.z) < .04) + .012; tebal = (max(v.co.y for v in baju.data.vertices if abs(v.co.z - ping.z) < .04) - min(v.co.y for v in baju.data.vertices if abs(v.co.z - ping.z) < .04)) / 2 + .016; cy = sum(v.co.y for v in baju.data.vertices if abs(v.co.z - ping.z) < .04) / max(1, sum(1 for v in baju.data.vertices if abs(v.co.z - ping.z) < .04))
+    bm = bmesh.new(); lama = None
+    for i in range(8):
+        e = i / 7; z = ping.z + .075 + (lutut + .06 - ping.z - .075) * e; k = .88 + .3 * e ** .7
+        kini = [bm.verts.new((math.sin(a) * lebar * k, cy - math.cos(a) * tebal * k * (1 + .1 * e), z)) for a in np.linspace(-2.6, 2.6, 33)]
+        if lama: [bm.faces.new((lama[j], lama[j + 1], kini[j + 1], kini[j])) for j in range(32)]
+        lama = kini
+    d = bpy.data.meshes.new("rok"); bm.to_mesh(d); bm.free(); o = bpy.data.objects.new("rok", d); bpy.context.collection.objects.link(o)
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; o.modifiers.new("t", "SOLIDIFY").thickness = .005; bpy.ops.object.modifier_apply(modifier="t"); tempel(rig, "Hips", "rok", warna, .9)
+    for s in (-1, 1):  # simpul
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=1, location=(s * .03, cy - tebal * .95 - .01, ping.z + .07), rotation=(0, s * .3, 0), scale=(.03, .01, .014)); tempel(rig, "Hips", "simpul", [c * 1.25 for c in warna], .9)
 
 
 def genggam(h):
@@ -375,6 +528,68 @@ def genggam(h):
     buang(kepal, lambda d: not d); buang(terbuka, lambda d: not d); buang(h, lambda d: d)
 
 
+KEPALA = 1.32  # sama dengan Orang.KEPALA di game
+
+
+def mata_kartun(rig, ma, muka, warna):
+    """Bola mata besar dengan iris cokelat yang digambar sendiri, ditambah kelopak atas sewarna kulit."""
+    y, x = np.mgrid[-1:1:256j, -1:1:256j]; y = -y; d = np.hypot(x, y * 1.12 + .02); a = np.ones((256, 256, 3)) * np.array([.96, .955, .94])
+    tepi = lambda j, l=.02: np.clip((j - d) / l + .5, 0, 1)[..., None]
+    iris = np.array([.33, .17, .08]) * (1.25 - .75 * np.clip(y / .5 + .4, 0, 1))[..., None]
+    a = a * (1 - tepi(.6)) + np.array([.1, .05, .03]) * tepi(.6); a = a * (1 - tepi(.53, .06)) + iris * tepi(.53, .06); a = a * (1 - tepi(.29)) + .015 * tepi(.29)
+    for px, py, j in ((.17, .2, .11), (-.16, -.18, .05)):
+        k = np.clip((j - np.hypot(x - px, y - py)) / .03 + .5, 0, 1)[..., None]; a = a * (1 - k) + k
+    a *= (1 - .35 * np.clip((y - .35) / .5, 0, 1))[..., None]
+    n = os.path.join(TMP, "mata_kartun.png"); Image.fromarray((a * 255).astype("uint8")).save(n); hasil = []
+    R = np.array([.0205, .0125, .0245])
+    for e in ma:
+        s = np.sign(e[0]); pusat = (e[0] + s * .0015, muka + .0085, e[2] - .001)
+        for nama, k, potong in (("bolamata", 1, None), ("kelopak", 1.07, .5), ("bulu", 1.1, .42)):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=28, ring_count=18, radius=1); o = bpy.context.object; bm = bmesh.new(); bm.from_mesh(o.data)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > .55], context="VERTS")
+            if potong is not None:
+                arah = Vector((s * .18, 0, 1)); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=arah * potong, plane_no=-arah, clear_outer=True)
+                if nama == "bulu": bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=arah * (potong + .13), plane_no=arah, clear_outer=True)
+            uv = bm.loops.layers.uv.verify()
+            for f in bm.faces:
+                for l in f.loops: l[uv].uv = (l.vert.co.x / 2 + .5, l.vert.co.z / 2 + .5)
+            bm.to_mesh(o.data); bm.free(); o.scale = R * k; o.location = pusat
+            tempel(rig, "Head", nama, warna if nama == "kelopak" else (.05, .04, .04), .45 if nama == "kelopak" else .6)
+            if nama == "bolamata": o.data.materials.clear(); bahan(o, n, .1)
+
+
+def kartun(h, rig):
+    """Gaya kartun 3D untuk semua tokoh: kepala dan mata besar, alis tebal, hidung kecil, senyum tipis. Berlaku ke semua benda di kepala."""
+    mata = next(o for o in bpy.data.objects if "low-poly" in o.name); em = np.array([v.co for v in mata.data.vertices])
+    ma = [em[em[:, 0] * s > 0].mean(0) for s in (1, -1)]; zm = ma[0][2]; muka = em[:, 1].min(); xm = abs(ma[0][0])
+    for o in [o for o in bpy.data.objects if o is mata or "eyelash" in o.name]: bpy.data.objects.remove(o)
+    kulit = np.array([v.co for v in h.data.vertices]); wajah = kulit[(np.abs(kulit[:, 0]) < .012) & (kulit[:, 2] < zm) & (kulit[:, 2] > zm - .06)]
+    hidung = wajah[wajah[:, 1].argmin()]
+    im = np.asarray(Image.open(h["gambar"]).convert("RGB")).astype(float) / 255; uv = h.data.uv_layers.active.data; pipi = Vector((xm * 1.2, muka + .015, zm - .035))
+    dekat = min(h.data.loops, key=lambda l: (h.data.vertices[l.vertex_index].co - pipi).length); u = uv[dekat.index].uv
+    mata_kartun(rig, ma, muka, im[int((1 - u[1]) * (im.shape[0] - 1)), int(u[0] * (im.shape[1] - 1))] * .93)
+    leher = np.array(rig.data.bones["Head"].head_local)
+    bola = lambda c, p, j: np.exp(-(((c - p) / j) ** 2).sum(1))[:, None]
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and o.name != "gitar"]:
+        n = len(o.data.vertices); c = np.empty(n * 3); o.data.vertices.foreach_get("co", c); c = c.reshape(-1, 3)
+        g = o.vertex_groups.get("Head"); w = np.zeros((n, 1))
+        if g:
+            for v in o.data.vertices:
+                for x in v.groups:
+                    if x.group == g.index: w[v.index] = x.weight
+        a = c.copy()
+        if "eyebrow" in o.name: a[:, 2] = zm + .034 + (a[:, 2] - zm - .02) * 1.5; a[:, 1] -= .006
+        if o.name.startswith(("bingkai", "jembatan", "gagang", "lensa")): a[:, 1] -= .008
+        if o.name.startswith(("bingkai", "lensa")):
+            e = c.mean(0); a = a + (c - e) * np.array([.12, 0, .3])
+        if o is h:
+            a += (hidung + np.array([0, .012, .004]) - c) * np.array([.1, .3, .22]) * bola(c, hidung, .02) * w  # hidung lebih kecil dan bulat
+            for s in (1, -1): a += np.array([s * .005, .001, .009]) * bola(c, np.array([s * xm * .78, muka + .012, zm - .069]), .011) * w  # ujung bibir naik
+            for s in (1, -1): a += np.array([s * .008, -.003, 0]) * bola(c, np.array([s * xm * 1.35, muka + .025, zm - .05]), .03) * w  # pipi
+        a = leher + (a - leher) * (1 + (KEPALA - 1) * w) + np.array([0, 0, .018]) * w
+        o.data.vertices.foreach_set("co", a.ravel()); o.data.update()
+
+
 def buat(nama):
     t = TOKOH[nama]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
     h = HumanService.create_human(macro_detail_dict=dict(gender=float(t["g"]), age=t["u"], muscle=t["m"], weight=t["w"], proportions=.6, height=t["t"], cupsize=.5, firmness=.5, race=dict(asian=1.0, caucasian=0.0, african=0.0)))
@@ -385,7 +600,10 @@ def buat(nama):
         return HumanService.add_mhclo_asset(os.path.join(d, next(f for f in os.listdir(d) if f.endswith(".mhclo"))), h, asset_type=tipe, subdiv_levels=0, material_type="NONE", **k)
     abu = lambda a: a @ np.array([.3, .59, .11])
     kulit = np.array(t["tan"])
-    d = os.path.join(MH, "skins", t["kulit"]); bahan(h, olah(os.path.join(d, next(f for f in sorted(os.listdir(d)) if f.endswith(".png"))), lambda a: a * kulit * 1.08), .55)
+    def halus(a):  # kulit kartun: pori dan noda dihaluskan, rona tetap
+        b = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(5))).astype(float) / 255
+        b = b * .85 + a * .15; return b + (b - b.mean(-1, keepdims=True)) * .18
+    d = os.path.join(MH, "skins", t["kulit"]); bahan(h, olah(os.path.join(d, next(f for f in sorted(os.listdir(d)) if f.endswith(".png"))), lambda a: halus(a) * kulit * 1.08), .42)
     b = pakai("clothes", t["baju"], "Clothes"); c, k = tekstur("clothes", t["baju"])
     def warnai(a):
         if "kaus" in t:  # paruh atas gambar adalah kaus; bawaannya bergambar logo, jadi diganti kain polos
@@ -393,14 +611,25 @@ def buat(nama):
             atas = (y < .43) | ((x > .725) & (y > .55) & (y < .88))
             kain = np.random.default_rng(3).normal(1, .035, a.shape[:2])
             a = np.where(atas[..., None], kain[..., None] * np.array(t["kaus"]), a)
+            if "garis" in t: a = np.where((atas & (y * 27 % 1 > .5))[..., None], kain[..., None] * np.array(t["garis"]), a)
             if "celana" in t: a = np.where(atas[..., None], a, (abu(a) / .42)[..., None] * np.array(t["celana"]))
             return a
+        if "kemeja1" in t:  # kemeja biru dan celana abu di gambar yang sama; dipisah dari kebiruannya
+            m = np.clip(((a[..., 2] - a[..., 0]) - .07) * 18, 0, 1)[..., None]; g = abu(a)[..., None]
+            return m * np.clip(g / .33, .4, 1.25) * np.array(t["kemeja1"]) + (1 - m) * np.clip(g / .3, .25, 1.6) * np.array(t["celana"])
         if "jaket" in t:
             s = (a[..., 2] - a[..., 0]) ; m = np.clip((.06 - s) * 14, 0, 1) * np.clip((abu(a) - .1) * 8, 0, 1)
-            return a * (1 - m[..., None]) + np.clip(abu(a) / .3, 0, 1.6)[..., None] * np.array(t["jaket"]) * m[..., None]
+            y, x = np.mgrid[0:a.shape[0], 0:a.shape[1]] / np.array([a.shape[0], a.shape[1]])[:, None, None]
+            g = abu(a); jins = (y > .55) & (x < .6)
+            a = a * (1 - m[..., None]) + np.clip(g / .3, 0, 1.6)[..., None] * np.array(t["jaket"]) * m[..., None]
+            if "celana" in t: a = np.where(jins[..., None], np.clip(g / .42, .3, 1.5)[..., None] * np.array(t["celana"]), a)
+            if "kemeja" in t:  # potongan kemeja dalam di gambar baju ini
+                dalam = ((x < .18) & (y > .12) & (y < .22)) | ((x > .57) & (x < .71) & (y < .32)) | ((x > .82) & (x < .96) & (y > .25) & (y < .57)) | ((x > .6) & (x < .81) & (y > .55) & (y < .635))
+                a = np.where(dalam[..., None], np.random.default_rng(5).normal(1, .03, g.shape)[..., None] * np.array(t["kemeja"]), a)
+            return a
         return a
     bahan(b, olah(c, warnai), .85, k)
-    s = pakai("clothes", t["sepatu"], "Clothes"); c, k = tekstur("clothes", t["sepatu"]); bahan(s, olah(c, None, 512), .6, k)
+    s = pakai("clothes", t["sepatu"], "Clothes"); c, k = tekstur("clothes", t["sepatu"]); bahan(s, olah(c, (lambda a: a * np.array([.62, .6, .62])) if "cokelat" in t else None, 512), .6, k)
     for n in t.get("pilihan", ()):  # semua model rambut ikut; game menampilkan satu
         r = pakai("hair", n, "Hair"); c, _ = tekstur("hair", n)
         def terang(a):
@@ -409,6 +638,7 @@ def buat(nama):
     if t.get("rambut"):
         r = pakai("hair", t["rambut"], "Hair"); c, _ = tekstur("hair", t["rambut"])
         bahan(r, olah(c, lambda a: (abu(a)[..., None] * np.array([1.5, 1.5, 1.45]) + .12) if t.get("uban") else abu(a)[..., None] * (np.array([.5, .47, .45]) if not t.get("hitam") else .3)), .5, None, True)
+        if "ikal" in t: ikal(r, rig, t["ikal"])
     for jenis, n, tipe in (("eyes", "low-poly", "Eyes"), ("eyebrows", "eyebrow001", "Eyebrows"), ("eyelashes", "eyelashes01", "Eyelashes")):
         o = pakai(jenis, n, tipe)
         c = os.path.join(MH, "eyes", "materials", "brown_eye.png") if jenis == "eyes" else tekstur(jenis, n)[0]
@@ -424,6 +654,7 @@ def buat(nama):
             for p in b.data.polygons:
                 x, y = np.mean([uv[l].uv for l in p.loop_indices], 0); y = 1 - y
                 p.material_index = 0 if y < .43 or (x > .725 and .55 < y < .88) else 1
+    kartun(h, rig)
     for o in [x for x in bpy.data.objects if x.type == "MESH"]:
         for p in o.data.polygons: p.use_smooth = True
         for m in list(o.modifiers):

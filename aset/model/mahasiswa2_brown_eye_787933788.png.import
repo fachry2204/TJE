@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnfk5qwc1fjxe"
-path="res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.ctex"
+path.s3tc="res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.s3tc.ctex"
+path.etc2="res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ebf0811679a597ee0d5e51867f641d6a"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://aset/model/mahasiswa2_brown_eye_787933788.png"
-dest_files=["res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.ctex"]
+dest_files=["res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.s3tc.ctex", "res://.godot/imported/mahasiswa2_brown_eye_787933788.png-e6ac51cd30694dc30fd4174b2dcc37ca.etc2.ctex"]
 
 [params]
 

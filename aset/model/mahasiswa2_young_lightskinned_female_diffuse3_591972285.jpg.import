@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://beihc4mxi2j5e"
-path="res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.ctex"
+path.s3tc="res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.s3tc.ctex"
+path.etc2="res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ec859fb37e53e295897c62b85efca52d"
@@ -14,7 +16,7 @@ generator_parameters={
 [deps]
 
 source_file="res://aset/model/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg"
-dest_files=["res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.ctex"]
+dest_files=["res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.s3tc.ctex", "res://.godot/imported/mahasiswa2_young_lightskinned_female_diffuse3_591972285.jpg-97b56fb86da09b649bd170165a3916b6.etc2.ctex"]
 
 [params]
 
