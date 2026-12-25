@@ -191,7 +191,7 @@ func set_jam(jam: float) -> void:
 			terang *= 1.0 - mendung * 0.45
 			_env.fog_light_color = Color("c4d3de").lerp(Color("e2b795"), sore)
 			_env.fog_light_energy = maxf(terang, 0.05) * 0.8
-			_env.ambient_light_energy = lerpf(a[5], b[5], t)
+			_env.ambient_light_energy = lerpf(a[5], b[5], t) * (1.0 + (1.0 - minf(terang, 1.0)) * (1.2 if ringan() else 0.0))
 			_env.ambient_light_sky_contribution = clampf(terang * 1.6, 0.25, 1.0)
 			_matahari.light_color = (a[3] as Color).lerp(b[3], t)
 			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.72 if ringan() else 1.0) * (1.0 - mendung * 0.85)

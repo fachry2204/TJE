@@ -66,6 +66,9 @@ func _ready() -> void:
 	# Simpanan dari peta lama bisa menunjuk tempat yang sekarang bukan jalan.
 	posisi = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
 	_taruh(raka, posisi)
+	if posisi.y < 600:  # dari trotoar utara, pandangan dibuka ke jalan dan halte
+		putar = PI
+		raka.rotation.y = 0.0
 	for alat: MeshInstance3D in [_palu, _meteran]:
 		raka.alat.add_child(alat)
 	_patok_kerja = _buat_patok()
