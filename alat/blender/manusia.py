@@ -418,7 +418,6 @@ def gitar(h, rig, bas):
         x = (i - (1.5 if bas else 2.5)) * w * (.42 if bas else .3); lempeng([(x - .0008, -.11), (x + .0008, -.11), (x + .0008, .2 + pj), (x - .0008, .2 + pj)], .0006, tebal + .019, (.8, .8, .78), .25)
         s = -1 if bas or i < 3 else 1; z = .225 + pj + (i if bas else i % 3) * .035
         lempeng([(s * w, z), (s * (w + .03), z), (s * (w + .03), z + .013), (s * w, z + .013)], .004, tebal + .004, (.8, .8, .8), .2)
-    sabuk(h, rig, (.3, .2, .12))
 
 
 def sabuk(h, rig, warna):
@@ -666,5 +665,6 @@ def buat(nama):
     print("TINGGI", nama, round(max(v.co.z for v in h.data.vertices), 2)); print("JADI", nama, sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH"), round(h.dimensions.z, 2), os.path.getsize(os.path.join(HASIL, nama + ".glb")) // 1024, "KB")
 
 
-with tempfile.TemporaryDirectory() as TMP:
+TMP = tempfile.mkdtemp()
+if __name__ == "__main__":
     for n in NAMA or TOKOH: buat(n)
