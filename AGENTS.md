@@ -1,1 +1,3 @@
 For any game-development task, load the `router` skill first and follow the skill it points to.
+
+Untuk setiap perubahan di TJE, sertakan bukti sebelum dan sesudah dalam laporan dan tampilkan gambarnya kepada Bang Fahri. Untuk perubahan visual, ambil tangkapan layar sebelum mengedit dan ulangi sesudahnya pada adegan, kamera, cahaya, resolusi, dan pengaturan render yang sama. Beri label revisi dan jelaskan perbedaan yang terlihat. Untuk perubahan nonvisual, gunakan tangkapan hasil uji atau gambar perbandingan data yang dapat diverifikasi. Jika bukti belum tersedia, tandai sebagai belum terverifikasi.

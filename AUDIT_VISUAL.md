@@ -25,3 +25,11 @@ Ada selisih warna yang perlu diuji ulang pada versi target. Di render lokal, hel
 ![Kamera warung dari trotoar](docs/audit-visual/warung.jpg)
 
 Dari depan warteg, awning dan isi toko memberi kedalaman di lantai dasar. Tepian atas papan warteg, laundry dan toko sepatu hampir segaris. Jendela dan unit AC di atasnya mengulang ritme yang sama. Mulai uji variasi tinggi kanopi dan posisi papan di deretan ini agar hasilnya langsung bisa dibandingkan dari tempat pemain berdiri. Beberapa NPC pada tangkapan lokal juga tampak putih, sehingga pemeriksaan material pada perangkat target patut didahulukan.
+
+## Sebelum dan sesudah pemasangan skill serta audit
+
+![Perbandingan isi repo pada 5513a99 dan eef8419](docs/audit-visual/ringkasan-repo.png)
+
+Pada revisi 5513a99 belum ada skill lokal Codex, laporan visual, atau gambar bukti audit di direktori tersebut. Pada eef8419 sudah tersedia 82 skill dan satu router, satu laporan, dan tiga gambar bukti. Angka dihitung dari daftar berkas Git pada kedua revisi.
+
+Gambar wajah, potret dialog, dan jalan di atas merekam **kondisi awal visual game**. Pasangan sesudah untuk masing-masing objek akan ditambahkan ketika perubahan visualnya sudah diterapkan dan dirender.
