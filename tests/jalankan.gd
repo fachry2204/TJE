@@ -515,6 +515,10 @@ func _init() -> void:
 		cek(kiri.all(func(g: int) -> bool: return g != 1), "halte %d: payung ditutup di bawah atap" % (2 if dua else 1)) if az.orang.all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "luar" or p.jalur.is_empty()) else null
 		az.queue_free()
 		lz.free()
+	Lahan.tingkat = 3
+	var teduh_uji := Antrean.new("utama1")
+	cek([Vector2(42, 21.7), Vector2(42, 19.4), Vector2(Halte.X1 - 3, 21), Vector2(52, 21)].all(teduh_uji._teduh) and not teduh_uji._teduh(Vector2(60, 21)), "jalur keluar, ramp, peron, dan zebra tengah semuanya beratap")
+	teduh_uji.free()
 	Lahan.kedua = false
 	Lahan.tingkat = 1
 

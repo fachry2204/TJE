@@ -293,6 +293,8 @@ func _dua() -> void:
 	d.jalanan._pengumuman.volume_db = 0.0
 	for n in 60: d.jalanan.putar_lagu(0.05, 3.0, 3.0)
 	if d.jalanan._lagu.volume_db > -50 or d.jalanan._pengumuman.volume_db > -50: await _salah("musik atau pengumuman terdengar di luar halte")
+	for t: Vector3 in [Vector3(Halte.X1 - 4, 2.5, 21), Vector3(42, 2, 19.4), Vector3(42, 2, 21.7), Halte.TENGAH_ZEBRA + Vector3(0, 2, 0), Halte._balik(Vector3(42, 2, 21.7))]:
+		if not d.kota.atap_dekat(t, 1.0).any(func(k: AABB) -> bool: return k.has_point(t)): await _salah("hujan tembus atap di %s" % t)
 	d.hud.jeda(); await jeda(0.2); d.hud.keluar.emit(); await jeda(0.6); await foto("11_menu_lanjut")
 	var k := Simpanan.muat()
 	if k == null or k.buka().size() != 4 or k.tempat["utama2"]["level"] != 7: await _salah("simpanan tidak cocok")

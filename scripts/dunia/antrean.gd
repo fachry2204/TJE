@@ -85,7 +85,8 @@ func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 			if q.keadaan == "luar":
 				p = q
 				break
-		(baris[p.sisi] as Array).erase(p)
+		for b: Array in baris.values():
+			b.erase(p)
 		orang.erase(p)
 		p.gambar.queue_free()
 	while orang.size() < jumlah:
@@ -245,7 +246,7 @@ func menyeberang() -> Array[Vector2]:
 ## Di bawah atap halte, kanopi ramp, atau kanopi trotoar.
 func _teduh(t: Vector2) -> bool:
 	if t.y > Halte.Z0 and t.y < Halte.Z1:
-		return Lahan.tingkat >= 2 and t.x < (Halte.X1 + 0.5 if t.y > 20.4 and t.x < Halte.LORONG_UJUNG else 53.3)
+		return Lahan.tingkat >= 3 and t.x < 53.3
 	return keadaan and baris.keys().any(func(s: int) -> bool: return absi(s) == 2 and keadaan.level_halte >= 3 and absf(t.x - pintu(s).x - 2.05) < 4.3 and absf(t.y - pintu(s).y) < 1.2)
 
 ## Tujuan penumpang mengikuti bus yang lewat di baris ini.

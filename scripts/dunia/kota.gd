@@ -28,6 +28,7 @@ var _lampu: Array[OmniLight3D] = []
 var halte: Dictionary = {}  ## id tempat: Halte
 var kontrakan: Ruang
 var bengkel := Node3D.new()
+var _peneduh: Array = []  ## [pemilik, kotak di ruang pemiliknya]; hujan tidak jatuh di bawah sisi atasnya
 var tenda := Node3D.new()  ## bagian bengkel yang pergi bersama Pak Dirman
 var bahan_bangunan := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
@@ -749,6 +750,22 @@ func _lencana(p: Vector3, r: float, putar: float, induk: Node3D = self) -> void:
 
 # ---------- Warung, tenda, jalanan ----------
 
+## Mendaftarkan atap. `a` dan `b` pojok berseberangan; ikut hilang bersama pemiliknya.
+func teduhi(a: Vector3, b: Vector3, milik: Node3D = self) -> void:
+	_peneduh.append([milik, AABB(a, b - a).abs()])
+
+## Atap di sekitar `p`, di ruang dunia.
+func atap_dekat(p: Vector3, jarak: float) -> Array[AABB]:
+	_peneduh = _peneduh.filter(func(a: Array) -> bool: return is_instance_valid(a[0]) and not a[0].is_queued_for_deletion())
+	var kotak := AABB(p - Vector3.ONE * jarak, Vector3.ONE * jarak * 2)
+	var h: Array[AABB] = []
+	for a: Array in _peneduh:
+		if a[0].is_visible_in_tree():
+			var k: AABB = a[0].global_transform * a[1]
+			if k.intersects(kotak):
+				h.append(k)
+	return h
+
 ## Tenda, kursi, dan tumpukan bahan Pak Dirman. Dunia memindahkannya mengikuti Lahan.dirman().
 func _bengkel() -> void:
 	var p := Perakit.new()
@@ -759,6 +776,7 @@ func _bengkel() -> void:
 	p.limas(t + Vector3(-0.2, 2.25, -0.1), t + Vector3(0.2, 2.95, 0.1), 1.6, Color("2b6cb3"), Color("4a8ad0"))
 	p.kotak(t + Vector3(0.95, 0, 0.1), Vector3(0.7, 0.65, 0.5), Color("8a6236"))
 	p.kotak(t + Vector3(0.95, 0.66, 0.1), Vector3(0.6, 0.02, 0.42), Color("eceadf"))
+	teduhi(t + Vector3(-1.75, 0, -1.65), t + Vector3(1.75, 2.3, 1.65), tenda)
 	_perabot("plastic_monobloc_chair_01", Vector3.ZERO, 0.0, 1.0, tenda)
 	tenda.add_child(p.jadi())
 	lampu_di(Vector3(0, 1.95, 0.075), 7, 1.6, Color("ffc987"), tenda)
@@ -833,6 +851,7 @@ func _kontrakan_luar() -> void:
 	t.kotak(Vector3(0, 2.85, -dalam / 2), Vector3(lebar * 3 + 0.9, 0.12, dalam + 0.3), Color("8d8a83"))
 	(isi["genteng"] as Perakit).limas(Vector3(-5.2, 2.92, -dalam / 2 - 0.1), Vector3(5.2, 4.75, -dalam / 2 + 0.1), 3.7, Color.WHITE, Color.WHITE)
 	(isi["genteng"] as Perakit).kotak(Vector3(0, 4.68, -dalam / 2), Vector3(10.5, 0.14, 0.34), Color("c98a6a"))
+	teduhi(o + Vector3(-9, 0, -dalam), o + Vector3(9, 2.9, 1.0))
 	kayu.kotak(Vector3(0, 2.8, 0.98), Vector3(17.6, 0.18, 0.04), KAYU)
 	p.silinder(Vector3(-8.8, 2.84, 1.06), Vector3(8.8, 2.84, 1.06), 0.07, 0.07, Color("b9bdb8"), 8)
 	p.kotak(Vector3(0, -0.02, 0.6), Vector3(16.8, 0.035, 1.1), Color("a89f90"))  # teras semen

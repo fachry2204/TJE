@@ -149,6 +149,7 @@ func _gambar(t: int, d: Array) -> void:
 		_tangga(p, t)
 	if t >= 3:
 		_atap(p, t)
+		_atap_keluar(p, kaca)
 	if t >= 3:
 		_papan_arah(p, X1 - 1.7)
 		_papan_arah(p, X0 + 9.3)
@@ -275,9 +276,7 @@ func _tangga(p: Perakit, t: int) -> void:
 		p.batang(Vector3(X1, LANTAI + g, ZK + L / 2), Vector3(X1, LANTAI + g, Z1), 0.05, KREM, 8)
 	if t < 3:
 		return
-	p.kotak(Vector3(X1 + 1.25, 3.62, 21.3), Vector3(2.5, 0.12, 1.75), TUA)
-	for z: float in [20.5, 22.1]:
-		p.kotak(Vector3(X1 + 2.4, 0.15, z), Vector3(0.1, 3.5, 0.1), ABU)
+	p.kotak(Vector3(X1 + 2.4, 3.42, 21.7), Vector3(0.12, 0.12, 2.4), TUA)  # gantungan papan KELUAR
 	for a: Array in [[ZR, PI / 2, "MASUK", Color("1f9d57")], [ZK, PI / 2, "KHUSUS KELUAR", Color("c8261c")], [ZR, -PI / 2, "KHUSUS MASUK", Color("c8261c")], [ZK, -PI / 2, "KELUAR", Color("1f9d57")]]:
 		var luar: bool = a[1] > 0
 		var g := _bidang(Vector3(X1 + (2.56 if luar else 0.1), 3.42, a[0]), a[1], Vector2(0.95, 0.2), a[3])
@@ -330,6 +329,22 @@ func _atap(p: Perakit, t: int) -> void:
 	for x: float in [-1.6, 1.6]:
 		for z: float in [-2.3, 2.3]:
 			p.kotak(TENGAH_ZEBRA + Vector3(x, 0.15, z), Vector3(0.18, 3.5, 0.18), ABU)
+
+## Atap bening jalur keluar, dari tangga sampai zebra cross, menempel ke atap ramp supaya pelatarannya tetap terang.
+func _atap_keluar(p: Perakit, kaca: Perakit) -> void:
+	const DALAM := 20.45
+	const LUAR := 22.95
+	const N := 7
+	for i in N + 1:
+		var x := lerpf(X1 + 0.4, LORONG_UJUNG - 0.2, float(i) / N)
+		p.kotak(Vector3(x, 0.15, 22.82), Vector3(0.14, 3.38, 0.14), ABU)
+		p.batang(Vector3(x, 3.68, DALAM), Vector3(x, 3.52, LUAR), 0.09, TUA)
+		_balok(x, 22.82, 0.14, 0.14)
+	p.batang(Vector3(X1, 3.52, LUAR), Vector3(LORONG_UJUNG, 3.52, LUAR), 0.11, TUA)
+	kaca.kotak(Vector3((X1 + LORONG_UJUNG) / 2, 3.64, (DALAM + LUAR) / 2), Vector3(LORONG_UJUNG - X1, 0.03, LUAR - DALAM + 0.1), Color(0.25, 0.55, 0.85, 0.5), Basis(Vector3.RIGHT, atan(0.16 / (LUAR - DALAM))))
+	kota.teduhi(Vector3(X0 - 0.4, 0, Z0 - 0.4), Vector3(X1 + 0.4, LANTAI + 3.3, Z1 + 0.4), _isi)
+	kota.teduhi(Vector3(X1, 0, ZR - 1.15), Vector3(LORONG_UJUNG + 0.2, 3.5, LUAR), _isi)
+	kota.teduhi(TENGAH_ZEBRA + Vector3(-1.75, 0, -2.45), TENGAH_ZEBRA + Vector3(1.75, 3.6, 2.45), _isi)
 
 func _dinding(p: Perakit, kaca: Perakit, t: int) -> void:
 	for sisi: float in [-1.0, 1.0]:
@@ -527,6 +542,7 @@ func _konter(p: Perakit) -> void:
 	_tulis("TIKET & ISI SALDO", Vector3(x, y + 0.45, z + 0.31), 1.45, 0.26, Color("9a1b22"))
 	p.batang(Vector3(x + 0.2, y, z - 0.38), Vector3(x + 0.2, y + 2.35, z - 0.38), 0.05, Color("d9dcdd"))
 	p.limas(Vector3(x + 0.05, y + 2.2, z - 0.5), Vector3(x + 0.35, y + 2.75, z - 0.2), 0.95, Color("d43d2a"), Color("f6eedc"))
+	kota.teduhi(Vector3(x - 0.9, 0, z - 1.1), Vector3(x + 1.3, 2.35, z + 0.6), _isi)
 	_balok(x, z, 1.8, 0.75)
 
 ## Gate berdiri di bekas loket: dua lorong masuk dan satu lorong keluar. Lv 1 satu lorong masuk masih tertutup.
@@ -596,6 +612,8 @@ func _listrik(p: Perakit) -> void:
 		kota.lampu_di(Vector3(x, 3.1, ZR), 7, 2.0, Color("dfeaff"), _isi)
 	for x: float in [42.5, 45.0, 47.5, TENGAH_ZEBRA.x]:
 		_led.kotak(Vector3(x, 3.56, ZR), Vector3(1.4, 0.06, 0.16), Color("fbfdff"))
+	for x: float in [X1 + 4, 44.0, 48.0]:
+		_led.kotak(Vector3(x, 3.44, 21.7), Vector3(1.4, 0.06, 0.16), Color("fbfdff"))
 	for q: Vector3 in [Vector3(45, 3.1, ZR), TENGAH_ZEBRA + Vector3(0, 3.1, 0)]:
 		kota.lampu_di(q, 7, 2.0, Color("dfeaff"), _isi)
 	for x: float in [X0 + 7.6, X0 + 14.2]:
@@ -954,6 +972,7 @@ func _wifi(p: Perakit, di: Vector3, putar: float) -> void:
 
 ## Atap bening di atas penumpang yang menunggu bus kecil di trotoar, supaya tidak menutupi kamera.
 func _kanopi(p: Perakit, kaca: Perakit, xa: float, xb: float, za: float, zb: float) -> void:
+	kota.teduhi(Vector3(xa, 0, za), Vector3(xb, 2.75, zb), _isi)
 	for i in 3:
 		var x := lerpf(xa + 0.2, xb - 0.2, i / 2.0)
 		p.kotak(Vector3(x, 0.15, za + 0.1), Vector3(0.12, 2.75, 0.12), TUA)
@@ -1096,7 +1115,7 @@ static func _menutup(p: Vector3, dari: Vector3, t: int) -> bool:
 	if t < 3:
 		return false
 	var di_atap := p.x > X0 - 0.2 and p.x < X1 + 0.2 and p.z > Z0 - 0.2 and p.z < Z1 + 0.2 and p.y > 4.0 and p.y < 5.7
-	if di_atap or (p.x > X1 and p.x < 53.6 and p.z > 18.0 and p.z < (22.2 if p.x < X1 + 2.6 else 20.6 if p.x < LORONG_UJUNG - 0.2 else 23.4) and p.y > 3.3 and p.y < 4.4):
+	if di_atap or (p.x > X1 and p.x < 53.6 and p.z > 18.0 and p.z < (23.1 if p.x < LORONG_UJUNG - 0.2 else 23.4) and p.y > 3.3 and p.y < 4.4):
 		return true
 	if t < 4:
 		return false

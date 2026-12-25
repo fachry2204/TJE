@@ -20,9 +20,13 @@ var _jeda_klakson := 5.0
 var _jeda_pilih := 0.0
 var _jeda_ojek := 4.0
 var _tirai: GPUParticles3D
+var _bahan_hujan := ShaderMaterial.new()
+var _kota: Kota
 
-func _init(lalin: Lalin) -> void:
+func _init(lalin: Lalin, kota: Kota) -> void:
 	_lalin = lalin
+	_kota = kota
+	_bahan_hujan.shader = load("res://aset/pbr/hujan.gdshader")
 	add_child(_klakson)
 	add_child(_pengumuman)
 	add_child(_lagu)
@@ -76,9 +80,14 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 	if _jeda_pilih <= 0:
 		_jeda_pilih = 0.25
 		_pilih_mesin(telinga)
+		if hujan > 0:
+			_teduhkan(telinga)
 	for i in JUMLAH_MESIN:
 		var k: Lalin.Kendaraan = _milik[i]
-		if k:
+		if k and not is_instance_valid(k.gambar):  # kendaraannya baru saja dihapus dari jalan
+			_milik[i] = null
+			_mesin[i].stop()
+		elif k:
 			_mesin[i].global_position = k.gambar.global_position + Vector3(0, 0.6, 0)
 			_mesin[i].pitch_scale = lerpf(0.62, 1.15, clampf(k.laju / 205.0, 0, 1))
 	_jeda_ojek -= delta
@@ -184,6 +193,22 @@ func sekali(induk: Node3D, nama: String, volume_db: float, nada := 1.0) -> void:
 	induk.add_child(p)
 	p.play()
 
+## Memberi tahu tirai hujan atap mana saja di sekitar pemain; yang terdekat didahulukan kalau lebih dari 24.
+func _teduhkan(telinga: Vector3) -> void:
+	var dekat_dulu := _kota.atap_dekat(telinga, 14.0)
+	var jauh := func(k: AABB) -> float: return telinga.distance_squared_to(telinga.clamp(k.position, k.end))
+	dekat_dulu.sort_custom(func(a: AABB, b: AABB) -> bool: return jauh.call(a) < jauh.call(b))
+	var kotak := PackedVector4Array()
+	var tinggi := PackedFloat32Array()
+	for k: AABB in dekat_dulu.slice(0, 24):
+		kotak.append(Vector4(k.position.x, k.position.z, k.end.x, k.end.z))
+		tinggi.append(k.end.y)
+	_bahan_hujan.set_shader_parameter("jumlah", kotak.size())
+	kotak.resize(24)
+	tinggi.resize(24)
+	_bahan_hujan.set_shader_parameter("atap", kotak)
+	_bahan_hujan.set_shader_parameter("tinggi", tinggi)
+
 func _buat_tirai() -> GPUParticles3D:
 	var g := GPUParticles3D.new()
 	g.amount = 900 if Kota.ringan() else 1800
@@ -203,11 +228,6 @@ func _buat_tirai() -> GPUParticles3D:
 	g.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.012, 0.5)
-	var b := StandardMaterial3D.new()
-	b.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	b.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	b.albedo_color = Color(0.8, 0.86, 0.92, 0.38)
-	q.material = b
+	q.material = _bahan_hujan
 	g.draw_pass_1 = q
 	return g

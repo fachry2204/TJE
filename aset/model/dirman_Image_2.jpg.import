@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b41p8g3lfub2i"
-path.s3tc="res://.godot/imported/dirman_mulut.png-256cf262b41cd2d5cf3c7101cd463297.s3tc.ctex"
-path.etc2="res://.godot/imported/dirman_mulut.png-256cf262b41cd2d5cf3c7101cd463297.etc2.ctex"
+uid="uid://rpwf5c7a7bto"
+path.s3tc="res://.godot/imported/dirman_Image_2.jpg-320a08fcf22305803ddcf085ce820cd5.s3tc.ctex"
+path.etc2="res://.godot/imported/dirman_Image_2.jpg-320a08fcf22305803ddcf085ce820cd5.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "3fa1f124f4d4c58c5812d0f4013f49a2"
+"md5": "6f9bc620902b593d3d011e4b03b0fcf8"
 }
 
 [deps]
 
-source_file="res://aset/model/dirman_mulut.png"
-dest_files=["res://.godot/imported/dirman_mulut.png-256cf262b41cd2d5cf3c7101cd463297.s3tc.ctex", "res://.godot/imported/dirman_mulut.png-256cf262b41cd2d5cf3c7101cd463297.etc2.ctex"]
+source_file="res://aset/model/dirman_Image_2.jpg"
+dest_files=["res://.godot/imported/dirman_Image_2.jpg-320a08fcf22305803ddcf085ce820cd5.s3tc.ctex", "res://.godot/imported/dirman_Image_2.jpg-320a08fcf22305803ddcf085ce820cd5.etc2.ctex"]
 
 [params]
 

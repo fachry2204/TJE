@@ -65,6 +65,7 @@ func buat(g: Dictionary, ke_utara := false) -> void:
 			dinding.kotak(Vector3(lerpf(-w / 2 + 0.12, w / 2 - 0.12, float(i) / g["jendela"]), dasar, 0.06), Vector3(0.24, puncak - dasar + 0.75, 0.16), k)
 		for i in lantai:
 			dinding.kotak(Vector3(0, dasar + i * t - 0.05, 0.05), Vector3(w, 0.24, 0.14), k)
+	_kota.teduhi(_ubah * Vector3(-w / 2, 0, -d), _ubah * Vector3(w / 2, dasar - 1.1, 0.0 if ke_utara else 1.2))
 	_lantai_dasar(g, w, d, dasar, cat)
 	if not ke_utara and g["isi"] != "kosong":
 		_rinci(g, w, d, dasar, t, puncak, cat)

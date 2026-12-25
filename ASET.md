@@ -14,6 +14,7 @@
 | `aset/suara/penumpang_sorak.ogg` | Rekaman dari pemilik proyek, suara penumpang saat preman berhasil diusir | Dari pemilik proyek |
 | `aset/suara/tahu_bulat.ogg` | Rekaman dari pemilik proyek, diputar pengeras suara mobil Tahu Bulat | Dari pemilik proyek |
 | `aset/model/ojol2.glb`, `aset/model/tamu1.glb`, `aset/model/tamu3.glb` | Dibuat pemilik proyek lewat Meshy, diringankan dan diberi rangka oleh `alat/blender/meshy.py` | Mengikuti paket Meshy pemilik. PERLU DICEK sebelum rilis |
+| `aset/model/dirman.glb` | Gambar acuan dan model 3D dibuat lewat Mable (akun pemilik proyek), wajah karangan; diringankan dan diberi rangka oleh `alat/blender/meshy.py` | Mengikuti ketentuan Mable, hasil milik pembuatnya. PERLU DICEK sebelum rilis |
 | Tokoh lain gaya baru di `aset/model` | Buatan sendiri, dipahat `alat/blender/tokoh.py`; tangan, kaki, dan rangka dari MakeHuman/MPFB | Milik proyek; MakeHuman CC0 |
 | Kendaraan di `aset/model`, termasuk `bus_kecil.glb` | Buatan sendiri, `alat/blender/kendaraan.py` | Milik proyek |
 | Tekstur lain di `aset/pbr` (asphalt_02, brown_planks_05, dan seterusnya), `aset/langit/*.hdr`, dan `aset/perabot` | Poly Haven, https://polyhaven.com, dicari dengan nama berkasnya | CC0 |

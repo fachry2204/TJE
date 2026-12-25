@@ -89,7 +89,7 @@ func _ready() -> void:
 	benda.add_child(preman)
 	benda.add_child(pejalan)
 	pejalan.siapkan(keadaan.posisi.x)
-	jalanan = SuaraKota.new(lalin)
+	jalanan = SuaraKota.new(lalin, kota)
 	add_child(jalanan)
 	jalanan.ramai_di(Kota.di(Lahan.LEHA.x, Lahan.LEHA.y, 1.5), -14)
 	jalanan.ramai_di(Kota.di(3290, 70, 1.5), -15)

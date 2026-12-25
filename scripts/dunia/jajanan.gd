@@ -84,6 +84,7 @@ func _roda(c: Vector3, r: float) -> void:
 func _payung(kaki: Vector3, r: float, a: Color, b: Color) -> void:
 	var p := _p("polos")
 	var puncak := kaki + Vector3(0, 2.62, 0)
+	_kota.teduhi(_o + kaki + Vector3(-r * 0.85, 0, -r * 0.85), _o + kaki + Vector3(r * 0.85, 2.1, r * 0.85))
 	p.batang(kaki, puncak, 0.04, ALU, 8)
 	p.bola(puncak, Vector3(0.05, 0.06, 0.05), a.darkened(0.3))
 	for i in 8:
@@ -227,6 +228,7 @@ func _gerobak(x: float, jenis: String, nama: String, cat: Color, penjual: String
 ## Terpal miring dengan rumbai: `a` pojok belakang atas, `b` pojok depan bawah.
 func _terpal(a: Vector3, b: Vector3, w1: Color, w2: Color) -> void:
 	var p := _p("polos")
+	_kota.teduhi(_o + Vector3(a.x, 0, a.z), _o + b)
 	var n := maxi(4, int((b.x - a.x) / 0.32))
 	for i in n:
 		var x0 := lerpf(a.x, b.x, float(i) / n)

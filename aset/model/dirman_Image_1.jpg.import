@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cyaeoe0rxs52w"
-path.s3tc="res://.godot/imported/dirman_mata.png-e774bf10505c02f545076cd73b995342.s3tc.ctex"
-path.etc2="res://.godot/imported/dirman_mata.png-e774bf10505c02f545076cd73b995342.etc2.ctex"
+uid="uid://b63fniuhrjs34"
+path.s3tc="res://.godot/imported/dirman_Image_1.jpg-d5060d0032352e05fafbb448f5e3ba33.s3tc.ctex"
+path.etc2="res://.godot/imported/dirman_Image_1.jpg-d5060d0032352e05fafbb448f5e3ba33.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "e3ed8f2abcca8c28ee54f038cc93e6a6"
+"md5": "eef574971917747de213c3fc4aa5dd69"
 }
 
 [deps]
 
-source_file="res://aset/model/dirman_mata.png"
-dest_files=["res://.godot/imported/dirman_mata.png-e774bf10505c02f545076cd73b995342.s3tc.ctex", "res://.godot/imported/dirman_mata.png-e774bf10505c02f545076cd73b995342.etc2.ctex"]
+source_file="res://aset/model/dirman_Image_1.jpg"
+dest_files=["res://.godot/imported/dirman_Image_1.jpg-d5060d0032352e05fafbb448f5e3ba33.s3tc.ctex", "res://.godot/imported/dirman_Image_1.jpg-d5060d0032352e05fafbb448f5e3ba33.etc2.ctex"]
 
 [params]
 
