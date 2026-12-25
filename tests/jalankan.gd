@@ -68,6 +68,16 @@ func _init() -> void:
 	var kf := Keadaan.new(); kf.sudah_mulai = true; kf.dekor = ["makanan"]; kf.naik(10)
 	cek(is_equal_approx(kf.masuk_hari, 150000 * 1.12), "mesin makanan menambah pemasukan")
 
+	var kc := Keadaan.new(); kc.sudah_mulai = true
+	cek(not kc.percepat(), "tidak ada proyek: tidak bisa dipercepat")
+	kc.bangun("tingkat")
+	var kas_lembur := kc.kas
+	cek(kc.percepat() and kc.kas == kas_lembur - 750000 and is_equal_approx(float(kc.proyek["selesai"]) - kc.sekarang(), 240), "lembur: bayar 15%, 8 jam jadi 4 jam")
+	for i in 3: kc.percepat()
+	cek(kc.cek_proyek() == "Peron dan ramp" and kc.level_halte == 2, "lembur berkali-kali: langsung jadi")
+	kc.bangun("sampah"); kc.kas = 0
+	cek(not kc.percepat() and kc.kas == 0, "uang kurang: tidak bisa lembur")
+
 	print("Bus")
 	k = Keadaan.new(); k.sudah_mulai = true; k.kas = 200000000
 	cek(not k.beli_bus("diesel") and k.beli_bus("kecil") and k.kapasitas() == 60, "halte belum tinggi: hanya bus kecil")
@@ -211,6 +221,12 @@ func _init() -> void:
 					titik.append(p + arah)
 		cek(sudah.keys().any(func(p: Vector2) -> bool: return p.x < 420) and (t == 1 or Lahan.tinggi(Vector2(800, 830)) == Halte.LANTAI), "tingkat %d: manager bisa masuk sampai ujung halte" % t)
 	Lahan.tingkat = 1
+	var tingkat_semula := Lahan.tingkat
+	Lahan.tingkat = 1
+	var dekat_dirman := Lahan.bisa_diinjak(Lahan.dirman() + Vector2(0, 35), []) and not Lahan.bisa_diinjak(Lahan.dirman(), []) and Lahan.dirman().x < 2010
+	Lahan.tingkat = 2
+	cek(dekat_dirman and Lahan.bisa_diinjak(Lahan.dirman() + Vector2(0, 35), []) and Lahan.bisa_diinjak(Vector2(1812, 815), []) and Lahan.dirman().x > 2120, "ramp jadi: Pak Dirman pindah ke seberang zebra cross, tempat lamanya kosong")
+	Lahan.tingkat = tingkat_semula
 	cek(Lahan.bisa_diinjak(Lahan.KONTRAKAN, []) and Lahan.bisa_diinjak(Lahan.RATNA, []) and Lahan.bisa_diinjak(Keadaan.new().posisi, []), "kontrakan dan Bu Ratna bisa didatangi")
 
 	print("Lalu lintas")

@@ -10,7 +10,8 @@ uniform vec3 malam = vec3(0.02, 0.03, 0.07);
 
 void sky() {
 	vec3 a = min(textureLod(siang, SKY_COORDS, 0.0).rgb * 0.95, vec3(2.6));
-	vec3 b = min(textureLod(senja, SKY_COORDS, 0.0).rgb * 0.62, vec3(2.6));
+	vec3 b = textureLod(senja, SKY_COORDS, 0.0).rgb * 0.7;
+	b = b / (1.0 + 1.9 * max(b.r, max(b.g, b.b))) * vec3(1.12, 0.94, 0.78);  // silau diredam supaya warna senjanya tidak jadi putih
 	float bawah = smoothstep(0.35, -0.1, EYEDIR.y);
 	vec3 awan = mix(mix(a, b, sore), vec3(0.42, 0.45, 0.48), mendung * 0.9);
 	COLOR = awan * terang * kuat + malam * (0.6 + bawah * vec3(1.6, 1.2, 0.9)) * (1.0 - terang);

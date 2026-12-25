@@ -45,6 +45,7 @@ var _hujan_tuju := 0.0
 var _hujan_ganti := 0.0  ## detik main sampai cuaca berubah
 var raka: Orang
 var ratna := Orang.new("ratna")
+var dirman := Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5)
 
 func _ready() -> void:
 	var lama := Simpanan.muat()
@@ -70,7 +71,7 @@ func _ready() -> void:
 	jalanan.ramai_di(Kota.di(Lalin.HALTE_X, 825, 2.0), -17)
 	hud.bicara.connect(suara.main.bind("tik", -20))
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
-	_taruh(Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5), Lahan.DIRMAN)
+	_taruh(dirman, Lahan.dirman())
 	_taruh(ratna, Lahan.RATNA)
 	# Simpanan dari peta lama bisa menunjuk tempat yang sekarang bukan jalan.
 	posisi = keadaan.posisi if Lahan.bisa_diinjak(keadaan.posisi, []) else Lahan.ZEBRA.get_center()
@@ -264,7 +265,7 @@ func _tertabrak(k: Lalin.Kendaraan) -> void:
 	var biaya := int(DataGame.nilai("jalanan", "biaya_rs/" + k.jenis))
 	# Dicatat dan disimpan sebelum adegan, supaya keluar dari game tidak menghapus tagihan.
 	keadaan.bayar(biaya)
-	posisi = Lahan.DIRMAN + Vector2(44, 10)
+	posisi = Lahan.dirman() + Vector2(44, 10)
 	_simpan()
 	jalanan.klakson(k)
 	suara.main("pukul", 0)
@@ -294,7 +295,7 @@ func _tertabrak(k: Lalin.Kendaraan) -> void:
 func _yang_dekat() -> String:
 	if _kursi >= 0:
 		return "warkop"
-	var calon := {"dirman": Lahan.DIRMAN, "leha": Lahan.LEHA, "ratna": Lahan.RATNA, "kontrakan": Lahan.KONTRAKAN}
+	var calon := {"dirman": Lahan.dirman(), "leha": Lahan.LEHA, "ratna": Lahan.RATNA, "kontrakan": Lahan.KONTRAKAN}
 	calon.merge(Lahan.JAJAN)
 	for i in Lahan.MEJA.size():
 		calon["kursi%d" % i] = Lahan.MEJA[i] + Lahan.KURSI
@@ -347,7 +348,7 @@ func _target() -> Array:
 		return ["Sudah malam. Pulang ke kontrakan", ke.call(Lahan.KONTRAKAN)]
 	var t := keadaan.tingkat_berikut()
 	if keadaan.proyek.is_empty() and not t.is_empty() and keadaan.kas >= int(t["biaya"]):
-		return ["Suruh Pak Dirman: " + str(t["nama"]), ke.call(Lahan.DIRMAN)]
+		return ["Suruh Pak Dirman: " + str(t["nama"]), ke.call(Lahan.dirman())]
 	if keadaan.pegawai.is_empty():
 		return ["Rekrut pegawai lewat Kelola (M)", Vector3.INF]
 	if not keadaan.proyek.is_empty():
@@ -361,6 +362,8 @@ func _target() -> Array:
 ## Menyamakan halte, pegawai, dan papan proyek dengan keadaan sekarang.
 func _segarkan() -> void:
 	kota.halte.bangun(keadaan.level_halte, keadaan.dekor.filter(func(id: String) -> bool: return keadaan.level_halte >= int(keadaan.info_dekor(id)["tingkat"])))
+	dirman.position = Kota.di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
+	kota.bengkel.position = dirman.position
 	kota.halte.atur_pegawai(keadaan.pegawai_bertahan())
 	lalin.atur_bus(keadaan.armada)
 	kota.halte.tandai_proyek("" if keadaan.proyek.is_empty() else "SEDANG DIBANGUN\n%s\nJadi %s" % [keadaan.nama_proyek(), keadaan.kapan_jadi()])
@@ -492,7 +495,7 @@ func _tutup_buku() -> void:
 	if _kursi >= 0:
 		_kursi = -1
 		raka.berdiri()
-	posisi = Lahan.DIRMAN + Vector2(44, 10) if di_tenda else Lahan.KONTRAKAN + Vector2(0, 20)
+	posisi = Lahan.dirman() + Vector2(44, 10) if di_tenda else Lahan.KONTRAKAN + Vector2(0, 20)
 	raka.position = Kota.di(posisi.x, posisi.y, Lahan.tinggi(posisi))
 	_pandang = raka.position
 	raka.rotation.y = 0.0

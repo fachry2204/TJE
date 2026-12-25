@@ -125,7 +125,10 @@ func _main() -> void:
 	await ke(Vector2(1300, 850)); await ke(Vector2(1700, 850)); await ke(Vector2(1812, 850)); await ketuk(KEY_F)
 	await jeda(0.3)
 	while d.hud._jendela == null: await ketuk(KEY_F)
-	await foto("06_kelola"); await klik("Suruh bangun"); await klik("Tutup"); await obrolan()
+	await foto("06_kelola"); await klik("Suruh bangun")
+	var selesai: float = d.keadaan.proyek["selesai"]
+	await klik("Percepat"); await foto("06b_percepat"); await klik("Tutup"); await obrolan()
+	if d.keadaan.proyek["selesai"] >= selesai: await _salah("lembur tidak mempercepat")
 	if d.keadaan.proyek.is_empty(): await _salah("proyek tidak jalan")
 	await ketuk(KEY_M)
 	await klik("Pegawai")

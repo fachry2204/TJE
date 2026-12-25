@@ -2,6 +2,7 @@
   "catatan": "Semua angka di sini angka permainan, bukan data asli.",
   "per_penumpang": 15000,
   "jam_per_putaran": 1.7,
+  "lembur": 0.15,
   "sewa_mingguan": 350000,
   "jam_ramai": [[5, 0.5], [6, 1.0], [7, 1.4], [9, 0.8], [11, 0.5], [15, 0.7], [16, 1.2], [17, 1.5], [19, 0.8], [21, 0.3], [22, 0.2]],
   "tingkat": [

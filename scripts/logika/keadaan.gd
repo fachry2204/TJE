@@ -202,8 +202,25 @@ func dekor_tersedia() -> Array:
 func komentar_fasilitas() -> Array:
 	return dekor.reduce(func(h: Array, id: String) -> Array: return h + info_dekor(id).get("komentar", []), [])
 
+func _info_proyek() -> Dictionary:
+	return {} if proyek.is_empty() else tingkat_berikut() if proyek["apa"] == "tingkat" else info_dekor(proyek["apa"])
+
 func nama_proyek() -> String:
-	return "" if proyek.is_empty() else str((tingkat_berikut() if proyek["apa"] == "tingkat" else info_dekor(proyek["apa"])).get("nama", ""))
+	return str(_info_proyek().get("nama", ""))
+
+func biaya_lembur() -> int:
+	return int(float(_info_proyek().get("biaya", 0)) * float(_halte["lembur"]))
+
+## Bayar lembur: sisa waktu tinggal separuh, dan yang tinggal sejam langsung jadi.
+func percepat() -> bool:
+	if proyek.is_empty() or kas < biaya_lembur():
+		return false
+	var sisa := float(proyek["selesai"]) - sekarang()
+	if sisa <= 0:
+		return false
+	bayar(biaya_lembur())
+	proyek["selesai"] = sekarang() + (sisa / 2 if sisa > 60 else 0.0)
+	return true
 
 ## `apa` = "tingkat" atau id dekorasi. false kalau uang kurang, Pak Dirman sibuk, atau belum boleh.
 func bangun(apa: String) -> bool:

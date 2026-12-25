@@ -3,13 +3,17 @@ class_name Lahan
 
 const METER := 40.0
 const LEBAR_DUNIA := 4000.0
-const DIRMAN := Vector2(1812, 815)
 const KONTRAKAN := Vector2(1570, 222)  ## depan pintu, di ujung gang
 const LEHA := Vector2(1865, 376)
 const LOKET := Vector2(1912, 824)  ## meja tiket sementara, sampai loket di dalam halte jadi
 const RATNA := Vector2(1978, 840)
 ## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
 static var tingkat := 1
+
+## Setelah ramp jadi, tenda dan material Pak Dirman pindah ke lahan kosong di seberang zebra cross, supaya jalan ke halte tidak sempit.
+static func dirman() -> Vector2:
+	return Vector2(1812, 815) if tingkat < 2 else Vector2(2330, 815)
+
 const ZEBRA := Rect2(2010, 440, 110, 775)
 const ZEBRA_KAMPUS := Rect2(170, 440, 110, 775)
 ## Simpang depan kampus: median terbuka dari BUKAAN.x sampai ujung halte yang membulat di BUKAAN.y.
@@ -36,7 +40,8 @@ const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(
 const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]
 const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
 const JAJAN := {"warkop": Vector2(3290, 82), "bubur": Vector2(960, 385), "esteh": Vector2(1290, 385), "gorengan": Vector2(1410, 385)}
-const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 880, 112, 24), Rect2(306, 772, 46, 110)]
+const HALANGAN: Array[Rect2] = [Rect2(306, 772, 46, 110)]
+const BENGKEL: Array[Rect2] = [Rect2(-30, -12, 60, 22), Rect2(-135, 65, 112, 24)]  ## kursi dan tumpukan bahan, dari titik dirman()
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
@@ -69,6 +74,9 @@ static func menyeberang_liar(p: Vector2) -> bool:
 static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r in HALANGAN + tambahan:
 		if r.has_point(p):
+			return false
+	for r in BENGKEL:
+		if r.has_point(p - dirman()):
 			return false
 	for m in PARKIR:
 		if absf(p.x - m.x) < 46 and absf(p.y - m.y) < 96:

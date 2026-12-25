@@ -24,6 +24,7 @@ var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
 var halte := Halte.new(self)
+var bengkel := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
 var _jam_langit := -9.0
 var _acak := RandomNumberGenerator.new()
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_gedung()
 	add_child(halte)
 	_warung()
+	_bengkel()
 	_jalanan()
 	set_jam(8.0)
 
@@ -144,7 +146,7 @@ func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987"), i
 
 ## Lampu halte lama dibuang sebelum halte dibangun ulang.
 func lupakan_lampu() -> void:
-	_lampu.assign(_lampu.filter(func(l: OmniLight3D) -> bool: return l.get_parent() == self))
+	_lampu.assign(_lampu.filter(func(l: OmniLight3D) -> bool: return not halte.is_ancestor_of(l)))
 
 func bahan_huruf() -> StandardMaterial3D:
 	if _bahan_huruf == null:
@@ -239,7 +241,7 @@ func set_jam(jam: float) -> void:
 			break
 	# Pagi dari timur, sore dari barat, dan rendah di ujung hari supaya bayangannya panjang.
 	var siang := clampf(1.0 - absf(jam - 12.0) / 6.5, 0, 1)
-	_matahari.rotation = Vector3(deg_to_rad(-14 - 46 * siang), deg_to_rad(clampf((12.0 - jam) * -11.0, -62, 62)), 0)
+	_matahari.rotation = Vector3(deg_to_rad(-14 - 46 * siang), deg_to_rad(clampf((12.0 - jam) * 14.0, -80, 80)), 0)
 	_env.sky_rotation.y = _matahari.rotation.y + PI + TAU * 0.6
 
 # ---------- Tanah ----------
@@ -581,12 +583,12 @@ func _segi(p: Perakit, pusat: Vector3, r: float, n: int, sisi: float, warna: Col
 		else:
 			p.segi4(pusat, a, b, pusat, warna)
 
-func _perabot(nama: String, p: Vector3, putar: float, skala := 1.0) -> void:
+func _perabot(nama: String, p: Vector3, putar: float, skala := 1.0, induk: Node3D = self) -> void:
 	var n: Node3D = (load("res://aset/perabot/%s/%s.gltf" % [nama, nama]) as PackedScene).instantiate()
 	n.position = p
 	n.rotation.y = putar
 	n.scale = Vector3.ONE * skala
-	add_child(n)
+	induk.add_child(n)
 
 func _neon_box(kunci: String, logo: String, pusat: Vector3, ukuran: Vector2, tebal: float) -> void:
 	var p := Perakit.new()
@@ -676,6 +678,29 @@ func _garis_atap(p: Perakit, x: float, z: float, w: float, d: float, depan: floa
 		p.segi4(Vector3(c, belakang, z - d), Vector3(a, belakang, z - d), Vector3(a, depan, z), Vector3(c, depan, z), k.darkened(0.3))
 		p.segi4(Vector3(a, depan, z), Vector3(c, depan, z), Vector3(c, depan - 0.22, z), Vector3(a, depan - 0.22, z), k)
 
+## Tenda, kursi, dan tumpukan bahan Pak Dirman. Dunia memindahkannya mengikuti Lahan.dirman().
+func _bengkel() -> void:
+	var p := Perakit.new()
+	var t := Vector3(0, 0, -0.075)
+	for x: float in [-1.5, 1.5]:
+		for z: float in [-0.9, 0.9]:
+			p.batang(t + Vector3(x, 0, z), t + Vector3(x, 2.25, z), 0.06, Color("b7bec1"))
+	p.limas(t + Vector3(-0.2, 2.25, -0.1), t + Vector3(0.2, 2.95, 0.1), 1.6, Color("2b6cb3"), Color("4a8ad0"))
+	p.kotak(t + Vector3(0.95, 0, 0.1), Vector3(0.7, 0.65, 0.5), Color("8a6236"))
+	p.kotak(t + Vector3(0.95, 0.66, 0.1), Vector3(0.6, 0.02, 0.42), Color("eceadf"))
+	_perabot("plastic_monobloc_chair_01", Vector3.ZERO, 0.0, 1.0, bengkel)
+	# tumpukan bahan
+	var b := Vector3(-2, 0, 1.95)
+	for i in 6:
+		p.kotak(b + Vector3(0.02 * i, i * 0.08, -0.05), Vector3(2.3, 0.07, 0.55), Color("b98a55") if i % 2 else Color("d1a56c"))
+	for i in 5:
+		p.batang(b + Vector3(-0.9 + i * 0.12, 0.5, 0.25), b + Vector3(1.0 + i * 0.05, 0.52, -0.3), 0.06, Color("8f959a"))
+	p.kotak(b + Vector3(0.75, 0.48, 0.05), Vector3(0.45, 0.28, 0.3), Color("c8261c"))
+	bengkel.add_child(p.jadi())
+	lampu_di(Vector3(0, 1.95, 0.075), 7, 1.6, Color("ffc987"), bengkel)
+	bengkel.position = di(Lahan.dirman().x, Lahan.dirman().y, 0.15)
+	add_child(bengkel)
+
 func _warung() -> void:
 	var p := Perakit.new()
 	var c := di(1735, 350, 0.15)
@@ -710,22 +735,6 @@ func _warung() -> void:
 	_tulis("KONTRAKAN MPOK LEHA", muka + Vector3(0, 2.51, 0.07), 1.75, 0.26, Color("9a1b22"))
 	lampu_di(muka + Vector3(0, 2.85, 0.5), 5, 1.4)
 	_padat.append(PackedFloat32Array([rumah.x - 2.4, rumah.x + 2.4, rumah.z - 2, rumah.z + 1.9, 3.4]))
-	# tenda Pak Dirman di median
-	var t := di(1812, 812, 0.15)
-	for x: float in [-1.5, 1.5]:
-		for z: float in [-0.9, 0.9]:
-			p.batang(t + Vector3(x, 0, z), t + Vector3(x, 2.25, z), 0.06, Color("b7bec1"))
-	p.limas(t + Vector3(-0.2, 2.25, -0.1), t + Vector3(0.2, 2.95, 0.1), 1.6, Color("2b6cb3"), Color("4a8ad0"))
-	p.kotak(t + Vector3(0.95, 0, 0.1), Vector3(0.7, 0.65, 0.5), Color("8a6236"))
-	p.kotak(t + Vector3(0.95, 0.66, 0.1), Vector3(0.6, 0.02, 0.42), Color("eceadf"))
-	_perabot("plastic_monobloc_chair_01", di(Lahan.DIRMAN.x, Lahan.DIRMAN.y, 0.15), 0.0)
-	# tumpukan bahan
-	var b := di(1732, 893, 0.15)
-	for i in 6:
-		p.kotak(b + Vector3(0.02 * i, i * 0.08, -0.05), Vector3(2.3, 0.07, 0.55), Color("b98a55") if i % 2 else Color("d1a56c"))
-	for i in 5:
-		p.batang(b + Vector3(-0.9 + i * 0.12, 0.5, 0.25), b + Vector3(1.0 + i * 0.05, 0.52, -0.3), 0.06, Color("8f959a"))
-	p.kotak(b + Vector3(0.75, 0.48, 0.05), Vector3(0.45, 0.28, 0.3), Color("c8261c"))
 	# gerobak kaki lima
 	for d: Array in [[960, "d8322a", "BUBUR AYAM"], [1290, "e8b21c", "ES TEH"], [1410, "2f6fb5", "GORENGAN"]]:
 		var g := di(d[0], 352, 0.15)
@@ -742,7 +751,6 @@ func _warung() -> void:
 		add_child(l)
 	pasang(p)
 	lampu_di(di(1735, 372, 2.2), 8)
-	lampu_di(di(1812, 818, 2.1), 7)
 
 ## Satu model tanaman digambar sekaligus di banyak tempat.
 func _tanam(nama: String, letak: Array[Transform3D]) -> void:

@@ -96,7 +96,18 @@ func _pesan(apa: String) -> void:
 	_k.bangun(apa)
 	_buka(_tab)
 
+## Baris paling atas selama Pak Dirman bekerja.
+func _lembur() -> void:
+	if _k.proyek.is_empty():
+		return
+	var sisa := maxi(0, ceili(float(_k.proyek["selesai"]) - _k.sekarang()))
+	var ket := "Selesai begitu jendela ini ditutup." if sisa == 0 else "Sisa %d jam %d menit. Bayar tukang lembur: sisa waktunya %s." % [sisa / 60, sisa % 60, "tinggal separuh" if sisa > 60 else "habis, langsung jadi"]
+	_baris("Percepat: " + _k.nama_proyek(), ket, "Percepat %s" % DataGame.rupiah(_k.biaya_lembur()), sisa > 0 and _k.kas >= _k.biaya_lembur(), func() -> void:
+		_k.percepat()
+		_buka(_tab))
+
 func _bangun() -> void:
+	_lembur()
 	var semua: Array = DataGame.ambil("halte")["tingkat"]
 	for i in range(1, semua.size()):
 		var t: Dictionary = semua[i]
@@ -111,6 +122,7 @@ func _bangun() -> void:
 			_baris(t["nama"], ket, "Nanti, berurutan")
 
 func _dekorasi() -> void:
+	_lembur()
 	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
 		var ket := "%s   %d jam kerja   Kepuasan +%d" % [DataGame.rupiah(int(d["biaya"])), int(d["jam"]), int(d["puas"])]
 		if d.has("tambah_hasil"):
