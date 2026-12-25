@@ -114,9 +114,10 @@ static func _angka(x: float) -> String:
 static func kecil(ci: CanvasItem, r: Rect2, lv: int) -> void:
 	_badan(ci, r, lv)
 	var l := _kotak_layar(r, lv)
-	var u := l.size.x / 2 - 7
-	for i in 8:  # layarnya hanya muat empat baris
-		ci.draw_texture_rect(_gambar(MENU[i][0]), Rect2(l.position + Vector2(5 + (i % 2) * (u + 4), 9 + (i / 2) * (u + 2)), Vector2(u, u)), false)
+	var u := minf(l.size.x / 2 - 5, l.size.y / 4 - 4)  # empat baris harus muat di layar
+	var tepi := (l.size - Vector2(u * 2 + 3, u * 4 + 9)) / 2
+	for i in 8:
+		ci.draw_texture_rect(_gambar(MENU[i][0]), Rect2(l.position + tepi + Vector2(i % 2, i / 2) * (u + 3), Vector2(u, u)), false)
 
 # ---------- Halaman ----------
 
