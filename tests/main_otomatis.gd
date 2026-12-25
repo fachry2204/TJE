@@ -298,7 +298,7 @@ func _dua() -> void:
 	if d.keadaan.tempat["utama2"]["orang"] <= naik + 1: await _salah("penumpang halte kedua tidak naik bus")
 	await foto("13_naik_dua")
 	if not d.jalanan._lagu.playing or d.jalanan._lagu.volume_db < -17: await _salah("musik halte tidak terdengar di dalam")
-	d.jalanan.dekat = "utama1"; d.jalanan._pengumuman.stop(); d.jalanan._umumkan("diesel", 1, "utama1")
+	d.jalanan.dekat = "utama1"; d.jalanan._pengumuman.stop(); d.jalanan._umumkan(d.lalin.lajur[2].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus")[0], 1, "utama1")
 	if not d.jalanan._pengumuman.stream.resource_path.contains("aset/suara/umum_"): await _salah("rute tidak diumumkan")
 	d.jalanan._pengumuman.stop(); d.jalanan._pengumuman.finished.emit()
 	if not d.jalanan._pengumuman.stream.resource_path.ends_with("umum_halte.ogg"): await _salah("pengumuman halte tidak menyusul")

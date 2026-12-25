@@ -423,13 +423,27 @@ func _init() -> void:
 	Lahan.tingkat = 1; Lahan.kedua = true; Lahan.tingkat = 1; Lahan.kedua = false
 
 	print("Pengumuman")
-	var kode := func(kunci: String, pukul: float, hl: bool) -> Array: return SuaraKota.rute_jalan(kunci, pukul, hl).map(func(rt: Dictionary) -> String: return rt["kode"])
+	var kode := func(kunci: String, pukul: float, hl: bool) -> Array: return Lalin.rute_jalan(kunci, pukul, hl).map(func(rt: Dictionary) -> String: return rt["kode"])
 	cek(kode.call("besar_timur", 8, false) == ["13", "13B", "L13E"] and kode.call("besar_timur", 8, true) == ["13", "13B", "13E"], "L13E hari kerja, 13E akhir pekan")
 	cek(kode.call("besar_barat", 23, false) == ["M13"] and kode.call("besar_barat", 3, true) == ["M13"] and kode.call("kecil_timur", 3, true) == ["JAK32", "JAK51"], "malam hanya M13")
 	var umum: Dictionary = DataGame.ambil("rute")["pengumuman"]
 	for kunci: String in umum:
 		for rt: Dictionary in umum[kunci]:
 			if not ResourceLoader.exists("res://aset/suara/umum_%s_%s.ogg" % [rt["kode"].to_lower(), kunci.get_slice("_", 1)]): cek(false, "suara pengumuman tidak ada: %s %s" % [kunci, rt["kode"]])
+
+	print("Papan LED")
+	var ll := Lalin.new(); ll.buka = ["utara", "selatan", "utama1"]; ll.siapkan(null, ["kecil", "diesel"], [2, 1])
+	var bus_ll: Array = ll.lajur.map(func(l: Array) -> Array: return l.filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus"))
+	var bk: Lalin.Kendaraan = bus_ll[0][0]; var bb: Lalin.Kendaraan = bus_ll[2][0]
+	cek(bk.rute["kode"].begins_with("JAK") and bb.rute["kode"].contains("13"), "bus kecil rute JAK, bus besar rute 13")
+	bk.s = ll._pemberhentian(bk, 1)[0][0] - 1000
+	var masih: Array = ll.jadwal("utara")[0]; bk.s += 800
+	var hampir: Array = ll.jadwal("utara")[0]; bk.s += 200; bk.henti = 5.0; bk.di = "utara"
+	cek(masih[0] == bk.rute and masih[1] > hampir[1] and hampir[1] > 0 and ll.jadwal("utara")[0][1] == 0 and ll.jadwal("utara")[1][1] == -1, "papan menghitung mundur sampai bus tiba")
+	cek(ll.jadwal("selatan").all(func(j: Array) -> bool: return j[1] == -1) and ll.jadwal("utama1").size() == 6, "papan hanya memuat bus yang ke halte itu")
+	ll.free()
+	var led := PapanLed._tulisan("13", 60, false); var led2 := PapanLed._tulisan("13 TEGAL MAMPANG VIA CIPULIR", 60, false)
+	cek(led.get_width() == 60 and led2.get_width() > 60 and led.get_image().get_data().count(255) > 60 * 16 * 1, "tulisan LED tergambar, yang panjang berjalan")
 
 	print("Kerumunan")
 	for searah: bool in [false, true]:

@@ -28,6 +28,7 @@ var _pandang := Vector3.ZERO
 var _jarak := JARAK_KAMERA
 var _sejak_putar := 9.0
 var _guncang := 0.0
+var _papan_jeda := 0.0
 var _toast_jeda := 0.0
 var _kursi := -1  ## kursi warkop yang diduduki, -1 = berdiri
 var _kunjungan := ""  ## yang sedang dijalani Bu Ratna, lihat Keadaan.kunjungan_berikut()
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_igram_sampai = keadaan.sekarang()
 	hud.potret_pemain(keadaan.tokoh)
 	lalin.buka = keadaan.buka()
+	_jam_jalan()
 	lalin.siapkan(benda, keadaan.armada, keadaan.arah_bus())
 	lalin.marah.connect(_dimarahi)
 	lalin.menabrak.connect(_tertabrak)
@@ -183,7 +185,13 @@ func _process(delta: float) -> void:
 		_dekat_halte = kini
 		_kembali()
 	jalanan.dekat = kini
-	jalanan.libur = (keadaan.hari - 1) % 7 >= 5  # hari 1 = Senin
+	_jam_jalan()
+	_papan_jeda -= delta
+	if _papan_jeda < 0:
+		_papan_jeda = 0.5
+		for w: PapanLed in get_tree().get_nodes_in_group("papan_led"):
+			if w.global_position.distance_to(raka.position) < 30:
+				w.segarkan(lalin.jadwal(w.di), keadaan.menit, keadaan.hari, jalanan.hujan > 0)
 	jalanan.pusat = Kota.di(Lahan.CERMIN.x - Halte.TENGAH * Lahan.METER if kini == "utama2" else Halte.TENGAH * Lahan.METER, 827, 4) if Keadaan.utama(kini) else Kota.di(Antrean.pintu(2 if kini == "utara" else -2).x * Lahan.METER, 390 if kini == "utara" else 1260, 3)
 	# Musik latar mengalah kalau musik halte terdengar, supaya dua lagu tidak bertabrakan.
 	var musik := jarak_halte(kini, posisi) if keadaan.hidup("musik") else INF
@@ -267,6 +275,10 @@ func _process(delta: float) -> void:
 		_interaksi(dekat)
 
 ## Yang orangnya bisa terlihat dihitung tiap gambar supaya jalannya mulus; yang lain bergiliran tiap tiga gambar.
+func _jam_jalan() -> void:
+	lalin.jam = fmod(keadaan.menit / 60.0, 24.0)
+	lalin.libur = (keadaan.hari - 1) % 7 >= 5  # hari 1 = Senin
+
 func _urus_antrean(delta: float) -> void:
 	var buka := keadaan.buka()
 	for i in buka.size():

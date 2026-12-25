@@ -39,6 +39,8 @@
           5,
           22
         ],
+        "tujuan": "Tegal Mampang",
+        "lewat": "Cipulir, Kebayoran Lama, Mayestik, Rawa Barat",
         "teks": "Perhatian. Bus koridor tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -47,6 +49,8 @@
           22,
           5
         ],
+        "tujuan": "Tegal Mampang",
+        "lewat": "Cipulir, Kebayoran Lama, Mayestik, Rawa Barat",
         "teks": "Perhatian. Bus malam, koridor em tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -55,6 +59,8 @@
           5,
           22
         ],
+        "tujuan": "Pancoran",
+        "lewat": "Cipulir, Kebayoran Lama, Mayestik, Rawa Barat",
         "teks": "Perhatian. Bus rute tiga belas be, tujuan Pancoran, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -64,6 +70,7 @@
           22
         ],
         "hari": "libur",
+        "tujuan": "Flyover Kuningan",
         "teks": "Perhatian. Bus rute tiga belas e, tujuan Flai ofer Kuningan, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -73,6 +80,8 @@
           22
         ],
         "hari": "kerja",
+        "tujuan": "Flyover Kuningan",
+        "lewat": "Ekspres",
         "teks": "Perhatian. Bus ekspres, rute el tiga belas e, tujuan Flai ofer Kuningan, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       }
     ],
@@ -83,6 +92,8 @@
           5,
           22
         ],
+        "tujuan": "CBD Ciledug",
+        "lewat": "Puri Beta",
         "teks": "Perhatian. Bus koridor tiga belas, tujuan si bi di Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -91,6 +102,8 @@
           22,
           5
         ],
+        "tujuan": "CBD Ciledug",
+        "lewat": "Puri Beta",
         "teks": "Perhatian. Bus malam, koridor em tiga belas, tujuan si bi di Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -99,6 +112,7 @@
           5,
           22
         ],
+        "tujuan": "Puri Beta",
         "teks": "Perhatian. Bus rute tiga belas be, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -108,6 +122,7 @@
           22
         ],
         "hari": "libur",
+        "tujuan": "Puri Beta",
         "teks": "Perhatian. Bus rute tiga belas e, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       },
       {
@@ -117,26 +132,32 @@
           22
         ],
         "hari": "kerja",
+        "tujuan": "Puri Beta",
+        "lewat": "Ekspres",
         "teks": "Perhatian. Bus ekspres, rute el tiga belas e, tujuan Puri Beta, telah tiba. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
       }
     ],
     "kecil_timur": [
       {
         "kode": "JAK32",
+        "tujuan": "Lebak Bulus",
         "teks": "Perhatian. Angkutan rute jak tiga puluh dua, tujuan Lebak Bulus, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
       },
       {
         "kode": "JAK51",
+        "tujuan": "St. Taman Kota",
         "teks": "Perhatian. Angkutan rute jak lima puluh satu, tujuan Stasiun Taman Kota, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
       }
     ],
     "kecil_barat": [
       {
         "kode": "JAK32",
+        "tujuan": "Petukangan Utara",
         "teks": "Perhatian. Angkutan rute jak tiga puluh dua, tujuan Petukangan Utara, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
       },
       {
         "kode": "JAK51",
+        "tujuan": "Petukangan Utara",
         "teks": "Perhatian. Angkutan rute jak lima puluh satu, tujuan Petukangan Utara, telah tiba. Naik dan turun di area luar halte. Mohon hati-hati melangkah."
       }
     ]
@@ -202,6 +223,12 @@
           "Kuningan"
         ]
       ]
-    }
+    },
+    "pesan": [
+      "Selamat datang di Halte {halte}",
+      "Dahulukan penumpang yang turun",
+      "Jaga barang bawaan Anda",
+      "Antre dengan tertib"
+    ]
   }
 }

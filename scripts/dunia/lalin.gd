@@ -36,7 +36,7 @@ static func henti_bawah(sisi: int) -> float:
 ## Halte yang sudah buka; bus hanya berhenti di sana. Bus besar mampir ke kedua halte utama.
 var buka: Array = ["utara", "selatan", "utama1"]
 
-signal bus_tiba(model: String, arah: int, di: String)
+signal bus_tiba(k: Kendaraan, arah: int, di: String)
 signal marah(k: Kendaraan)
 signal menabrak(k: Kendaraan)
 
@@ -49,10 +49,14 @@ class Kendaraan:
 	var laju := 0.0
 	var henti := -1.0  ## bus: sisa waktu di halte; -1 = sedang menuju halte berikutnya
 	var di := ""  ## bus: halte tempatnya sedang atau terakhir berhenti
+	var rute := {}  ## bus: isi data/rute.json "pengumuman", sama untuk LED, papan halte, dan pengeras suara
 	var ke := 0  ## bus: nomor halte berikutnya di sepanjang lajurnya
 	var gambar: Armada
 	var jeda_marah := 0.0
 
+var jam := 8.0
+var libur := false
+var _giliran := randi() % 5
 var _tahu_bulat := true  ## satu mobil Tahu Bulat selalu ada di jalan
 
 ## Jam berangkat dan pulang kerja: kendaraan merayap maju-berhenti di ruas depan halte sampai titik SUMBAT, lalu jalan cair lagi.
@@ -127,7 +131,48 @@ func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
 	if _induk:
 		k.gambar = _gambar(k, l)
 		_induk.add_child(k.gambar)
+	_beri_rute(k, l["arah"])
 	return k
+
+static func _rute(kecil: bool, arah: int, pukul: float, hari_libur: bool) -> Array:
+	return rute_jalan("%s_%s" % ["kecil" if kecil else "besar", "timur" if arah > 0 else "barat"], pukul, hari_libur)
+
+func _beri_rute(k: Kendaraan, arah: int) -> void:
+	if k.jenis != "bus":
+		return
+	var ada := _rute(di_bawah(k.model), arah, jam, libur)
+	_giliran += 1
+	k.rute = ada[_giliran % ada.size()]
+	if k.gambar:
+		k.gambar.tujuan(k.rute)
+
+## Rute yang beroperasi pada jam dan hari itu. Rute malam melewati tengah malam: [22, 5].
+static func rute_jalan(kunci: String, pukul: float, hari_libur: bool) -> Array:
+	return DataGame.ambil("rute")["pengumuman"][kunci].filter(func(r: Dictionary) -> bool:
+		var j: Array = r.get("jam", [0, 24])
+		var buka: bool = pukul >= j[0] and pukul < j[1] if j[0] < j[1] else pukul >= j[0] or pukul < j[1]
+		return buka and r.get("hari", "libur" if hari_libur else "kerja") == ("libur" if hari_libur else "kerja"))
+
+## Isi papan halte: [rute, menit game sampai tiba], yang terdekat dulu. 0 = sedang berhenti, -1 = busnya belum di jalan.
+func jadwal(di: String) -> Array:
+	var h := []
+	var per_menit: float = DataGame.nilai("ekonomi", "waktu/detik_per_jam") / 60.0
+	for arah: int in [1, -1] if Keadaan.utama(di) else [1 if di == "utara" else -1]:
+		var tiba := {}
+		var kecil := not Keadaan.utama(di)
+		for k: Kendaraan in lajur[LAJUR_BUS[arah * (2 if kecil else 1)]]:
+			if k.jenis != "bus":
+				continue
+			for x: Array in _pemberhentian(k, arah):
+				if x[1] == di and x[0] - k.s > -6:
+					var menit := 0 if k.henti > 0 and k.di == di else maxi(1, ceili((x[0] - k.s) / LAJUR[LAJUR_BUS[arah]]["laju"] / per_menit))
+					tiba[k.rute] = mini(menit, tiba.get(k.rute, 999))
+		for r: Dictionary in _rute(kecil, arah, jam, libur):
+			tiba[r] = tiba.get(r, -1)
+		for r: Dictionary in tiba:
+			h.append([r, tiba[r]])
+	h.sort_custom(func(a: Array, b: Array) -> bool: return (a[1] if a[1] >= 0 else 999) < (b[1] if b[1] >= 0 else 999))
+	return h
 
 func _gambar(k: Kendaraan, l: Dictionary) -> Armada:
 	var g: Armada
@@ -280,7 +325,7 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 						if k.henti < 0:
 							k.di = singgah[k.ke][1]
 							k.henti = LAMA_BERHENTI
-							bus_tiba.emit(k.model, arah, k.di)
+							bus_tiba.emit(k, arah, k.di)
 						else:
 							k.henti -= delta
 							if k.henti <= 0:
@@ -316,6 +361,7 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR[arah]:
 			var k: Kendaraan = isi.pop_front()
 			_ke_belakang(k, isi, LUAR[-arah])
+			_beri_rute(k, arah)
 			isi.append(k)
 		for k: Kendaraan in isi:
 			if k.gambar:

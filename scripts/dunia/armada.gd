@@ -108,6 +108,25 @@ static func mikro() -> Armada:
 		n._badan.add_child(p)
 	return n
 
+## Papan tujuan: [x, y, z, lebar, tinggi, putar]. Menutupi tulisan yang tercetak di cat.
+const LED := {
+	"besar": [[5.9, 2.72, 0, 1.76, 0.26, PI / 2], [-6.0, 2.72, 0, 1.0, 0.2, -PI / 2]],
+	"kecil": [[3.57, 2.52, 0, 1.4, 0.26, PI / 2], [1.33, 1.81, 1.1, 0.86, 0.17, 0], [1.33, 1.81, -1.1, 0.86, 0.17, PI]],
+	"mikro": [[1.46, 1.6, 0, 0.9, 0.14, PI / 2]],
+}
+var _led: Array[MeshInstance3D] = []
+
+func tujuan(rute: Dictionary) -> void:
+	if _led.is_empty():
+		for t: Array in LED.get(jenis.trim_prefix("bus_"), LED["besar"]):
+			var m := PapanLed.strip(t[3], t[4], Color("ff8a1c"))
+			m.position = Vector3(t[0], t[1], t[2])
+			m.rotation.y = t[5]
+			_badan.add_child(m)
+			_led.append(m)
+	for m in _led:
+		PapanLed.tulis(m, "%s  %s%s" % [rute["kode"].replace("JAK", "JAK "), rute["tujuan"], "  via " + rute["lewat"] if rute.has("lewat") and rute["lewat"] != "Ekspres" else "  " + rute.get("lewat", "")], true)
+
 static func bus(jenis: String) -> Armada:
 	if jenis == "mikro":
 		return mikro()

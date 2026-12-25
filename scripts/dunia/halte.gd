@@ -618,9 +618,7 @@ func _listrik(p: Perakit) -> void:
 		kota.lampu_di(q, 7, 2.0, Color("dfeaff"), _isi)
 	for x: float in [X0 + 7.6, X0 + 14.2]:
 		p.batang(Vector3(x, LANTAI + 2.75, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
-		p.kotak(Vector3(x, LANTAI + 2.1, ZT), Vector3(0.1, 0.65, 1.7), Color("14171c"))
-		for s: float in [-1.0, 1.0]:
-			_tulis("13   Tegal Mampang   2 mnt\n13B  Pancoran   6 mnt\n13E  Kuningan   9 mnt", Vector3(x + 0.06 * s, LANTAI + 2.42, ZT), 1.5, 0.5, Color("ffb43c"), PI / 2 * s)
+		_jadwal(p, Vector3(x, LANTAI + 2.42, ZT), Vector2(1.7, 0.66), 3, PI / 2, 0, true)
 	p.kotak(Vector3(46, 2.85, ZR), Vector3(1.9, 0.62, 0.08), Color("1d2430"))
 	for s: float in [-1.0, 1.0]:
 		_tulis("Rute Tujuan\n13  Tegal Mampang", Vector3(46, 3.16, ZR + 0.05 * s), 1.7, 0.52, Color.WHITE, 0.0 if s > 0 else PI)
@@ -960,6 +958,17 @@ func _televisi(p: Perakit, gambar: Array, di: Vector3, u: Vector2, putar: float)
 	var b := Basis(Vector3.UP, putar)
 	p.kotak(di - Vector3(0, u.y / 2 + 0.04, 0) - b.z * 0.025, Vector3(u.x + 0.08, u.y + 0.08, 0.05), Color("0f1114"), b)
 	_layar(gambar, di + b.z * 0.008, u, putar)
+
+## Layar LED jadwal bus dengan bingkai aluminium. `bolak` = dua muka.
+func _jadwal(p: Perakit, di: Vector3, u: Vector2, isi: int, putar: float, mulai := 0, bolak := false) -> void:
+	var b := Basis(Vector3.UP, putar)
+	p.kotak(di - Vector3(0, u.y / 2 + 0.05, 0), Vector3(u.x + 0.1, u.y + 0.1, 0.07), Color("8d949b"), b)
+	p.kotak(di - Vector3(0, u.y / 2 + 0.02, 0), Vector3(u.x + 0.04, u.y + 0.04, 0.084), Color("0b0d10"), b)
+	for s: float in [0.0, PI] if bolak else [0.0]:
+		var w := PapanLed.new(id, u, isi, mulai)
+		w.position = di + Basis(Vector3.UP, putar + s) * Vector3(0, 0, 0.046)
+		w.rotation.y = putar + s
+		_isi.add_child(w)
 
 func _wifi(p: Perakit, di: Vector3, putar: float) -> void:
 	var b := Basis(Vector3.UP, putar)
