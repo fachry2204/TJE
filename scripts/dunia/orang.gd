@@ -33,10 +33,32 @@ static func _ambil_gerak() -> AnimationLibrary:
 		_gerak = (asal.get_node("AnimationPlayer") as AnimationPlayer).get_animation_library("").duplicate(true)
 		for n in _gerak.get_animation_list():
 			_gerak.get_animation(n).loop_mode = Animation.LOOP_NONE if n == "palu" else Animation.LOOP_LINEAR
+			_turunkan_bahu(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0])
 		for n: String in ["diam", "tunggu", "ngobrol"]:
 			_tegakkan(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0])
 		asal.free()
 	return _gerak
+
+## Rekaman aslinya mengangkat bahu sekitar 28 derajat. Bahu diturunkan, arah lengan tetap.
+static func _turunkan_bahu(a: Animation, t: Skeleton3D) -> void:
+	for sisi: String in ["Left", "Right"]:
+		var bahu := -1
+		var lengan := -1
+		for i in a.get_track_count():
+			if a.track_get_type(i) == Animation.TYPE_ROTATION_3D:
+				var nama := a.track_get_path(i).get_concatenated_subnames()
+				if nama == sisi + "Shoulder":
+					bahu = i
+				elif nama == sisi + "Arm":
+					lengan = i
+		if bahu < 0 or lengan < 0:
+			continue
+		var asli := t.get_bone_rest(t.find_bone(sisi + "Shoulder")).basis.get_rotation_quaternion()
+		for k in a.track_get_key_count(lengan):
+			var q := a.rotation_track_interpolate(bahu, a.track_get_key_time(lengan, k))
+			a.track_set_key_value(lengan, k, q.slerp(asli, 0.85).inverse() * q * a.track_get_key_value(lengan, k))
+		for k in a.track_get_key_count(bahu):
+			a.track_set_key_value(bahu, k, (a.track_get_key_value(bahu, k) as Quaternion).slerp(asli, 0.85))
 
 ## Rekaman orang berdiri aslinya miring dan menunduk. Badan diluruskan, dihadapkan ke depan, dan ditaruh di tengah.
 static func _tegakkan(a: Animation, t: Skeleton3D) -> void:
@@ -81,12 +103,8 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 		model.get_node("AnimationPlayer").free()
 	if KAUS.has(nama):
 		_pasang_kaus(model, KAUS[nama])
-	Kota.batasi_jarak(model, 45)
-	for m: MeshInstance3D in _tulang.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
-			var b := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if b and b.vertex_color_use_as_albedo:
-				b.vertex_color_is_srgb = true
+	Kota.batasi_jarak(model, 34)
+	Kota.warna_titik(model)
 	_kedip()
 	for m: Node in model.find_children("kepal", "MeshInstance3D", true, false):
 		m.visible = false

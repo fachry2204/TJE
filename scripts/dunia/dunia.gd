@@ -45,9 +45,6 @@ var _palu := _buat_palu()
 var _meteran := _buat_meteran()
 
 func _ready() -> void:
-	if Kota.ringan():
-		get_viewport().mesh_lod_threshold = 4.0
-		get_viewport().msaa_3d = Viewport.MSAA_DISABLED if OS.has_feature("web_android") or OS.has_feature("web_ios") or OS.has_feature("mobile") else Viewport.MSAA_2X
 	var lama := Simpanan.muat()
 	keadaan = Keadaan.new() if Simpanan.mulai_baru or lama == null else lama
 	if Simpanan.mulai_baru and not Simpanan.tokoh_baru.is_empty():

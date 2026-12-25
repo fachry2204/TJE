@@ -50,6 +50,29 @@ func _process(_delta: float) -> void:
 static func ringan() -> bool:
 	return RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
+## Supaya laptop biasa tidak kepanasan: 30 gambar per detik dan 3D digambar paling banyak 600 baris. Tulisan tetap tajam.
+func _enter_tree() -> void:
+	if ringan():
+		Engine.max_fps = 30
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
+		var layar := get_viewport()
+		layar.mesh_lod_threshold = 6.0
+		layar.msaa_3d = Viewport.MSAA_DISABLED
+		get_window().size_changed.connect(_atur_resolusi)
+		_atur_resolusi()
+
+func _atur_resolusi() -> void:
+	get_viewport().scaling_3d_scale = clampf(600.0 / get_window().size.y, 0.3, 1.0)
+
+## Warna titik di model disimpan sRGB supaya warna gelap tidak pecah.
+static func warna_titik(n: Node) -> void:
+	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+		for i in m.mesh.get_surface_count():
+			var b := m.mesh.surface_get_material(i) as StandardMaterial3D
+			if b and b.vertex_color_use_as_albedo:
+				b.vertex_color_is_srgb = true
+
 static func batasi_jarak(n: Node, jarak: float) -> void:
 	if ringan():
 		for m: GeometryInstance3D in n.find_children("*", "GeometryInstance3D", true, false):
@@ -163,18 +186,21 @@ func _cahaya() -> void:
 	_matahari.shadow_normal_bias = 1.0
 	_matahari.shadow_blur = 1.0
 	if ringan():
-		_matahari.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-		_matahari.directional_shadow_max_distance = 45
+		_matahari.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		_matahari.directional_shadow_max_distance = 26
+		_env.glow_enabled = false
+		_env.ssao_enabled = false
+		_env.adjustment_enabled = false
+		sky.radiance_size = Sky.RADIANCE_SIZE_64
 		_matahari.shadow_bias = 0.08
 		_matahari.shadow_normal_bias = 2.5
 		# Renderer ringan menampilkan langit lebih gelap dan matahari lebih keras.
 		_langit.set_shader_parameter("kuat", 2.2)
-		_env.adjustment_contrast = 1.0
 	add_child(_matahari)
 
 func set_jam(jam: float) -> void:
 	# Langit cukup digambar ulang tiap beberapa menit permainan.
-	if absf(jam - _jam_langit) < 0.08 and absf(mendung - _mendung_langit) < 0.06:
+	if absf(jam - _jam_langit) < (0.25 if ringan() else 0.08) and absf(mendung - _mendung_langit) < 0.06:
 		return
 	_jam_langit = jam
 	_mendung_langit = mendung

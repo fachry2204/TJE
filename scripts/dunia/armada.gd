@@ -37,12 +37,13 @@ func _init(model: String, warna := "") -> void:
 	jenis = model
 	var m: Node3D = (load("res://aset/model/%s.glb" % model) as PackedScene).instantiate()
 	add_child(m)
+	Kota.warna_titik(m)
 	_badan = m.get_node("Badan")
 	for n in m.get_children():
 		if n.name.begins_with("Roda"):
 			_roda.append(n)
 	_jari = _roda[0].position.y
-	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 85)
+	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 70)
 	var g: MeshInstance3D = _badan
 	for i in g.mesh.get_surface_count():
 		# Lampu depan motor wajib menyala siang malam; lampu mobil dan bus ikut Kota.set_jam.

@@ -5,7 +5,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tokoh import *
 
-SEGITIGA = 32000
+SEGITIGA = 12000
 
 
 def pasang_rangka(nama, berkas, g=1., u=.45, tinggi=1.66):
@@ -55,7 +55,7 @@ def pasang_rangka(nama, berkas, g=1., u=.45, tinggi=1.66):
     bpy.data.objects.remove(h)
     # ringankan; arah permukaan diambil dari model asli
     o.data.vertices.foreach_set("co", p.ravel()); o.data.update(); tinggi_f = [tuple(q.vertices) for q in o.data.polygons]; asli = o.data.copy(); bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6); bm.to_mesh(o.data); bm.free()
-    q = o.modifiers.new("d", "DECIMATE"); q.ratio = SEGITIGA / len(o.data.polygons); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d"); pt = titik_dari(o); n = np.empty(len(p) * 3); asli.vertices.foreach_get("normal", n); n = n.reshape(-1, 3); d, i = cKDTree(p).query(pt, 6); nn = n[i].mean(1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-6)
+    q = o.modifiers.new("d", "DECIMATE"); q.ratio = min(1, SEGITIGA / len(o.data.polygons)); bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier="d"); pt = titik_dari(o); n = np.empty(len(p) * 3); asli.vertices.foreach_get("normal", n); n = n.reshape(-1, 3); d, i = cKDTree(p).query(pt, 6); nn = n[i].mean(1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-6)
     for f in o.data.polygons: f.use_smooth = True
     o.data.normals_split_custom_set_from_vertices(nn.tolist())
     # bobot: titik badan terdekat yang arahnya searah, lalu dihaluskan sepanjang jala

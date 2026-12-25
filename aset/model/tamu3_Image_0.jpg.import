@@ -2,21 +2,21 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chvx61qkfhv8c"
-path.s3tc="res://.godot/imported/warga1_brown_eye_503069426.png-75b3cf00e30dc6119cf82a4e501074a8.s3tc.ctex"
-path.etc2="res://.godot/imported/warga1_brown_eye_503069426.png-75b3cf00e30dc6119cf82a4e501074a8.etc2.ctex"
+uid="uid://bt27m3gt5fa5r"
+path.s3tc="res://.godot/imported/tamu3_Image_0.jpg-165dfe6ad92302d80ad1f3343d0ceec7.s3tc.ctex"
+path.etc2="res://.godot/imported/tamu3_Image_0.jpg-165dfe6ad92302d80ad1f3343d0ceec7.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "ebf0811679a597ee0d5e51867f641d6a"
+"md5": "d0fb66d24c77a70d39a59beda90732ee"
 }
 
 [deps]
 
-source_file="res://aset/model/warga1_brown_eye_503069426.png"
-dest_files=["res://.godot/imported/warga1_brown_eye_503069426.png-75b3cf00e30dc6119cf82a4e501074a8.s3tc.ctex", "res://.godot/imported/warga1_brown_eye_503069426.png-75b3cf00e30dc6119cf82a4e501074a8.etc2.ctex"]
+source_file="res://aset/model/tamu3_Image_0.jpg"
+dest_files=["res://.godot/imported/tamu3_Image_0.jpg-165dfe6ad92302d80ad1f3343d0ceec7.s3tc.ctex", "res://.godot/imported/tamu3_Image_0.jpg-165dfe6ad92302d80ad1f3343d0ceec7.etc2.ctex"]
 
 [params]
 

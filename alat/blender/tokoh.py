@@ -16,6 +16,21 @@ BAWAAN = dict(g=1, u=.45, w=.48, m=.52, t=.5, kulit=(.80, .56, .42), rambut="qui
     lengan="pendek", masuk=0, longgar=1., bawah="celana", sepatu="kets")
 
 
+JATAH = {"kain": 5200, "rambut": 1900, "kulit": 1600, "kilap": 700}  # segitiga per bagian, supaya laptop biasa kuat
+
+
+def ringankan(o, jatah):
+    """Kurangi segitiga; arah permukaan tetap diambil dari bentuk halusnya supaya cahaya tidak berubah."""
+    jml = sum(len(q.vertices) - 2 for q in o.data.polygons)
+    if jml <= jatah: return
+    p = titik_dari(o); n = np.empty(len(p) * 3); o.data.vertices.foreach_get("normal", n); n = n.reshape(-1, 3)
+    bpy.context.view_layer.objects.active = o; m = o.modifiers.new("d", "DECIMATE"); m.ratio = jatah / jml
+    while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier="d")
+    bpy.ops.object.modifier_apply(modifier="d"); nn = n[cKDTree(p).query(titik_dari(o), 4)[1]].mean(1); nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-6)
+    for f in o.data.polygons: f.use_smooth = True
+    o.data.normals_split_custom_set_from_vertices(nn.tolist())
+
+
 class Pembuat:
     def __init__(s, nama, t):
         s.nama = nama; s.t = {**BAWAAN, **t}; t = s.t; s.acak = np.random.default_rng(t["benih"]); s.benda = []; s.morf = {}
@@ -88,7 +103,7 @@ class Pembuat:
         lh = (.0425 if t["g"] else .037) * (1 - .12 * anak) * K; dk = B((0, -.046, -.083), .001); n = s.T["Neck"]
         d = gabung(d, k.ruas(L(0, .018, -.055), (0, n[1] + .012 * s.s, n[2] - .05 * s.s), lh, lh * 1.12), .022 * K); s.dkepala = d.copy()
         bd = s.jarak_badan(k, 1.5); d = gabung(d, np.where(np.broadcast_to(k.z, bd.shape) < n[2] + .015 * s.s, bd + .002, 1.), .03 * s.s)
-        s.dk = d; o = jala(k, d, "kulit", t["kulit"], .5, segitiga=15000); p = titik_dari(o); q = (p - O) / K; s.q = q
+        s.dk = d; o = jala(k, d, "kulit", t["kulit"], .5, segitiga=3600); p = titik_dari(o); q = (p - O) / K; s.q = q
         g = lambda c, r: np.exp(-(((q - np.array(c)) / r) ** 2).sum(1))
         w = np.ones((len(p), 3)); tambah = lambda b, c: w.__imul__(1 - b[:, None] * (1 - np.array(c)))
         for z in (1, -1): tambah(.55 * g((z * .05, -.075, -.034), .024), (1.06, .74, .68)); tambah(.5 * g((z * .1, .012, -.008), (.014, .02, .026)), (1., .72, .64)); tambah(.35 * g((z * .0365, -.085, .012), (.024, .03, .01)), (.92, .78, .72))
@@ -377,6 +392,7 @@ class Pembuat:
             bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in isi]; bpy.context.view_layer.objects.active = isi[0]
             if len(isi) > 1: bpy.ops.object.join()
             isi[0].name = k; isi[0].data.name = k
+            if k in JATAH: ringankan(isi[0], JATAH[k])
 
     def selesai(s, berkas):
         semua_v, semua_f, n0 = [], [], 0

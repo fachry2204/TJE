@@ -2,7 +2,7 @@ class_name Pejalan
 extends Node3D
 ## Orang lalu-lalang di dua trotoar: anak sekolah, mahasiswa, pekerja kantor, warga, dan penggemar berkaus band.
 
-const KELOMPOK := [["sma1", "sma2"], ["fans1", "fans4"], ["kantor1"], ["mahasiswa1", "mahasiswa2"], ["sd1", "sd2"], ["fans3", "fans5"], ["smp1", "smp2"], ["kantor2", "kantor1"], ["bocah1", "kantor2", "bocah2"], ["fans2"], ["satpam"], ["mahasiswa2"], ["ojol2"], ["warga5"]]
+const KELOMPOK := [["sma1", "sma2"], ["fans1", "fans4"], ["ojol2"], ["mahasiswa1", "mahasiswa2"], ["sd1", "sd2"], ["fans3", "fans5"], ["smp1", "smp2"], ["kantor2", "kantor1"], ["bocah1", "kantor2", "bocah2"], ["fans2"], ["satpam"], ["mahasiswa2"], ["kantor1"], ["warga5"]]
 ## [tepi trotoar, tepi trotoar, jalur ke timur, jalur ke barat] dalam piksel.
 const TROTOAR := [[387.0, 428.0, 394.0, 418.0], [1226.0, 1276.0, 1236.0, 1262.0]]
 const UJUNG := 150.0  ## jarak di luar batas main tempat orang muncul lagi
@@ -19,7 +19,7 @@ class Orangnya:
 var orang: Array[Orangnya] = []
 
 func siapkan(sekitar: float) -> void:
-	var n := KELOMPOK.size()
+	var n := 8 if Kota.ringan() else KELOMPOK.size()
 	for i in n:
 		var sisi := i % 2
 		var arah := 1.0 if i % 4 < 2 else -1.0
@@ -55,5 +55,5 @@ func maju(delta: float, raka: Vector2, kamera: Vector3) -> void:
 		var gerak := o.p - dulu
 		if gerak != Vector2.ZERO:
 			o.gambar.rotation.y = lerp_angle(o.gambar.rotation.y, atan2(gerak.x, gerak.y), minf(delta * 8, 1))
-		if o.gambar.position.distance_to(kamera) < 45.0:  # lebih jauh dari ini orangnya tidak digambar
+		if o.gambar.position.distance_to(kamera) < 34.0:  # lebih jauh dari ini orangnya tidak digambar
 			o.gambar.langkah(gerak.length() / Lahan.METER, delta)
