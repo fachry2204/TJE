@@ -2,7 +2,7 @@
 Jalankan: BLENDER_USER_EXTENSIONS=... python manusia.py FOLDER_MAKEHUMAN FOLDER_BVH FOLDER_HASIL nama [nama...]
 """
 import sys, os, math, tempfile
-import bpy, addon_utils
+import bpy, bmesh, addon_utils
 import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image
@@ -305,6 +305,54 @@ def pelengkap(h, rig, t, pakai):
             bpy.ops.object.modifier_apply(modifier="b"); tempel(rig, "Spine1", "gitar", (.05, .05, .06), .75)
 
 
+def genggam(h):
+    """Memisah tangan dari badan: "tangan" terbuka dan "kepal" menggenggam batang. Game menampilkan salah satu."""
+    import json, bl_ext.user_default.mpfb as mpfb
+    bobot = json.load(open(os.path.join(os.path.dirname(mpfb.__file__), "data", "rigs", "standard", "weights.default.json")))["weights"]
+    n = len(h.data.vertices); co = np.array([v.co for v in h.data.vertices]); baru = co.copy(); milik = np.zeros(n)
+    def w(nama):
+        a = np.zeros(n)
+        for i, x in bobot.get(nama, []): a[i] = x
+        return a
+    for sisi, S in (("l", "L"), ("r", "R")):
+        def sendi(j, k):
+            g = h.vertex_groups["joint-%s-finger-%d-%d" % (sisi, j, k)].index
+            return np.mean([v.co for v in h.data.vertices if any(x.group == g for x in v.groups)], 0)
+        J = {j: [sendi(j, k) for k in (1, 2, 3, 4)] for j in range(1, 6)}
+        lintang = J[5][0] - J[2][0]; lintang /= np.linalg.norm(lintang)
+        tekuk = np.mean([np.cross(J[j][1] - J[j][0], J[j][3] - J[j][2]) for j in (2, 3, 4, 5)], 0)
+        if tekuk @ lintang < 0: lintang = -lintang
+        maju = np.mean([J[j][0] for j in (2, 3, 4, 5)], 0) - co[w("wrist." + S) > .5].mean(0); maju /= np.linalg.norm(maju)
+        telapak = np.cross(lintang, maju)
+        pusat = np.mean([J[j][0] for j in (2, 3, 4, 5)], 0) + telapak * .03 + maju * .004
+        for j in range(1, 6):
+            T = Matrix.Identity(4); total = np.zeros(n); hasil = np.zeros((n, 3))
+            for k in range(3):
+                if j == 1:  # jempol melingkar dari sisi seberang
+                    arah = J[1][k + 1] - J[1][k]; sumbu = np.cross(arah, [pusat - J[1][2] + maju * .02, pusat - J[1][2] + maju * .03, pusat - J[1][2] + maju * .03][k]); sudut = (18, 28, 38)[k]
+                else: sumbu = lintang; sudut = (62, 78, 48)[k]
+                p = Vector(J[j][k]); T = T @ Matrix.Translation(p) @ Matrix.Rotation(math.radians(sudut), 4, Vector(sumbu).normalized()) @ Matrix.Translation(-p)
+                b = w("finger%d-%d.%s" % (j, k + 1, S)); total += b; m = np.array(T); hasil += b[:, None] * (co @ m[:3, :3].T + m[:3, 3])
+            baru += hasil - total[:, None] * co
+        jari = sum(w("finger%d-%d.%s" % (j, k, S)) for j in range(1, 6) for k in (1, 2, 3)); milik += jari + sum(w("metacarpal%d.%s" % (j, S)) for j in range(1, 5)) + w("wrist." + S)
+        tangan = {"L": "Left", "R": "Right"}[S] + "Hand"
+        sendi0 = np.array(next(m.object for m in h.modifiers if m.type == "ARMATURE").data.bones[tangan].head_local)
+        print("GENGGAM", S, "pusat", (pusat - sendi0).round(3), "sumbu", lintang.round(2), "maju", maju.round(2))
+    def salin(nama):
+        o = h.copy(); o.data = h.data.copy(); o.name = nama; bpy.context.collection.objects.link(o); return o
+    def buang(o, f):
+        bm = bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[x for x in bm.faces if f(all(milik[v.index] > .5 for v in x.verts))], context="FACES"); bm.to_mesh(o.data); bm.free()
+    kepal, terbuka = salin("kepal"), salin("tangan")
+    for v, c in zip(kepal.data.vertices, baru): v.co = c
+    for S, nama in (("L", "LeftHand"), ("R", "RightHand")):  # kepalan kaku: semua jari ikut tulang tangan
+        tj = kepal.vertex_groups[nama]; anak = [g for g in kepal.vertex_groups if g.name.startswith((nama + "F", nama.replace("Hand", "FingerBase"), "%sThumb" % S, nama + "Thumb"))]
+        for v in kepal.data.vertices:
+            x = sum(g.weight for g in v.groups if any(g.group == a.index for a in anak))
+            if x > 0: tj.add([v.index], x, "ADD"); [a.remove([v.index]) for a in anak]
+    buang(kepal, lambda d: not d); buang(terbuka, lambda d: not d); buang(h, lambda d: d)
+
+
 def buat(nama):
     t = TOKOH[nama]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
     h = HumanService.create_human(macro_detail_dict=dict(gender=float(t["g"]), age=t["u"], muscle=t["m"], weight=t["w"], proportions=.6, height=t["t"], cupsize=.5, firmness=.5, race=dict(asian=1.0, caucasian=0.0, african=0.0)))
@@ -346,6 +394,7 @@ def buat(nama):
     if "rompi" in t: rompi(b, rig, t["rompi"])
     if "sablon" in t: sablon(b, rig)
     pelengkap(h, rig, t, pakai)
+    if nama.startswith(("warga", "ojol")): genggam(h)
     if "pilihan" in t:
         h.name = "kulit"; b.name = "baju"
         if "kaus" in t:  # celana jadi bahan sendiri supaya warnanya terpisah; pembagian UV sama dengan warnai()

@@ -8,8 +8,22 @@ const MOTOR := [["matic", "b3261e"], ["matic_boks", "26282c", "ojol"], ["bebek",
 
 const HIJAU := "0d7a34"  ## helm dan jaket ojek online
 
+static var lampu := _bahan_lampu(0.0)
+static var lampu_motor := _bahan_lampu(1.3)
+
+static func _bahan_lampu(kuat: float) -> StandardMaterial3D:
+	var b := StandardMaterial3D.new()
+	b.albedo_color = Color("dfe6ec")
+	b.roughness = 0.08
+	b.metallic = 0.3
+	b.emission_enabled = true
+	b.emission = Color("fff3d6")
+	b.emission_energy_multiplier = kuat
+	return b
+
 static var _cat: Dictionary = {}
 
+var jenis: String  ## nama model
 var _badan: Node3D
 var _roda: Array[Node3D] = []
 var _jari := 0.32
@@ -20,6 +34,7 @@ var _fase := randf() * 20
 var _lentur := 1.0
 
 func _init(model: String, warna := "") -> void:
+	jenis = model
 	var m: Node3D = (load("res://aset/model/%s.glb" % model) as PackedScene).instantiate()
 	add_child(m)
 	_badan = m.get_node("Badan")
@@ -28,8 +43,12 @@ func _init(model: String, warna := "") -> void:
 			_roda.append(n)
 	_jari = _roda[0].position.y
 	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 85)
+	var g: MeshInstance3D = _badan
+	for i in g.mesh.get_surface_count():
+		# Lampu depan motor wajib menyala siang malam; lampu mobil dan bus ikut Kota.set_jam.
+		if g.mesh.surface_get_material(i).resource_name == "lampu":
+			g.set_surface_override_material(i, lampu_motor if model.begins_with("matic") or model == "bebek" else lampu)
 	if warna != "":
-		var g: MeshInstance3D = _badan
 		for i in g.mesh.get_surface_count():
 			if g.mesh.surface_get_material(i).resource_name == "cat":
 				g.set_surface_override_material(i, _bahan_cat(warna))

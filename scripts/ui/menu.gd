@@ -4,10 +4,13 @@ extends Control
 var _yakin := false
 var _lalin := Lalin.new()
 var _waktu := 0.0
+var _suara: SuaraKota
 
 func _ready() -> void:
 	_lalin.siapkan($Kota)
 	($Kota as Kota).set_jam(9.0)
+	_suara = SuaraKota.new(_lalin)
+	add_child(_suara)
 	var kolom := VBoxContainer.new()
 	kolom.add_theme_constant_override("separation", 12)
 	kolom.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
@@ -50,6 +53,7 @@ func _process(delta: float) -> void:
 	_lalin.maju(minf(delta, 0.05), Vector2.ZERO)
 	var x := lerpf(17.0, 76.0, (1.0 - cos(_waktu * 0.035)) / 2)
 	($Kamera as Camera3D).look_at_from_position(Vector3(x - 3, 6.2, 37), Vector3(x + 1, 3.0, 18))
+	_suara.perbarui(delta, ($Kamera as Camera3D).position + Vector3(0, -3, -8), 9.0)
 
 func _exit_tree() -> void:
 	_lalin.free()

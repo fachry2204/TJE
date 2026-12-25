@@ -2,6 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Layar utama: jam, kas, kepuasan, satu target. Juga dialog, pilihan, laporan, dan jeda.
 
+signal bicara(siapa: String)
 signal keluar
 signal minta_cp
 signal _lanjut
@@ -280,6 +281,7 @@ func dialog(baris: Array, tambahan: Dictionary = {}) -> void:
 		_wajah.texture = _potret.get_texture() if b["siapa"] == "raka" else load("res://aset/gambar/potret_%s.png" % b["siapa"])
 		_isi.text = DataGame.teks(b["teks"], tambahan)
 		_isi.visible_ratio = 0.0
+		bicara.emit(b["siapa"])
 		await _lanjut
 	_dialog.visible = false
 	_dialog_aktif = false

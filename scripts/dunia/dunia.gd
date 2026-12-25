@@ -33,6 +33,9 @@ var _pagar_kerja: MeshInstance3D
 @onready var kerja: Pekerjaan = $Pekerjaan
 @onready var hud: Hud = $Hud
 @onready var suara: Suara = $Suara
+var jalanan: SuaraKota
+var _hujan_tuju := 0.0
+var _hujan_ganti := 0.0  ## detik main sampai cuaca berubah
 var raka: Orang
 var ratna := Orang.new("ratna")
 var _palu := _buat_palu()
@@ -52,6 +55,11 @@ func _ready() -> void:
 	hud.potret_pemain(keadaan.tokoh)
 	kerja.keadaan = keadaan
 	lalin.siapkan(benda)
+	jalanan = SuaraKota.new(lalin)
+	add_child(jalanan)
+	jalanan.ramai_di(Kota.di(Lahan.LEHA.x, Lahan.LEHA.y, 1.5), -4)
+	jalanan.ramai_di(Kota.di(Lalin.HALTE_X, 825, 2.0), -8)
+	hud.bicara.connect(func(siapa: String) -> void: suara.bicara(siapa, keadaan.tokoh["kelamin"]))
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
 	_taruh(Orang.new("dirman", "", Orang.DUDUK_KURSI, 0.5), Lahan.DIRMAN)
 	_taruh(ratna, Lahan.RATNA)
@@ -109,6 +117,8 @@ func _process(delta: float) -> void:
 	_guncang = move_toward(_guncang, 0.0, delta * 26.0)
 	kamera.h_offset = randf_range(-1, 1) * _guncang * 0.02
 	kamera.v_offset = randf_range(-1, 1) * _guncang * 0.02
+	_urus_hujan(delta)
+	jalanan.perbarui(delta, raka.position + Vector3(0, 1.5, 0), fmod(keadaan.menit / 60.0, 24.0))
 	var tahan := hud.alat_ditahan() and not hud.sibuk()
 	if hud.sibuk():
 		raka.langkah(0.0, delta)
@@ -132,6 +142,17 @@ func _process(delta: float) -> void:
 	hud.atur_tombol(dekat != "", kerja.dekat >= 0)
 	if dekat != "" and hud.interaksi_ditekan():
 		_interaksi(dekat)
+
+## Hujan lewat sesekali. Baru suasana; pengaruhnya ke penumpang dan banjir dikerjakan di M3.
+func _urus_hujan(delta: float) -> void:
+	if _hujan_ganti <= 0:
+		_hujan_ganti = _acak.randf_range(240, 540)
+	_hujan_ganti -= delta
+	if _hujan_ganti <= 0:
+		_hujan_tuju = 0.0 if _hujan_tuju > 0 else _acak.randf_range(0.5, 1.0)
+		_hujan_ganti = _acak.randf_range(60, 140) if _hujan_tuju > 0 else 0.0
+	jalanan.hujan = move_toward(jalanan.hujan, _hujan_tuju, delta * 0.2)
+	kota.mendung = jalanan.hujan
 
 func _jalan(arah: Vector2, delta: float) -> void:
 	var laju := LAJU
@@ -378,6 +399,9 @@ func _perintah_cp(apa: String) -> void:
 		"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
 		"semua": tamu.panggil(tamu.semua(), keadaan.menit)
 		"jam": keadaan.menit += 60
+		"hujan":
+			_hujan_tuju = 0.0 if _hujan_tuju > 0 else 1.0
+			_hujan_ganti = 120.0
 
 # ---------- Hasil kerja ----------
 

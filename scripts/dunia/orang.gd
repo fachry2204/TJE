@@ -10,8 +10,8 @@ const SKALA := 1.08
 ## Laju asli rekaman dalam m/detik.
 const LAJU := {"jalan": 1.13 * SKALA, "lari": 2.79 * SKALA}
 const DUDUK_KURSI := {"UpLeg": Vector3(.22, -.08, 1), "Leg": Vector3(0, -1, .05), "Foot": Vector3(.1, -.35, 1), "Arm": Vector3(.2, -1, .3), "ForeArm": Vector3(-.12, -.3, 1), "Hand": Vector3(-.1, -.3, 1)}
-const DUDUK_MOTOR := {"UpLeg": Vector3(.2, -.22, 1), "Leg": Vector3(0, -1, -.12), "Foot": Vector3(.05, -.3, 1), "pegang": Vector3(.29, 1.07, .43), "Hand": Vector3(.1, -.1, 1), "FingerBase": Vector3(.05, -1, .25)}
-const DUDUK_BONCENG := {"UpLeg": Vector3(.32, -.3, 1), "Leg": Vector3(0, -1, -.15), "Foot": Vector3(.1, -.3, 1), "pegang": Vector3(.14, 1.12, .3), "Hand": Vector3(-.3, -.1, 1)}
+const DUDUK_MOTOR := {"UpLeg": Vector3(.2, -.22, 1), "Leg": Vector3(0, -1, -.12), "Foot": Vector3(.05, -.3, 1), "genggam": [Vector3(.27, 1.038, .526), Vector3(.16, -.02, -.07)]}
+const DUDUK_BONCENG := {"UpLeg": Vector3(.32, -.3, 1), "Leg": Vector3(0, -1, -.15), "Foot": Vector3(.1, -.3, 1), "genggam": [Vector3(.17, 1.0, .3), Vector3(1, -.25, -.1)]}
 
 static var _gerak: AnimationLibrary
 static var _bahan_kaus: Dictionary = {}
@@ -80,6 +80,8 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 	if KAUS.has(nama):
 		_pasang_kaus(model, KAUS[nama])
 	Kota.batasi_jarak(model, 45)
+	for m: Node in model.find_children("kepal*", "MeshInstance3D", true, false):
+		m.visible = false
 	if not pose.is_empty():
 		# Tulang baru bisa diarahkan setelah tokoh masuk ke adegan.
 		ready.connect(func() -> void:
@@ -138,18 +140,26 @@ func _pasang_kaus(model: Node3D, pilihan: Array) -> void:
 			_bahan_kaus[berkas] = b
 		m.material_override = _bahan_kaus[berkas]
 
+## Letak batang, arah batang, dan arah depan pada tangan kiri istirahat; hasil cetak alat/blender/manusia.py.
+const KEPAL_PUSAT := Vector3(.2, -.72, .66)
+const KEPAL_BATANG := Vector3(.385, -.41, -.825)
+const KEPAL_DEPAN := Vector3(.5, -.62, .6)
+
 ## Mengarahkan tiap tulang ke arah yang diminta; sumbu x dicerminkan untuk sisi kanan.
-## "pegang" = letak genggaman; siku dihitung dari panjang lengan tokohnya.
+## "genggam" = [letak, arah batang yang dipegang]; siku dihitung dari panjang lengan tokohnya.
 func _duduk(pose: Dictionary, naik: float) -> void:
 	for sisi: String in ["Left", "Right"]:
 		var cermin := Vector3(1 if sisi == "Left" else -1, 1, 1)
 		for b: String in pose:
-			if b != "pegang":
+			if b != "genggam":
 				_arahkan(sisi + b, pose[b] * cermin)
 				continue
 			var letak := func(n: String) -> Vector3: return _tulang.get_bone_global_pose(_tulang.find_bone(sisi + n)).origin
+			var tangan := _tulang.find_bone(sisi + "Hand")
+			var panjang := _tulang.get_bone_global_rest(tangan).origin.distance_to(_tulang.get_bone_global_rest(_tulang.find_bone(sisi + "HandFinger1")).origin)
+			var putar := _rangka(pose[b][1] * cermin, Vector3(0, -0.3, 1)) * _rangka(KEPAL_BATANG * cermin, KEPAL_DEPAN * cermin).inverse()
 			var bahu: Vector3 = letak.call("Arm")
-			var tuju: Vector3 = (pose[b] * cermin - Vector3(0, naik, 0)) / SKALA - bahu
+			var tuju: Vector3 = (pose[b][0] * cermin - Vector3(0, naik, 0)) / SKALA - putar * (KEPAL_PUSAT * cermin * panjang) - bahu
 			var atas: float = bahu.distance_to(letak.call("ForeArm"))
 			var bawah: float = (letak.call("ForeArm") as Vector3).distance_to(letak.call("Hand"))
 			var jarak := minf(tuju.length(), (atas + bawah) * 0.995)
@@ -158,14 +168,27 @@ func _duduk(pose: Dictionary, naik: float) -> void:
 			var siku := (Vector3(0.45, -1, -0.2) * cermin).slide(tuju.normalized()).normalized() * sqrt(maxf(atas * atas - maju * maju, 0)) + tuju.normalized() * maju
 			_arahkan(sisi + "Arm", siku)
 			_arahkan(sisi + "ForeArm", tuju - siku)
+			_putar(tangan, putar * _tulang.get_bone_global_rest(tangan).basis)
+	for m: Node in _tulang.find_children("tangan*", "MeshInstance3D", true, false):
+		m.visible = not pose.has("genggam")
+	for m: Node in _tulang.find_children("kepal*", "MeshInstance3D", true, false):
+		m.visible = pose.has("genggam")
+
+static func _rangka(x: Vector3, z: Vector3) -> Basis:
+	x = x.normalized()
+	z = z.slide(x).normalized()
+	return Basis(x, z.cross(x), z)
+
+func _putar(i: int, dasar: Basis) -> void:
+	var induk := _tulang.get_bone_global_pose(_tulang.get_bone_parent(i)).basis
+	_tulang.set_bone_pose_rotation(i, (induk.inverse() * dasar).get_rotation_quaternion())
+	_tulang.force_update_all_bone_transforms()
 
 func _arahkan(tulang: String, arah: Vector3) -> void:
 	var i := _tulang.find_bone(tulang)
 	var g := _tulang.get_bone_global_pose(i)
 	var kini := (_tulang.get_bone_global_pose(_tulang.get_bone_children(i)[0]).origin - g.origin).normalized()
-	var induk := _tulang.get_bone_global_pose(_tulang.get_bone_parent(i)).basis
-	_tulang.set_bone_pose_rotation(i, (induk.inverse() * Basis(Quaternion(kini, arah.normalized())) * g.basis).get_rotation_quaternion())
-	_tulang.force_update_all_bone_transforms()
+	_putar(i, Basis(Quaternion(kini, arah.normalized())) * g.basis)
 
 ## Helm motor. Rambut pendek disembunyikan supaya tidak menembus batoknya.
 func pakai_helm(cat: Material) -> void:

@@ -18,6 +18,8 @@ var _langit := ShaderMaterial.new()
 var bahan: Dictionary = {}
 var _env := Environment.new()
 var _menyala: Array[StandardMaterial3D] = []
+var mendung := 0.0  ## 0 cerah, 1 hujan deras
+var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
 var _huruf := Node3D.new()
 var _penumpang: Array[Orang] = []
@@ -172,9 +174,10 @@ func _cahaya() -> void:
 
 func set_jam(jam: float) -> void:
 	# Langit cukup digambar ulang tiap beberapa menit permainan.
-	if absf(jam - _jam_langit) < 0.08:
+	if absf(jam - _jam_langit) < 0.08 and absf(mendung - _mendung_langit) < 0.06:
 		return
 	_jam_langit = jam
+	_mendung_langit = mendung
 	for i in LANGIT.size() - 1:
 		if jam <= float(LANGIT[i + 1][0]) or i == LANGIT.size() - 2:
 			var a: Array = LANGIT[i]
@@ -182,15 +185,18 @@ func set_jam(jam: float) -> void:
 			var t := clampf(inverse_lerp(float(a[0]), float(b[0]), jam), 0, 1)
 			var terang := lerpf(a[1], b[1], t)
 			var sore := lerpf(a[2], b[2], t)
-			_langit.set_shader_parameter("terang", terang)
+			_langit.set_shader_parameter("terang", terang * (1.0 - mendung * 0.5))
+			_langit.set_shader_parameter("mendung", mendung)
 			_langit.set_shader_parameter("sore", sore)
+			terang *= 1.0 - mendung * 0.45
 			_env.fog_light_color = Color("c4d3de").lerp(Color("e2b795"), sore)
 			_env.fog_light_energy = maxf(terang, 0.05) * 0.8
 			_env.ambient_light_energy = lerpf(a[5], b[5], t)
 			_env.ambient_light_sky_contribution = clampf(terang * 1.6, 0.25, 1.0)
 			_matahari.light_color = (a[3] as Color).lerp(b[3], t)
-			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.72 if ringan() else 1.0)
+			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.72 if ringan() else 1.0) * (1.0 - mendung * 0.85)
 			var malam := lerpf(a[6], b[6], t)
+			Armada.lampu.emission_energy_multiplier = malam * 2.0
 			for m in _menyala:
 				m.emission_energy_multiplier = malam * 1.5
 			for l in _lampu:

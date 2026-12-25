@@ -1,0 +1,147 @@
+class_name SuaraKota
+extends Node3D
+## Suara jalanan: mesin kendaraan terdekat, klakson, angin, burung, hujan, dan orang ngobrol.
+## Berkasnya dibuat alat/suara.py.
+
+const JUMLAH_MESIN := 6  ## kendaraan terdekat yang terdengar sekaligus
+const DEKAT := 42.0      ## meter
+var hujan := 0.0         ## 0 kering, 1 deras
+var _lalin: Lalin
+var _mesin: Array[AudioStreamPlayer3D] = []
+var _milik: Array = []   ## kendaraan yang disuarakan tiap pemutar, atau null
+var _latar: Dictionary = {}
+var _klakson := _pemutar(12.0)
+var _jeda_klakson := 5.0
+var _jeda_pilih := 0.0
+var _tirai: GPUParticles3D
+
+func _init(lalin: Lalin) -> void:
+	_lalin = lalin
+	add_child(_klakson)
+	for i in JUMLAH_MESIN:
+		var p := _pemutar(5.0)
+		add_child(p)
+		_mesin.append(p)
+		_milik.append(null)
+	for nama: String in ["angin", "burung", "hujan"]:
+		var p := AudioStreamPlayer.new()
+		p.stream = ambil(nama, true)
+		p.volume_db = -80
+		p.autoplay = true
+		add_child(p)
+		_latar[nama] = p
+	_tirai = _buat_tirai()
+	add_child(_tirai)
+
+static func ambil(nama: String, ulang := false) -> AudioStreamOggVorbis:
+	var s: AudioStreamOggVorbis = load("res://aset/suara/%s.ogg" % nama)
+	s.loop = ulang
+	return s
+
+static func _pemutar(satuan: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.unit_size = satuan
+	p.max_distance = 90
+	p.attenuation_filter_cutoff_hz = 20500  # tanpa saringan jarak, lebih ringan
+	return p
+
+## Gumam orang di satu tempat, misalnya warung.
+func ramai_di(p: Vector3, volume_db: float) -> void:
+	var s := _pemutar(3.0)
+	s.stream = ambil("ramai", true)
+	s.volume_db = volume_db
+	s.position = p
+	s.autoplay = true
+	add_child(s)
+
+func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
+	var pagi := clampf(1.0 - absf(jam - 6.8) / 2.6, 0, 1) + 0.6 * clampf(1.0 - absf(jam - 16.8) / 1.6, 0, 1)
+	var siang := 1.0 if jam > 5.0 and jam < 18.3 else 0.0
+	_volume("angin", 0.10 + hujan * 0.14, delta)
+	_volume("burung", maxf(pagi, 0.22) * 0.5 * siang * (1.0 - hujan), delta)
+	_volume("hujan", hujan * 0.6, delta)
+	_tirai.emitting = hujan > 0.05
+	_tirai.position = telinga
+	_jeda_pilih -= delta
+	if _jeda_pilih <= 0:
+		_jeda_pilih = 0.25
+		_pilih_mesin(telinga)
+	for i in JUMLAH_MESIN:
+		var k: Lalin.Kendaraan = _milik[i]
+		if k:
+			_mesin[i].global_position = k.gambar.global_position + Vector3(0, 0.6, 0)
+			_mesin[i].pitch_scale = lerpf(0.62, 1.15, clampf(k.laju / 205.0, 0, 1))
+	_jeda_klakson -= delta
+	if _jeda_klakson <= 0:
+		_jeda_klakson = randf_range(5, 15)
+		_bunyikan_klakson()
+
+func _volume(nama: String, kuat: float, delta: float) -> void:
+	var p: AudioStreamPlayer = _latar[nama]
+	p.volume_db = linear_to_db(maxf(move_toward(db_to_linear(p.volume_db), kuat, delta * 0.25), 0.0001))
+
+func _pilih_mesin(telinga: Vector3) -> void:
+	var semua: Array = []
+	for l: Array in _lalin.lajur:
+		for k: Lalin.Kendaraan in l:
+			var d := telinga.distance_to(k.gambar.global_position)
+			if d < DEKAT:
+				semua.append([d, k])
+	semua.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var pilihan := semua.slice(0, JUMLAH_MESIN).map(func(a: Array) -> Lalin.Kendaraan: return a[1])
+	for i in JUMLAH_MESIN:
+		if _milik[i] in pilihan:
+			pilihan.erase(_milik[i])
+		else:
+			_milik[i] = null
+	for i in JUMLAH_MESIN:
+		if _milik[i] == null and not pilihan.is_empty():
+			var k: Lalin.Kendaraan = pilihan.pop_front()
+			_milik[i] = k
+			_mesin[i].stream = ambil("bus_listrik" if k.jenis == "bus" and k.gambar.jenis != "bus_diesel" else k.jenis, true)
+			_mesin[i].volume_db = {"motor": -9.0, "mobil": -11.0, "bus": -6.0}[k.jenis]
+			_mesin[i].global_position = k.gambar.global_position
+			_mesin[i].play(randf())
+		elif _milik[i] == null:
+			_mesin[i].stop()
+
+## Yang paling pelan di sekitar pemain yang paling tidak sabar.
+func _bunyikan_klakson() -> void:
+	var siapa: Lalin.Kendaraan = null
+	for k: Lalin.Kendaraan in _milik:
+		if k and (siapa == null or k.laju < siapa.laju):
+			siapa = k
+	if siapa:
+		_klakson.stream = ambil("klakson_" + siapa.jenis)
+		_klakson.global_position = siapa.gambar.global_position
+		_klakson.volume_db = -9
+		_klakson.pitch_scale = randf_range(0.92, 1.1)
+		_klakson.play()
+
+func _buat_tirai() -> GPUParticles3D:
+	var g := GPUParticles3D.new()
+	g.amount = 900 if Kota.ringan() else 1800
+	g.lifetime = 0.7
+	g.emitting = false
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_aabb = AABB(Vector3(-14, -8, -14), Vector3(28, 20, 28))
+	var m := ParticleProcessMaterial.new()
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = Vector3(12, 1, 12)
+	m.emission_shape_offset = Vector3(0, 7, 0)
+	m.direction = Vector3(0.08, -1, 0)
+	m.spread = 1.0
+	m.initial_velocity_min = 15
+	m.initial_velocity_max = 18
+	m.gravity = Vector3.ZERO
+	g.process_material = m
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.5)
+	var b := StandardMaterial3D.new()
+	b.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	b.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	b.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	b.albedo_color = Color(0.8, 0.86, 0.92, 0.38)
+	q.material = b
+	g.draw_pass_1 = q
+	return g
