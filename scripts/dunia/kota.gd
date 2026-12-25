@@ -25,11 +25,9 @@ var _banjir: MeshInstance3D
 var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
-var halte := Halte.new(self)
-var halte_lama: Halte  ## halte pertama yang sudah jadi, selagi mengelola halte kedua
+var halte: Dictionary = {}  ## id tempat: Halte
 var bengkel := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
-var mutu_lama: Dictionary = {}  ## level fasilitas halte pertama, diisi sebelum kota masuk pohon
 var _jam_langit := -9.0
 var _acak := RandomNumberGenerator.new()
 
@@ -39,17 +37,12 @@ func _ready() -> void:
 	_siapkan_bahan()
 	_tanah()
 	_gedung()
-	if Lahan.kedua:
-		var kini := [Lahan.tingkat, Lahan.gate]
-		Lahan.kedua = false
-		halte_lama = Halte.new(self)
-		add_child(halte_lama)
-		halte_lama.bangun(7, DataGame.ambil("halte")["dekor"].map(func(d: Dictionary) -> String: return d["id"]), mutu_lama)
-		Lahan.kedua = true
-		Lahan.tingkat = kini[0]
-		Lahan.gate = kini[1]
-	halte.transform = Lahan.pose()
-	add_child(halte)
+	for id: String in Keadaan.URUTAN:
+		halte[id] = Halte.new(self, id) if Keadaan.utama(id) else HaltePinggir.new(self, id)
+		add_child(halte[id])
+	Lahan.kedua = true
+	halte["utama2"].transform = Lahan.pose()
+	Lahan.kedua = false
 	_warung()
 	_bengkel()
 	_jalanan()
@@ -162,8 +155,15 @@ func lampu_di(p: Vector3, jarak: float, kuat := 1.6, warna := Color("ffc987"), i
 	_jam_langit = -9.0  # lampu baru ikut terang langit pada giliran berikutnya
 
 ## Lampu halte lama dibuang sebelum halte dibangun ulang.
-func lupakan_lampu() -> void:
-	_lampu.assign(_lampu.filter(func(l: OmniLight3D) -> bool: return not halte.is_ancestor_of(l)))
+func lupakan_lampu(h: Node) -> void:
+	_lampu.assign(_lampu.filter(func(l: OmniLight3D) -> bool: return not h.is_ancestor_of(l)))
+
+## Benda di semua halte yang tidak bisa ditembus.
+func halangan() -> Array[Rect2]:
+	var h: Array[Rect2] = []
+	for x: Halte in halte.values():
+		h.append_array(x.halangan)
+	return h
 
 func bahan_huruf() -> StandardMaterial3D:
 	if _bahan_huruf == null:
@@ -333,8 +333,7 @@ func _tanah() -> void:
 	const T := Lahan.TENGAH_JALAN
 	var r := Lahan.RUNCING
 	datar.call(tanah, 1650, r.x, 730, 925, 0.15)
-	if Lahan.kedua:
-		datar.call(beton, 2480, 3785, 730, 925, 0.155)
+	datar.call(beton, 2480, 3785, 730, 925, 0.155)  # lahan Halte Utama 2
 	datar.call(aspal, A, SIMPANG.x, 730, 925, 0.0)
 	datar.call(rumput, A, Lahan.BUKAAN.x, T - 26, T + 26, 0.15)
 	cat.kotak(di(Lahan.BUKAAN.x - 3, T, -0.02), Vector3(0.16, 0.2, 1.3), Color("d9d7cd"))
@@ -820,7 +819,7 @@ func _jalanan() -> void:
 		var petak: Array = [[-400, Lahan.BUKAAN.x, 806, 849], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, -40, 285], [380, 650, -40, 245], [0, 4000, 1334, 1352], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
 		var y := _acak.randf_range(petak[2], petak[3])
-		if petak[2] > 730 and petak[2] < 925 and ((x > 1640 and x < 2010) or (Lahan.kedua and x > 2110)):  # lahan halte dan pelatarannya
+		if petak[2] > 730 and petak[2] < 925 and ((x > 1640 and x < 2010) or x > 2110):  # lahan halte dan pelatarannya
 			continue
 		if (x < 1990 or x > 2140) and (petak[2] < 730 or petak[2] > 925 or absf(y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(x) - 5):
 			rumput.append(_letak(x, y, _acak.randf_range(0.35, 0.9), 0.14))
@@ -895,7 +894,7 @@ func _jalanan() -> void:
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + s * r1 + Vector3(0, i * 2 + 2, 0), 0.14, c, 3)
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + n * r1 + Vector3(0, i * 2 + 2, 0), 0.08, c, 3)
 	# lampu jalan
-	for x: float in [-110, 2150] if Lahan.kedua else [-110, 2150, 3480]:
+	for x: float in [-110, 2150]:
 		var a := di(x, 745 if x == 2150 else 828, 0.1)
 		_padat.append(PackedFloat32Array([a.x - 0.4, a.x + 0.4, a.z - 0.4, a.z + 0.4, 7.0]))
 		p.silinder(a, a + Vector3(0, 7.5, 0), 0.13, 0.08, Color("5c6468"), 8)

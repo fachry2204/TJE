@@ -1,0 +1,37 @@
+{
+  "kantor": [
+    [
+      {"siapa": "penumpang", "teks": "Eh, manager halte ya? Saya tiap hari lewat sini, kantornya di seberang."},
+      {"siapa": "raka", "teks": "Naik bus dong, biar nggak telat."},
+      {"siapa": "penumpang", "teks": "Kalau busnya ada tiap lima menit, saya langganan. Bos saya juga."}
+    ],
+    [
+      {"siapa": "penumpang", "teks": "Permisi, saya buru-buru. Rapat jam segini, yang manggil malah belum datang."},
+      {"siapa": "raka", "teks": "Hati-hati nyeberangnya."},
+      {"siapa": "penumpang", "teks": "Siap. Haltenya makin rapi, lho."}
+    ],
+    [{"siapa": "penumpang", "teks": "Kopi saya baru diminum seteguk, udah dipanggil HRD."}, {"siapa": "raka", "teks": "Semoga kabar baik."}, {"siapa": "penumpang", "teks": "Kalau naik gaji, saya traktir satu halte."}]
+  ],
+  "sekolah": [
+    [{"siapa": "penumpang", "teks": "Kak, bus ke sekolah lewat sini nggak?"}, {"siapa": "raka", "teks": "Lewat. Tunggu di garis kuning ya."}, {"siapa": "penumpang", "teks": "Oke, Kak! Makasih!"}],
+    [{"siapa": "penumpang", "teks": "Kak, PR matematika bisa?"}, {"siapa": "raka", "teks": "Bisanya ngitung penumpang."}, {"siapa": "penumpang", "teks": "Yah. Itu juga tambah-tambahan sih."}]
+  ],
+  "mahasiswa": [
+    [{"siapa": "penumpang", "teks": "Bang, skripsi saya tentang halte. Boleh wawancara?"}, {"siapa": "raka", "teks": "Boleh. Bab berapa?"}, {"siapa": "penumpang", "teks": "Bab satu. Udah tiga tahun."}],
+    [{"siapa": "penumpang", "teks": "Bang, kalau hujan depan kampus banjir terus."}, {"siapa": "raka", "teks": "Lagi saya pikirin jalan keluarnya."}, {"siapa": "penumpang", "teks": "Kalau nemu, kabarin dosen teknik sipil saya."}]
+  ],
+  "bocah": [[{"siapa": "penumpang", "teks": "Om, busnya gede banget! Boleh aku setir?"}, {"siapa": "raka", "teks": "Kakinya nyampe rem belum?"}, {"siapa": "penumpang", "teks": "Belum. Besok deh, Om."}]],
+  "ojol": [[{"siapa": "penumpang", "teks": "Bang, titip penumpang yang kelamaan nunggu ya."}, {"siapa": "raka", "teks": "Doanya jangan gitu dong."}, {"siapa": "penumpang", "teks": "Hehe. Damai, Bang. Rezeki masing-masing."}]],
+  "fans": [
+    [
+      {"siapa": "penumpang", "teks": "Bang, katanya {band} suka lewat halte ini. Bener?"},
+      {"siapa": "raka", "teks": "Kadang. Datangnya nggak pakai kabar."},
+      {"siapa": "penumpang", "teks": "Ya udah, saya pura-pura nunggu bus tiap hari."}
+    ],
+    [{"siapa": "penumpang", "teks": "Kaus saya masih baru, belum berani dicuci."}, {"siapa": "raka", "teks": "Kok nggak dicuci?"}, {"siapa": "penumpang", "teks": "Nanti lagunya luntur."}]
+  ],
+  "warga": [
+    [{"siapa": "penumpang", "teks": "Oh, ini manager yang baru. Muda ya. Semoga kuat."}, {"siapa": "raka", "teks": "Kuat, Bu, Pak. Asal ada kopi."}, {"siapa": "penumpang", "teks": "Warkop buka terus. Alasan habis."}],
+    [{"siapa": "penumpang", "teks": "Dulu di sini cuma tiang sama rumput."}, {"siapa": "raka", "teks": "Sekarang pelan-pelan jadi halte."}, {"siapa": "penumpang", "teks": "Lanjutkan. Saya bagian duduk di bangkunya."}]
+  ]
+}

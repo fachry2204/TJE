@@ -16,23 +16,27 @@
   },
   {
    "siapa": "ratna",
-   "teks": "Ini. Kamu lagi berdiri di depannya."
+   "teks": "Itu. Di sebelah kamu."
   },
   {
    "siapa": "raka",
-   "teks": "...Ini meja, Bu. Sama payung."
+   "teks": "...Itu tiang, Bu."
   },
   {
    "siapa": "ratna",
-   "teks": "Makanya butuh manager. Modalnya {modal}, ditambah dua bus kecil gratis. Bus besar nyusul, kalau haltenya sudah ada peron."
+   "teks": "Makanya butuh manager. Modalnya {modal}, ditambah dua bus kecil gratis."
   },
   {
    "siapa": "ratna",
-   "teks": "Pembangunan tinggal suruh Pak Dirman, tendanya dekat zebra cross. Pegawai kamu yang pilih, kamu juga yang berhentikan."
+   "teks": "Rapikan halte di dua sisi jalan dulu. Kalau dua-duanya sudah beratap, baru bangun Halte Utama di tengah jalan buat bus besar."
   },
   {
    "siapa": "ratna",
-   "teks": "Semua bisa diatur dari tombol Kelola. Jangan lupa keliling, penumpang paling tahu apa yang kurang."
+   "teks": "Tiap halte punya bangunan, fasilitas, pegawai, dan tagihan sendiri. Semua ada di HP kamu."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Oh ya, rajin-rajin ngobrol sama orang. Bintang kamu naik, halte ikut ramai."
   }
  ],
  "dirman_awal": [
@@ -169,42 +173,6 @@
    "teks": "Rumah sakit minta {biaya}. Diseruduk {penabrak}, kas halte yang bonyok!"
   }
  ],
- "ratna_rampung": [
-  {
-   "siapa": "ratna",
-   "teks": "{sapa} {pemain}! Halte pertama sudah rampung. Semua bangunan jadi, fasilitasnya lengkap."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Alhamdulillah. Berarti saya libur, Bu?"
-  },
-  {
-   "siapa": "ratna",
-   "teks": "Libur? Kepuasan {puas} persen itu bukan buat libur. Kantor pusat mau halte kedua, di depan Kantor {band}."
-  },
-  {
-   "siapa": "ratna",
-   "teks": "Mulai dari meja dan payung lagi. Biayanya lebih besar, tapi penumpangnya juga lebih ramai."
-  }
- ],
- "ratna_dua": [
-  {
-   "siapa": "ratna",
-   "teks": "Selamat datang di halte kedua, {sapa} {pemain}. Seberang jalan itu Kantor {band}."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Mejanya sama, Bu. Payungnya juga."
-  },
-  {
-   "siapa": "ratna",
-   "teks": "Bukan sama. Itu memang yang kemarin, saya angkut naik angkot."
-  },
-  {
-   "siapa": "ratna",
-   "teks": "Halte 1 menyetor {setoran} tiap malam. Kasmu sekarang {modal}, ditambah dua bus kecil baru. Ayo mulai."
-  }
- ],
  "ratna_jadi_1": [
   {
    "siapa": "ratna",
@@ -265,6 +233,20 @@
   {
    "siapa": "ratna",
    "teks": "Halte bisa dibangun lagi. Manager susah nyarinya. Lewat zebra cross, ya."
+  }
+ ],
+ "ratna_halte": [
+  {
+   "siapa": "ratna",
+   "teks": "{jadi} sudah buka! Saya mampir, mau lihat sendiri."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Gimana, Bu?"
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Bagus. Sekarang ada {banyak} halte yang saling nyambung. Penumpangnya nambah, tagihannya juga."
   }
  ]
 }

@@ -5,8 +5,7 @@ extends CanvasLayer
 signal bicara
 signal keluar
 signal minta_cp
-signal minta_kelola
-signal minta_hp
+signal minta_hp(menu: String)
 signal _lanjut
 signal _dipilih(kunci: String)
 
@@ -38,8 +37,14 @@ var _isi := Gaya.tulisan("", 18)
 var _lapis := ColorRect.new()
 
 var _dialog_aktif := false
-var _hp: Button
-var _level := Gaya.tulisan("", 16, Color("ffc21c"), true)
+var _hp := Button.new()
+var _level := Gaya.tulisan("", 15, Color("ffc21c"), true)
+var _xp := ProgressBar.new()
+var _persen := Gaya.tulisan("", 12)
+var _rating := Gaya.tulisan("", 15, Gaya.KREM, true)
+var _halte := Gaya.tulisan("", 12, Color("cfc3ae"))
+var _berita := ColorRect.new()  ## tulisan berjalan di tepi atas layar
+var _berita_teks := Gaya.tulisan("", 13, Gaya.HITAM, true)
 var _bingkai := Panel.new()
 ## Mode foto: bingkai persegi tampil, tombol F menjepret.
 var memotret := false:
@@ -59,24 +64,64 @@ func _ready() -> void:
 	_panah.draw.connect(_gambar_panah)
 	_akar.add_child(_panah)
 	_akar.add_child(_sentuh)
+	_buat_berita()
 	_buat_atas()
 	_buat_bawah()
 	_buat_dialog()
 
+func _batang(b: ProgressBar, ukuran: Vector2, warna: Color) -> void:
+	b.show_percentage = false
+	b.custom_minimum_size = ukuran
+	b.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_theme_stylebox_override("background", Gaya.kotak(Color("4a443f"), 5, 0))
+	b.add_theme_stylebox_override("fill", Gaya.kotak(warna, 5, 0))
+
+func _sebaris(isi: Array) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 5)
+	for n: Control in isi:
+		h.add_child(n)
+	return h
+
+func _buat_berita() -> void:
+	_berita.color = Color("ffc21c")
+	_berita.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_berita.offset_bottom = 21
+	_berita.clip_contents = true
+	_berita.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_berita.visible = false
+	_berita.add_child(_berita_teks)
+	add_child(_berita)
+
+## Tampil selama masih ada kejadian; panel lain turun supaya tidak tertutup.
+func atur_berita(daftar: Array[String]) -> void:
+	var teks := "        •        ".join(daftar)
+	if teks == _berita_teks.text:
+		return
+	if _berita_teks.text == "":
+		_berita_teks.position.x = _berita.size.x
+	_berita_teks.text = teks
+	_berita_teks.reset_size()
+	_berita.visible = teks != ""
+	_akar.offset_top = 21.0 if _berita.visible else 0.0
+
 func _buat_atas() -> void:
-	_energi.show_percentage = false
-	_energi.custom_minimum_size = Vector2(70, 8)
-	_energi.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-	_energi.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_energi.add_theme_stylebox_override("background", Gaya.kotak(Color("4a443f"), 5, 0))
-	_energi.add_theme_stylebox_override("fill", Gaya.kotak(Color.WHITE, 5, 0))
+	_batang(_energi, Vector2(70, 8), Color.WHITE)
+	_batang(_xp, Vector2(62, 8), Color("ffc21c"))
 	var kiri := PanelContainer.new()
 	kiri.position = Vector2(14, 12)
 	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.8), 8, 7))
 	kiri.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var baris := HBoxContainer.new()
 	baris.add_theme_constant_override("separation", 16)
-	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Level", 12, Color("cfc3ae")), _level], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Menunggu", 12, Color("cfc3ae")), _buat_antrean()], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
+	var bintang := TextureRect.new()
+	bintang.texture = load("res://aset/gambar/bintang.png")
+	bintang.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bintang.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bintang.custom_minimum_size = Vector2(15, 15)
+	bintang.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for isi: Array in [[_jam, _hari], [_level, _sebaris([_xp, _persen])], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Rating sosial", 12, Color("cfc3ae")), _sebaris([bintang, _rating])], [_halte, _buat_antrean()], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -107,27 +152,25 @@ func _buat_atas() -> void:
 	j.offset_bottom = 44
 	j.pressed.connect(jeda)
 	_akar.add_child(j)
-	var m := Gaya.tombol("Kelola")
-	m.custom_minimum_size = Vector2(78, 32)
-	m.focus_mode = Control.FOCUS_NONE
-	m.tooltip_text = "Bangun, fasilitas, pegawai, laporan (M)"
-	m.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	m.offset_left = -92
-	m.offset_right = -14
-	m.offset_top = 50
-	m.offset_bottom = 82
-	m.pressed.connect(func() -> void: minta_kelola.emit())
-	_akar.add_child(m)
-	_hp = Gaya.tombol("HP", false)
+	# HP di kanan: bentuknya mengikuti HP yang dipunyai, titik merah = ada komentar baru.
+	_hp.flat = true
 	_hp.focus_mode = Control.FOCUS_NONE
-	_hp.tooltip_text = "Buka HP dan IGRAM (H)"
-	_hp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_hp.offset_left = -92
-	_hp.offset_right = -14
-	_hp.offset_top = 88
-	_hp.offset_bottom = 120
-	_hp.custom_minimum_size = Vector2(78, 32)
-	_hp.pressed.connect(func() -> void: minta_hp.emit())
+	_hp.tooltip_text = "Buka HP (H)"
+	_hp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_hp.offset_left = -78
+	_hp.offset_right = -16
+	_hp.offset_top = -56
+	_hp.offset_bottom = 56
+	_hp.draw.connect(func() -> void:
+		PanelHp.kecil(_hp, Rect2(Vector2.ZERO, _hp.size), _k.level_hp() if _k else 1)
+		if _k and _k.igram.belum_dibaca > 0:
+			_hp.draw_circle(Vector2(_hp.size.x - 3, 5), 9, Gaya.MERAH)
+			_hp.draw_string(Gaya.TEBAL, Vector2(_hp.size.x - 12, 9), str(mini(_k.igram.belum_dibaca, 99)), HORIZONTAL_ALIGNMENT_CENTER, 18, 12))
+	for n: String in ["hover", "pressed", "focus"]:
+		_hp.add_theme_stylebox_override(n, StyleBoxEmpty.new())
+	_hp.mouse_entered.connect(func() -> void: _hp.modulate = Color(1.15, 1.15, 1.15))
+	_hp.mouse_exited.connect(func() -> void: _hp.modulate = Color.WHITE)
+	_hp.pressed.connect(func() -> void: minta_hp.emit(""))
 	_akar.add_child(_hp)
 	var garis := Gaya.kotak(Color.TRANSPARENT, 4, 0)
 	garis.set_border_width_all(2)
@@ -249,9 +292,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.ambil("cp")["aktif"]:
 		minta_cp.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
-		minta_kelola.emit()
+		minta_hp.emit("bangunan")
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_H:
-		minta_hp.emit()
+		minta_hp.emit("")
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F:
 		_interaksi_baru = true
 
@@ -267,6 +310,10 @@ func _process(delta: float) -> void:
 	if _k:  # tetap jalan saat jendela belanja terbuka
 		_kas.text = DataGame.rupiah(_k.kas)
 	_waktu += delta
+	if _berita.visible:
+		_berita_teks.position.x -= delta * 75
+		if _berita_teks.position.x < -_berita_teks.size.x:
+			_berita_teks.position.x = _berita.size.x
 	if _dialog_aktif and _isi.visible_ratio < 1.0:
 		_isi.visible_ratio += delta * 48.0 / maxi(_isi.text.length(), 1)
 	_panah.queue_redraw()
@@ -279,9 +326,14 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_jam.text = k.jam_teks()
 	_hari.text = "Hari %d" % k.hari
 	_orang.text = str(int(k.penumpang_hari))
-	_level.text = str(k.level())
-	_hp.visible = k.kamera_hp() > 0
-	_hp.text = "HP" if k.igram.belum_dibaca == 0 else "HP (%d)" % k.igram.belum_dibaca
+	_level.text = "Level %d" % k.level
+	_xp.value = k.xp
+	_persen.text = "%d%%" % int(k.xp)
+	_rating.text = String.num(k.rating(), 1)
+	var tanda := [k.level_hp(), k.igram.belum_dibaca]
+	if _hp.get_meta("tanda", []) != tanda:
+		_hp.set_meta("tanda", tanda)
+		_hp.queue_redraw()
 	var b := kotak_foto(_akar.size)
 	_bingkai.position = b.position
 	_bingkai.size = b.size
@@ -322,7 +374,8 @@ func _buat_antrean() -> HBoxContainer:
 		h.add_child(_muka[s])
 	return h
 
-func atur_antrean(menunggu: float, suasana: Dictionary) -> void:
+func atur_antrean(halte: String, menunggu: float, suasana: Dictionary) -> void:
+	_halte.text = halte
 	_menunggu.text = str(int(menunggu)) + "  "
 	var tampil := maxi(suasana.values().reduce(func(a: int, b: int) -> int: return a + b, 0), 1)
 	for s: String in suasana:  # yang tidak kebagian tempat di layar dianggap sama suasananya
@@ -432,16 +485,17 @@ func pilih(judul: String, cerita: String, opsi: Array) -> int:
 	_tutup()
 	return int(hasil)
 
-## Panel manager. Selesai saat ditutup.
-func kelola(k: Keadaan, tab: int) -> void:
-	var kolom := _buka("Kelola halte", 620)
-	kolom.add_child(PanelKelola.new(k, tab))
-	var tutup := Gaya.tombol("Tutup")
-	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
-	kolom.add_child(tutup)
-	tutup.grab_focus.call_deferred()
-	await _dipilih
+## HP manager. Mengembalikan "foto", "cp", "keluar", atau "" kalau hanya ditutup.
+func hp(k: Keadaan, menu := "") -> String:
+	_lapis.visible = true
+	var p := PanelHp.new(k, menu)
+	p.selesai.connect(func(apa: String) -> void: _dipilih.emit(apa))
+	add_child(p)
+	_jendela = p
+	_mulai_sibuk()
+	var hasil: String = await _dipilih
 	_tutup()
+	return hasil
 
 ## Selesai saat ditutup. Barang yang dibeli langsung tercatat di `k`.
 func toko(judul: String, barang: Array, k: Keadaan) -> void:
@@ -453,19 +507,6 @@ func toko(judul: String, barang: Array, k: Keadaan) -> void:
 	tutup.grab_focus.call_deferred()
 	await _dipilih
 	_tutup()
-
-## Mengembalikan true kalau pemain mau mengambil foto.
-func igram(k: Keadaan) -> bool:
-	var kolom := _buka("IGRAM", 340)
-	var p := PanelIgram.new(k)
-	p.foto.connect(func() -> void: _dipilih.emit("foto"))
-	kolom.add_child(p)
-	var tutup := Gaya.tombol("Tutup", false)
-	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
-	kolom.add_child(tutup)
-	var hasil: String = await _dipilih
-	_tutup()
-	return hasil == "foto"
 
 ## Persegi di tengah layar yang ikut terfoto.
 static func kotak_foto(layar: Vector2) -> Rect2:
@@ -527,7 +568,7 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 330)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M.   HP: H\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   HP: H, langsung ke bangunan: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)

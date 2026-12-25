@@ -1,9 +1,31 @@
 {
   "modal_awal": 15000000,
-  "waktu": {
-    "jam_buka": 5,
-    "jam_tutup": 22,
-    "detik_per_jam": 45,
-    "mulai_hari_pertama_menit": 310
+  "waktu": {"jam_buka": 5, "jam_tutup": 22, "detik_per_jam": 45, "mulai_hari_pertama_menit": 310},
+  "level": {"bangunan": 8, "fasilitas": 5, "upgrade": 3, "halte_baru": 15, "per_penumpang": 0.05, "obrolan": 0.5, "makin_sulit": 0.05},
+  "sosial": {"per_obrolan": 2, "ramai_per_bintang": 0.03},
+  "biaya": {
+    "listrik_pinggir": 15000,
+    "listrik_utama": 60000,
+    "kebersihan_pinggir": 8000,
+    "kebersihan_utama": 25000,
+    "internet": 25000,
+    "perawatan": 40000,
+    "hari_per_bulan": 10,
+    "listrik_fasilitas": {"air": 5000, "wifi": 4000, "kipas": 12000, "musik": 4000, "poster": 3000, "gate": 8000, "mesin": 12000, "makanan": 12000, "cctv": 4000, "tv": 9000}
+  },
+  "kerusakan": {
+    "jeda_min": 9,
+    "jeda_maks": 18,
+    "paling_banyak": 3,
+    "puas": 8,
+    "fasilitas_biaya": 0.1,
+    "fasilitas_jam": 2,
+    "bus": [{"judul": "Ban bocor", "biaya": 350000, "jam": 1.5}, {"judul": "Mesin mogok", "biaya": 1500000, "jam": 4}, {"judul": "AC bus mati", "biaya": 700000, "jam": 2}, {"judul": "Pintu bus macet", "biaya": 500000, "jam": 2}],
+    "halte": [
+      {"judul": "Lantai retak", "biaya": 500000, "jam": 3},
+      {"judul": "Atap bocor", "biaya": 600000, "jam": 3},
+      {"judul": "Listrik korslet", "biaya": 450000, "jam": 2},
+      {"judul": "Pagar penyok ditabrak motor", "biaya": 400000, "jam": 2}
+    ]
   }
 }

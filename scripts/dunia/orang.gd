@@ -2,7 +2,7 @@ class_name Orang
 extends Node3D
 ## Tokoh 3D dari aset/model. Menghadap +z. Gerakannya rekaman gerak manusia, disimpan sekali di raka.glb.
 
-const WARGA := ["warga1", "warga2", "warga3", "warga4", "warga5"]
+const WARGA := ["warga1", "warga2", "warga3", "warga4", "warga5", "kantor1", "kantor2", "kantor3", "kantor4", "kantor5", "kantor6"]
 ## Desain kaus penggemar yang cocok dengan warna bajunya. Gambarnya dari data/merek.json.
 const KAUS := {"fans1": ["kaus_1", "kaus_4", "kaus_3"], "fans2": ["kaus_2", "kaus_6"], "fans3": ["kaus_6", "kaus_5"], "fans4": ["kaus_4", "kaus_3", "kaus_1"], "fans5": ["kaus_5"]}
 const SKALA := 1.08

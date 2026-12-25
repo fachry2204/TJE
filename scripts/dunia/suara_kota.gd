@@ -5,6 +5,8 @@ extends Node3D
 
 const JUMLAH_MESIN := 6  ## kendaraan terdekat yang terdengar sekaligus
 const DEKAT := 42.0      ## meter
+var dekat := ""  ## halte terdekat dari pemain; hanya pengeras suaranya yang berbunyi
+var pusat := Vector3.ZERO  ## tengah halte itu
 var hujan := 0.0         ## 0 kering, 1 deras
 var _lalin: Lalin
 var _mesin: Array[AudioStreamPlayer3D] = []
@@ -147,11 +149,11 @@ func _bunyikan_klakson() -> void:
 		_klakson.play()
 
 ## Pengeras suara halte: tujuan bus yang baru berhenti. Isinya dari data/rute.json, dibuat alat/pengumuman.py.
-func _umumkan(model: String, arah: int) -> void:
-	if _pengumuman.playing:
+func _umumkan(model: String, arah: int, di: String) -> void:
+	if _pengumuman.playing or di != dekat:
 		return
 	_pengumuman.stream = ambil("umum_%s_%s" % ["kecil" if Lalin.di_bawah(model) else "besar", "timur" if arah > 0 else "barat"])
-	_pengumuman.position = Lahan.pose() * Vector3(Halte.TENGAH, 4, Halte.ZT)
+	_pengumuman.position = pusat
 	_pengumuman.play()
 
 ## Tukang ojek kosong yang lewat dekat pemain menawarkan diri, lalu diam dulu supaya tidak berisik.

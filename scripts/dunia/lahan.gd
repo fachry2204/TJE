@@ -6,26 +6,34 @@ const LEBAR_DUNIA := 4000.0
 const KONTRAKAN := Vector2(1570, 142)  ## depan pintu, di ujung gang
 const LEHA := Vector2(1865, 296)
 const LOKET := Vector2(1912, 824)  ## meja tiket sementara, sampai loket di dalam halte jadi
-const RATNA := Vector2(1978, 840)
-## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
-static var tingkat := 1
-static var gate := 0  ## level gate halte sekarang; 0 = belum ada
-## Halte kedua sama persis dengan yang pertama, diputar 180 derajat terhadap tengah zebra cross.
+const RATNA := Vector2(1590, 392)  ## di trotoar, samping Halte Pinggir 1
+## Tingkat dan level gate tiap halte utama, diisi Halte.bangun(). Kunci: false = Halte Utama 1, true = Halte Utama 2.
+static var _tingkat := {false: 1, true: 1}
+static var _gate := {false: 0, true: 0}
+## Halte Utama 2 sama persis dengan yang pertama, diputar 180 derajat terhadap tengah zebra cross.
 ## Benda halte dan penumpangnya memakai koordinat halte pertama, lalu dipindah lewat pose() atau ke_halte().
+## Hanya true selama Halte Utama 2 sedang dihitung; yang memasangnya wajib mengembalikan ke false.
 static var kedua := false
+static var tingkat: int:
+	get: return _tingkat[kedua]
+	set(v): _tingkat[kedua] = v
+static var gate: int:
+	get: return _gate[kedua]
+	set(v): _gate[kedua] = v
+const CERMIN := Vector2(4130, 1655)
 
 ## Titik peta menjadi titik halte yang sedang dikelola, dan sebaliknya.
 static func ke_halte(p: Vector2) -> Vector2:
-	return Vector2(4130, 1655) - p if kedua else p
+	return CERMIN - p if kedua else p
 
 static func pose() -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, PI), Vector3(103.25, 0, 41.375)) if kedua else Transform3D.IDENTITY
 
-## Setelah ramp jadi, tenda dan material Pak Dirman pindah ke lahan kosong di seberang zebra cross, supaya jalan ke halte tidak sempit.
+## Tenda dan material Pak Dirman pindah kalau ramp halte utama mulai lewat di situ, supaya jalan ke halte tidak sempit.
 static func dirman() -> Vector2:
-	if kedua:
-		return Vector2(2420, 815) if tingkat < 2 else Vector2(1935, 832)  # pelataran halte pertama
-	return Vector2(1812, 815) if tingkat < 2 else Vector2(2330, 815)
+	if _tingkat[false] < 2:
+		return Vector2(1812, 815)
+	return Vector2(2330, 815) if _tingkat[true] < 2 else Vector2(1935, 832)
 
 const ZEBRA := Rect2(2010, 440, 110, 775)
 const ZEBRA_KAMPUS := Rect2(170, 440, 110, 775)
@@ -60,9 +68,9 @@ const BENGKEL: Array[Rect2] = [Rect2(-30, -12, 60, 22), Rect2(-135, 65, 112, 24)
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
-	var t := _tinggi_peron(p, 7 if kedua else tingkat)
-	if t < 0 and kedua:
-		t = _tinggi_peron(ke_halte(p), tingkat)
+	var t := _tinggi_peron(p, _tingkat[false])
+	if t < 0:
+		t = _tinggi_peron(CERMIN - p, _tingkat[true])
 	if t >= 0:
 		return t
 	return 0.0 if p.y > 450 and p.y < 1205 and absf(p.y - TENGAH_JALAN) > setengah_median(p.x) else 0.15
@@ -110,10 +118,11 @@ static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for m in MEJA:
 		if absf(p.x - m.x) < 18 and absf(p.y - m.y) < 14:
 			return false
-	var q := ke_halte(p)
-	if kedua and tingkat >= 2 and HALTE_BAWAH[0].has_point(q):
-		return HALTE_PERON.any(func(r: Rect2) -> bool: return r.has_point(q))
-	for r: Rect2 in JALUR + (HALTE_BAWAH if tingkat < 2 and not kedua else HALTE_PERON):
+	for dua: bool in [false, true]:
+		var q := CERMIN - p if dua else p
+		if HALTE_BAWAH[0].has_point(q):
+			return _tingkat[dua] < 2 or HALTE_PERON.any(func(r: Rect2) -> bool: return r.has_point(q))
+	for r: Rect2 in JALUR:
 		if r.has_point(p):
 			return true
 	return false

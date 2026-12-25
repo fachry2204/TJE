@@ -29,6 +29,8 @@ const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "gate": [Vector
 const KELILING: Array[Vector2] = [Vector2(27.6, 19.75), Vector2(24.5, 20.15), Vector2(17.0, 20.15), Vector2(10.7, 20.15), Vector2(10.7, 21.25), Vector2(17.0, 21.25), Vector2(24.5, 21.25), Vector2(27.2, 21.2), Vector2(27.2, 19.66), Vector2(30.4, 19.66), Vector2(30.6, ZK), Vector2(35.8, ZK), Vector2(41.6, 21.35), Vector2(41.0, 19.4), Vector2(31.6, 19.66)]
 
 var kota: Kota
+var id := "utama1"
+var keliling_di: Array[Vector2] = KELILING
 var tingkat := 0
 var dekor: Array = []
 var mutu: Dictionary = {}  ## level tiap dekorasi
@@ -52,8 +54,9 @@ var _kipas: Array[MeshInstance3D] = []
 var _led: Perakit  ## bagian yang menyala sendiri
 var _slide: Array = []  ## tiap isi: [bahan layar, gambar, urutan awal]
 
-func _init(k: Kota) -> void:
+func _init(k: Kota, tempat := "utama1") -> void:
 	kota = k
+	id = tempat
 	_acak.seed = 5
 	_papan.font = Gaya.TEBAL
 	_papan.font_size = 56
@@ -79,8 +82,10 @@ func _process(delta: float) -> void:
 	for i in _tukang.size():
 		if fmod(_waktu + i * 0.7, 1.4) < delta:
 			_tukang[i].ayun_palu()
+	Lahan.kedua = id == "utama2"
 	for r: Array in _patroli:
-		keliling(r, delta, KELILING)
+		keliling(r, delta, keliling_di)
+	Lahan.kedua = false
 
 ## Berjalan ke titik berikutnya, lalu berhenti sebentar sambil menengok ke jalan.
 static func keliling(r: Array, delta: float, rute: Array[Vector2]) -> void:
@@ -110,19 +115,32 @@ func bangun(t: int, d: Array, m := {}) -> void:
 	tingkat = t
 	dekor = d.duplicate()
 	mutu = m.duplicate()
-	Lahan.tingkat = t
-	Lahan.gate = int(m.get("gate", 1)) if "gate" in d else 0
+	Lahan.kedua = id == "utama2"
+	_gambar(t, d)
+	Lahan.kedua = false
+
+## Level 1 sampai 10 dalam tiga bentuk: 1-3, 4-6, 7-10.
+static func bentuk(lv: int) -> int:
+	return 3 if lv >= 7 else 2 if lv >= 4 else 1
+
+func _bersihkan() -> void:
 	_isi.queue_free()
 	_isi = Node3D.new()
 	add_child(_isi)
 	_huruf = null
-	kota.lupakan_lampu()
+	kota.lupakan_lampu(self)
 	halangan.clear()
-	if kota.halte_lama and kota.halte_lama != self:
-		halangan.append_array(kota.halte_lama.halangan)
+	_kipas.clear()
+	_slide.clear()
+	_led = Perakit.new()
+	_led.kotak(Vector3(TENGAH, -2, ZT), Vector3(0.1, 0.1, 0.1), Color.BLACK)  # supaya mesh tidak pernah kosong
+
+func _gambar(t: int, d: Array) -> void:
+	Lahan.tingkat = t
+	Lahan.gate = bentuk(int(mutu.get("gate", 1))) if "gate" in d else 0
+	_bersihkan()
 	var p := Perakit.new()
 	var kaca := Perakit.new()
-	_led = Perakit.new()
 	_dasar(p, t)
 	if t >= 2:
 		_ramp(p)
@@ -138,16 +156,16 @@ func bangun(t: int, d: Array, m := {}) -> void:
 			_layar_rute(X0 + 5.5 * RUAS, sisi)
 	if t >= 5 and not "gate" in d:
 		_loket(p)
-	elif t < 5:
+	elif t >= 2 and t < 5:
 		_konter(p)
 	if t >= 6:
 		_listrik(p)
 	if t >= 7:
 		_nama_halte(p)
-	_kipas.clear()
-	_slide.clear()
-	_led.kotak(Vector3(TENGAH, -2, ZT), Vector3(0.1, 0.1, 0.1), Color.BLACK)  # supaya mesh tidak pernah kosong
 	_dekorasi(p, kaca, d)
+	_selesaikan(p, kaca)
+
+func _selesaikan(p: Perakit, kaca: Perakit) -> void:
 	_pasang(p)
 	var ml := StandardMaterial3D.new()
 	ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -179,8 +197,6 @@ func _balok(x: float, y: float, w: float, d: float) -> void:
 # ---------- Bagian bangunan ----------
 
 func _dasar(p: Perakit, t: int) -> void:
-	for sisi: int in [2, -2]:
-		_tanda(p, Antrean.pintu(sisi) + Vector2(-0.95, 0.3 * signi(sisi)))
 	if t < 2:
 		return
 	p.kotak(Vector3(TENGAH, 0.1, ZT), Vector3(X1 - X0 - 0.5, LANTAI - 0.4, Z1 - Z0 - 0.5), Color("46474b"))
@@ -598,10 +614,10 @@ func _nama_halte(p: Perakit) -> void:
 	p.kotak(Vector3(X0 - 0.1, ya - 1.0, ZT), Vector3(0.14, 0.95, 3.6), Color("2b2d31"))
 	_tulis("{halte}", Vector3(X0 - 0.19, ya - 0.52, ZT), 3.3, 0.6, Color.WHITE, -PI / 2)
 
-## Tiap fasilitas makin bagus dari Lv 1 sampai Lv 3.
+## Tiap fasilitas makin bagus, lihat bentuk().
 func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 	var y := lantai(tingkat)
-	var lv := func(id: String) -> int: return int(mutu.get(id, 1)) if id in d else 0
+	var lv := func(id: String) -> int: return bentuk(int(mutu.get(id, 1))) if id in d else 0
 	var sampah: int = lv.call("sampah")
 	if sampah > 0:
 		var warna: Array[Color] = [Color("2f8a57"), Color("e2a42a"), Color("b3261e")]
@@ -736,22 +752,6 @@ func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 			_led.kotak(c + Vector3(0, 0.85, -0.113), Vector3(0.26, 0.3, 0.01), Color("3a8df0"))
 			_tulis("ISI DAYA\nGRATIS", c + Vector3(0, 1.0, -0.122), 0.2, 0.13, Color.WHITE, PI)
 			_balok(c.x, c.z, 0.34, 0.22)
-	var kanopi: int = lv.call("kanopi")
-	if kanopi > 0:
-		for sisi: int in [2, -2]:
-			var t := Antrean.pintu(sisi)
-			var z := signi(sisi)
-			_kanopi(p, kaca, t.x - 2.3, t.x + 6.4, t.y - 0.85 * z, t.y + 0.35 * z)
-			for x: float in [t.x - 1.65, t.x + 4.7].slice(0, mini(kanopi, 2)):
-				p.kotak(Vector3(x, 0.55, t.y - 0.5 * z), Vector3(1.1, 0.06, 0.36), Color("b9bdc0") if kanopi == 1 else Color("a8703c"))
-				for s: float in [-0.42, 0.42]:
-					p.kotak(Vector3(x + s, 0.15, t.y - 0.5 * z), Vector3(0.06, 0.4, 0.28), ABU)
-				_balok(x, t.y - 0.5 * z, 1.1, 0.36)
-			if kanopi >= 2:  # dinding kaca belakang
-				kaca.kotak(Vector3(t.x + 2.05, 0.5, t.y - 0.8 * z), Vector3(8.3, 1.7, 0.02), Color(0.55, 0.75, 0.85, 0.28))
-			if kanopi == 3:
-				_led.kotak(Vector3(t.x + 2.05, 2.7, t.y - 0.25 * z), Vector3(8.0, 0.03, 0.07), Color("fff3d6"))
-				kota.lampu_di(Vector3(t.x + 2.05, 2.5, t.y), 6, 1.1, Color("fff0d0"), _isi)
 	var kipas: int = lv.call("kipas")
 	if kipas > 0:
 		for x: float in [X0 + 4.4, X0 + 11, X0 + 18, X0 + 2.0, X0 + 20.6].slice(0, 3 if kipas == 1 else 5):
@@ -803,10 +803,10 @@ func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 		_pelataran(p, lv.call("pelataran"))
 
 func _pot(p: Perakit, t: Vector3) -> void:
-	p.silinder(t, t + Vector3(0, 0.5, 0), 0.24, 0.32, Color("bdb7ab"), 10)
-	p.bola(t + Vector3(0, 0.75, 0), Vector3(0.4, 0.36, 0.4), Color("3f7a42"))
+	p.silinder(t, t + Vector3(0, 0.38, 0), 0.17, 0.23, Color("bdb7ab"), 10)
+	p.bola(t + Vector3(0, 0.52, 0), Vector3(0.27, 0.22, 0.27), Color("3f7a42"))
 	for i in 5:
-		p.bola(t + Vector3(sin(i * 1.3) * 0.3, 0.9 + 0.12 * (i % 2), cos(i * 1.3) * 0.3), Vector3(0.08, 0.08, 0.08), Color("e0457b") if i % 2 else Color("ffd23c"), 4, 6)
+		p.bola(t + Vector3(sin(i * 1.3) * 0.2, 0.62 + 0.08 * (i % 2), cos(i * 1.3) * 0.2), Vector3(0.045, 0.045, 0.045), Color("e0457b") if i % 2 else Color("ffd23c"), 4, 6)
 
 ## Rumpun bunga rendah.
 func _bunga(p: Perakit, t: Vector3, i: int) -> void:
@@ -943,6 +943,20 @@ func _mesin_kartu(p: Perakit) -> void:
 
 ## Pegawai yang sama tidak dipasang ulang, supaya gerakannya tidak mulai dari awal.
 func atur_pegawai(daftar: Array) -> void:
+	Lahan.kedua = id == "utama2"
+	_pasang_pegawai(daftar)
+	Lahan.kedua = false
+
+func _jaga(jabatan: String, i: int) -> int:
+	return {"security": 9, "cleaning": 1}[jabatan] + i * 5  # berjauhan sejak awal
+
+## [titik, arah hadap] petugas loket.
+func _pos(i: int) -> Array:
+	var gate := "gate" in dekor
+	var t: Vector2 = POS["gate" if gate else "loket" if tingkat >= 5 else "konter"][i]
+	return [t / Lahan.METER, (PI / 2 if i == 0 else PI * 0.75) if gate else PI if t.y > 830 else 0.0]
+
+func _pasang_pegawai(daftar: Array) -> void:
 	var gate := "gate" in dekor
 	var kini := str(tingkat, gate, daftar)
 	if kini == _daftar:
@@ -962,16 +976,14 @@ func atur_pegawai(daftar: Array) -> void:
 		if p["jabatan"] == "pramusapa":
 			pramusapa.append(Pramusapa.new(o, i))
 		elif p["jabatan"] in ["security", "cleaning"]:
-			var mulai: int = {"security": 9, "cleaning": 1}[p["jabatan"]] + i * 5  # berjauhan sejak awal
-			o.position = Antrean.titik(KELILING[mulai])
+			var mulai := _jaga(p["jabatan"], i)
+			o.position = Antrean.titik(keliling_di[mulai])
 			_patroli.append([o, mulai, 1.1 if p["jabatan"] == "security" else 0.75, 0.0])
 		else:
-			var t: Vector2 = POS["gate" if gate else "loket" if tingkat >= 5 else "konter"][i]
-			o.position = Antrean.titik(t / Lahan.METER)
-			o.rotation.y = PI if t.y > 830 else 0.0
-			if gate:
-				o.rotation.y = PI / 2 if i == 0 else PI * 0.75
-		var l := Perakit.tulis("%s\n%s" % [p["nama"], "Penjaga Gate" if gate and j["id"] == "loket" else j["nama"]], 0.4, 0.085, Color("ffe9a6"))
+			var di := _pos(i)
+			o.position = Antrean.titik(di[0])
+			o.rotation.y = di[1]
+		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"] if j["id"] != "loket" else "Penjaga Gate" if gate else "Petugas Halte" if not Keadaan.utama(id) else j["nama"]], 0.4, 0.085, Color("ffe9a6"))
 		l.outline_size = 16
 		l.alpha_cut = Label3D.ALPHA_CUT_DISABLED  # garis tepi menutupi huruf kalau dipotong
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -986,6 +998,9 @@ func atur_pegawai(daftar: Array) -> void:
 		add_child(o)
 		_pegawai.append(o)
 
+func _tukang_di(i: int) -> Vector3:
+	return Vector3(X1 + 1.9 + i * 1.5, 0.15, 22.45)
+
 ## Papan dan dua tukang di samping halte selama ada yang dikerjakan. Teks kosong = selesai.
 func tandai_proyek(teks: String) -> void:
 	_papan.visible = teks != ""
@@ -997,7 +1012,7 @@ func tandai_proyek(teks: String) -> void:
 	elif _tukang.is_empty():
 		for i in 2:
 			var o := Orang.new("raka")
-			o.position = Vector3(X1 + 1.9 + i * 1.5, 0.15, 22.45)
+			o.position = _tukang_di(i)
 			o.rotation.y = -PI / 2 if i == 0 else PI
 			var p := Perakit.new()
 			p.batang(Vector3(0, 0.08, -0.08), Vector3(0, 0.08, 0.26), 0.034, Color("a87443"), 10)
@@ -1013,12 +1028,13 @@ static func di_dalam(p: Vector3) -> bool:
 
 ## Kamera pemain yang di dalam halte tetap di dalam; dari luar tidak menembus dinding dan atap.
 static func menutup(p: Vector3, dari: Vector3) -> bool:
-	if Lahan.kedua and _menutup(p, dari, 7):
-		return true
-	return _menutup(Lahan.pose() * p, Lahan.pose() * dari, Lahan.tingkat)
+	return _menutup(p, dari, Lahan._tingkat[false]) or _menutup(_balik(p), _balik(dari), Lahan._tingkat[true])
+
+static func _balik(p: Vector3) -> Vector3:
+	return Vector3(Lahan.CERMIN.x / Lahan.METER - p.x, p.y, Lahan.CERMIN.y / Lahan.METER - p.z)
 
 static func _menutup(p: Vector3, dari: Vector3, t: int) -> bool:
-	if t < 5 and absf(p.x - Lahan.LOKET.x / Lahan.METER - 0.2) < 1.1 and absf(p.z - Lahan.LOKET.y / Lahan.METER + 0.35) < 1.1 and p.y > 2.2 and p.y < 3.0:
+	if t >= 2 and t < 5 and absf(p.x - Lahan.LOKET.x / Lahan.METER - 0.2) < 1.1 and absf(p.z - Lahan.LOKET.y / Lahan.METER + 0.35) < 1.1 and p.y > 2.2 and p.y < 3.0:
 		return true  # payung meja tiket
 	if t < 3:
 		return false

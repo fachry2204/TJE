@@ -189,7 +189,22 @@ const MENU = {
   nasi_uduk: piring(nasi('#fbf8ea', ['#e2dcc4']) + isi('M15 33Q32 20 49 33Q32 27 15 33Z', '#f3bf3d') + ulang(5, i => garis(`M${22 + i * 5} 24l3 -3`, '#a4561c', 2.4)) + timun),
   bubur_ayam: isi('M4 32H60Q58 57 40 59H24Q6 57 4 32Z', '#d8402f') + isi('M4 32H60L59 38H5Z', '#fff', 'opacity=".3"') + lonjong(32, 32, 28, 9, '#f3f1ea') + lonjong(32, 32, 24, 7, '#fbf3d6') + ulang(6, i => garis(`M${18 + i * 4} ${32 + i % 2 * 3}l6 -2`, '#d39a4e', 2.6)) + ulang(6, i => bulat(16 + i * 6, 30 + (i * 5) % 7, 1.6, '#4c9437')) + garis('M41 29L57 14', '#c9ced0', 3.4),
 };
+// Ikon menu HP: kotak berwarna dengan gambar putih.
+const ikonHp = (a, b, isinya) => `<defs><linearGradient id="hp" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` + kotak(2, 2, 60, 60, 'url(#hp)', 15) + kotak(2, 2, 60, 30, '#fff', 15, 'opacity=".12"') + isinya;
+const P = '#fff';
+const HP = {
+  keuangan: ikonHp('#35b86b', '#1b8a4b', kotak(13, 20, 38, 26, P, 5) + kotak(13, 25, 38, 5, '#1b8a4b') + bulat(43, 38, 4, '#ffc21c')),
+  bangunan: ikonHp('#f58a3c', '#d9601a', isi('M10 26L32 14L54 26V30H10Z', P) + kotak(14, 32, 5, 14, P) + kotak(29, 32, 5, 14, P) + kotak(45, 32, 5, 14, P) + kotak(10, 47, 44, 5, P, 1)),
+  fasilitas: ikonHp('#4aa3f0', '#1f6fc4', kotak(13, 30, 38, 6, P, 2) + kotak(13, 19, 38, 7, P, 2) + garis('M18 37V48M46 37V48M18 20V31M46 20V31', P, 4)),
+  armada: ikonHp('#3f6fd8', '#23479e', kotak(14, 13, 36, 34, P, 6) + kotak(18, 18, 28, 14, '#23479e', 2) + bulat(21, 39, 3, '#ffc21c') + bulat(43, 39, 3, '#ffc21c') + kotak(17, 46, 7, 6, P, 2) + kotak(40, 46, 7, 6, P, 2)),
+  pekerja: ikonHp('#9a6be0', '#6a3fb5', bulat(24, 25, 7, P) + isi('M11 48Q11 34 24 34Q37 34 37 48Z', P) + bulat(43, 28, 5.5, P, 'opacity=".75"') + isi('M40 36Q53 34 53 48H41Q41 40 38 37Z', P, 'opacity=".75"')),
+  statistik: ikonHp('#e8536a', '#b52b45', kotak(14, 34, 8, 15, P, 2) + kotak(28, 25, 8, 24, P, 2) + kotak(42, 15, 8, 34, P, 2)),
+  igram: ikonHp('#ff9a3d', '#c6348f', `<rect x="15" y="15" width="34" height="34" rx="10" fill="none" stroke="#fff" stroke-width="4.5"/><circle cx="32" cy="32" r="8" fill="none" stroke="#fff" stroke-width="4.5"/>` + bulat(42, 22, 2.6, P)),
+  setting: ikonHp('#8b929a', '#565c63', ulang(8, i => `<rect x="28.5" y="11" width="7" height="10" rx="2" fill="#fff" transform="rotate(${i * 45} 32 32)"/>`) + `<circle cx="32" cy="32" r="11" fill="none" stroke="#fff" stroke-width="7"/>`),
+};
 const HASIL = [
+  ...Object.entries(HP).map(([n, svg]) => [`hp_${n}`, 64, 64, 2, svg]),
+  ['bintang', 32, 32, 2, isi('M16 2.5L20.2 11.4L30 12.7L22.8 19.4L24.7 29.1L16 24.3L7.3 29.1L9.2 19.4L2 12.7L11.8 11.4Z', '#ffc21c')],
   ...Object.entries(MENU).map(([n, svg]) => [`menu_${n}`, 64, 64, 2, svg]),
   ['muka_senang', 96, 96, 1, muka('#4fd16b', 'M28 59Q48 80 68 59')], ['muka_biasa', 96, 96, 1, muka('#ffcb3d', 'M32 66H64')], ['muka_marah', 96, 96, 1, muka('#f2503b', 'M30 72Q48 54 66 72', garis('M22 25L41 33M74 25L55 33', '#1b1b1d', 6))],
   ...Object.keys(BUS).map(j => [`bus_${j}`, 480, 340, 3, busLembar(j)]),

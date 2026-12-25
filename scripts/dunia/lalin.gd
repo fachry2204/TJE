@@ -20,8 +20,6 @@ const PELAN := 60.0  ## di bawah laju ini kendaraan masih sempat berhenti, di at
 const HALTE_X := 760.0
 ## Angkot dan bus kecil memakai lajur paling kiri dan berhenti di trotoar: x pintu tiap arah.
 const HENTI_BAWAH := {1: 1664.0, -1: 1416.0}
-## Sama untuk halte kedua, dihitung dalam koordinat halte (lihat Lahan.ke_halte) dan digeser menghindari tiang listrik.
-const HENTI_BAWAH_DUA := {1: 1340.0, -1: 1570.0}
 const LAMA_BERHENTI := 7.5  ## cukup untuk dua orang turun dan antrean naik satu-satu
 ## Lajur untuk tiap kunci Antrean.baris.
 const LAJUR_BUS := {1: 2, -1: 3, 2: 0, -2: 5}
@@ -32,14 +30,13 @@ const TENGAH := Lahan.TENGAH_JALAN
 const PINDAH := Vector2(4150, 5850)
 const GESER := {"bus": 70.5, "mobil": 191.5}  ## jarak dari TENGAH setelah pindah
 
-## Lajur untuk baris antrean ini. Di halte kedua arahnya berbalik.
-static func lajur_bus(sisi: int) -> int:
-	return LAJUR_BUS[-sisi if Lahan.kedua else sisi]
-
 static func henti_bawah(sisi: int) -> float:
-	return (HENTI_BAWAH_DUA if Lahan.kedua else HENTI_BAWAH)[signi(sisi)]
+	return HENTI_BAWAH[signi(sisi)]
 
-signal bus_tiba(model: String, arah: int)
+## Halte yang sudah buka; bus hanya berhenti di sana. Bus besar mampir ke kedua halte utama.
+var buka: Array = ["utara", "selatan", "utama1"]
+
+signal bus_tiba(model: String, arah: int, di: String)
 signal marah(k: Kendaraan)
 signal menabrak(k: Kendaraan)
 
@@ -50,7 +47,9 @@ class Kendaraan:
 	var panjang := 0.0
 	var s: float  ## jarak titik tengah dari ujung masuk
 	var laju := 0.0
-	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
+	var henti := -1.0  ## bus: sisa waktu di halte; -1 = sedang menuju halte berikutnya
+	var di := ""  ## bus: halte tempatnya sedang atau terakhir berhenti
+	var ke := 0  ## bus: nomor halte berikutnya di sepanjang lajurnya
 	var gambar: Armada
 	var jeda_marah := 0.0
 	var lolos := false  ## sudah lewat titik macet
@@ -70,13 +69,13 @@ var lajur: Array[Array] = []
 
 var _induk: Node3D
 
-## `armada` = id bus yang dimiliki; giliran ke timur dan ke barat.
-func siapkan(induk: Node3D = null, armada: Array = []) -> void:
+## `armada` = id bus yang dimiliki, `arah` = baris yang didatangi masing-masing (Keadaan.arah_bus).
+func siapkan(induk: Node3D = null, armada: Array = [], arah: Array = []) -> void:
 	_induk = induk
 	for i in LAJUR.size():
 		var l: Dictionary = LAJUR[i]
 		var isi: Array[Kendaraan] = []
-		var bus := _jatah(i, armada)
+		var bus := _jatah(i, armada, arah)
 		var semua: Array = l["isi"].duplicate()
 		for n in bus.size():
 			semua.insert(mini(n * 3, semua.size()), "bus:" + str(bus[n]))
@@ -89,13 +88,18 @@ func siapkan(induk: Node3D = null, armada: Array = []) -> void:
 			isi.append(k)
 		lajur.append(isi)
 
-static func _jatah(i: int, armada: Array) -> Array:
-	return range(armada.size()).filter(func(n: int) -> bool: return i == LAJUR_BUS[(1 if n % 2 == 0 else -1) * (2 if di_bawah(armada[n]) else 1)]).map(func(n: int) -> String: return armada[n])
+## Bus di lajur ini; yang mogok (arah 0) tidak jalan. Tanpa `arah`, bus bergiliran ke timur dan ke barat.
+static func _jatah(i: int, armada: Array, arah: Array) -> Array:
+	var h := []
+	for n in armada.size():
+		if i == LAJUR_BUS.get(arah[n] if n < arah.size() else (1 if n % 2 == 0 else -1) * (2 if di_bawah(armada[n]) else 1), -1):
+			h.append(armada[n])
+	return h
 
 ## Bus yang dijual hilang, bus baru masuk dari belakang antrean.
-func atur_bus(armada: Array) -> void:
+func atur_bus(armada: Array, arah: Array = []) -> void:
 	for i: int in LAJUR_BUS.values():
-		var perlu := _jatah(i, armada)
+		var perlu := _jatah(i, armada, arah)
 		for k: Kendaraan in lajur[i].duplicate():
 			if k.jenis == "bus":
 				if k.model in perlu:
@@ -111,6 +115,7 @@ func atur_bus(armada: Array) -> void:
 func _ke_belakang(k: Kendaraan, isi: Array, luar: float) -> void:
 	k.s = minf(-luar, isi[-1].s - isi[-1].panjang / 2 - k.panjang / 2 - randf_range(120, 420))
 	k.henti = -1.0
+	k.ke = 0
 	k.lolos = false
 
 func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
@@ -156,18 +161,32 @@ func _letakkan(k: Kendaraan, i: int, x: float) -> void:
 	g.position = (a + b) / 2
 	g.rotation = Vector3(0, atan2(-arah.z, arah.x) + (0.0 if timur else PI), asin(arah.y) * (1 if timur else -1))
 
-## Kunci Antrean.baris yang busnya sedang berhenti, 0 = tidak ada. Bus kecil di trotoar hanya dihitung kalau tidak ada bus besar.
-func bus_di_halte() -> int:
-	var besar := [2, 3].any(func(i: int) -> bool: return lajur[i].any(func(k: Kendaraan) -> bool: return k.jenis == "bus"))
-	for sisi: int in ([1, -1] if besar else [2, -2]):
-		if not bus_berhenti(sisi).is_empty():
-			return sisi
-	return 0
+## Halte di sepanjang lajur ini, urut dari yang pertama dilewati: [jarak s, id halte].
+func _pemberhentian(k: Kendaraan, arah: int) -> Array:
+	var h := []
+	if di_bawah(k.model):
+		h.append([HENTI_BAWAH[arah], "utara" if arah > 0 else "selatan"])
+	else:
+		h.append([HALTE_X, "utama1"])
+		h.append([Lahan.CERMIN.x - HALTE_X, "utama2"])
+		if arah < 0:
+			h.reverse()
+	return h.filter(func(x: Array) -> bool: return x[1] in buka).map(func(x: Array) -> Array: return [x_dari(x[0], arah) - PINTU.get(k.model, 0.0), x[1]])
+
+## [id halte, kunci Antrean.baris] yang busnya sedang berhenti, atau kosong. Halte utama didahulukan.
+func bus_di_halte() -> Array:
+	for t: String in ["utama1", "utama2", "utara", "selatan"]:
+		for sisi: int in ([1, -1] if Keadaan.utama(t) else [2 if t == "utara" else -2]):
+			if not bus_berhenti(sisi, t).is_empty():
+				return [t, sisi]
+	return []
 
 ## [id bus, sisa detik] bus yang sedang membuka pintu untuk baris ini, atau kosong.
-func bus_berhenti(sisi: int) -> Array:
-	for k: Kendaraan in lajur[lajur_bus(sisi)]:
-		if k.jenis == "bus" and k.henti > 0:
+func bus_berhenti(sisi: int, di := "") -> Array:
+	if di == "":
+		di = {2: "utara", -2: "selatan"}.get(sisi, "utama1")
+	for k: Kendaraan in lajur[LAJUR_BUS[-sisi if di == "utama2" else sisi]]:
+		if k.jenis == "bus" and k.henti > 0 and k.di == di:
 			return [k.model, k.henti]
 	return []
 
@@ -236,7 +255,7 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 				garis.append(x_dari(z.position.x if arah > 0 else z.end.x, arah) - 24)
 		if banjir:
 			garis.append(x_dari(BANJIR[arah], arah))
-		var sumbat := x_dari(Lahan.ke_halte(Vector2(SUMBAT[-arah if Lahan.kedua else arah], 0)).x, arah)
+		var sumbat := x_dari(Lahan.CERMIN.x - SUMBAT[-arah] if "utama2" in buka else SUMBAT[arah], arah)
 		var mulut := x_dari(Lahan.ZEBRA.position.x if arah > 0 else Lahan.ZEBRA.end.x, arah) - 24
 		_jeda_lolos[i] -= delta
 		for n in isi.size():
@@ -256,13 +275,23 @@ func maju(delta: float, raka: Vector2, penyeberang: Array[Vector2] = []) -> void
 			# Kalau di seberang belum ada tempat, tidak berhenti di atas zebra cross.
 			if n > 0 and depan <= mulut + 6 and isi[n - 1].laju < 40 and isi[n - 1].s - isi[n - 1].panjang / 2 < mulut + Lahan.ZEBRA.size.x + 48 + k.panjang:
 				ruang = minf(ruang, mulut - depan)
-			var halte: float = x_dari(Lahan.ke_halte(Vector2(henti_bawah(-arah if Lahan.kedua else arah) if di_bawah(k.model) else HALTE_X, 0)).x, arah) - PINTU.get(k.model, 0.0)
-			if k.jenis == "bus" and k.s <= halte + 2 and k.henti != 0.0:
-				ruang = minf(ruang, halte - k.s)
-				if halte - k.s < 6:
-					if k.henti < 0:
-						bus_tiba.emit(k.model, arah)
-					k.henti = LAMA_BERHENTI if k.henti < 0 else maxf(k.henti - delta, 0.0)
+			if k.jenis == "bus":
+				var singgah := _pemberhentian(k, arah)
+				while k.ke < singgah.size() and k.henti <= 0 and k.s > singgah[k.ke][0] + 2:  # sudah lewat
+					k.ke += 1
+				if k.ke < singgah.size():
+					var halte: float = singgah[k.ke][0]
+					ruang = minf(ruang, halte - k.s)
+					if halte - k.s < 6:
+						if k.henti < 0:
+							k.di = singgah[k.ke][1]
+							k.henti = LAMA_BERHENTI
+							bus_tiba.emit(k.model, arah, k.di)
+						else:
+							k.henti -= delta
+							if k.henti <= 0:
+								k.henti = -1.0
+								k.ke += 1
 			var tuju: float = LAJUR[i]["laju"]
 			var ke_raka := x_dari(raka.x, arah) - BADAN - depan
 			k.jeda_marah -= delta

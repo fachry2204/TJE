@@ -47,7 +47,7 @@ func _susun() -> void:
 		baris.add_child(b)
 	add_child(baris)
 	var gulung := ScrollContainer.new()
-	gulung.custom_minimum_size.y = 370
+	gulung.size_flags_vertical = SIZE_EXPAND_FILL
 	gulung.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_isi.size_flags_horizontal = SIZE_EXPAND_FILL
 	_isi.add_theme_constant_override("separation", 6)

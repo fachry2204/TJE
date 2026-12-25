@@ -15,6 +15,7 @@
 | `aset/model/ojol2.glb`, `aset/model/tamu1.glb`, `aset/model/tamu3.glb` | Dibuat pemilik proyek lewat Meshy, diringankan dan diberi rangka oleh `alat/blender/meshy.py` | Mengikuti paket Meshy pemilik. PERLU DICEK sebelum rilis |
 | Tokoh lain gaya baru di `aset/model` | Buatan sendiri, dipahat `alat/blender/tokoh.py`; tangan, kaki, dan rangka dari MakeHuman/MPFB | Milik proyek; MakeHuman CC0 |
 | Kendaraan di `aset/model`, termasuk `bus_kecil.glb` | Buatan sendiri, `alat/blender/kendaraan.py` | Milik proyek |
+| Tekstur lain di `aset/pbr` (asphalt_02, brown_planks_05, dan seterusnya), `aset/langit/*.hdr`, dan `aset/perabot` | Poly Haven, https://polyhaven.com, dicari dengan nama berkasnya | CC0 |
 | `aset/pbr/noda.jpg` | Buatan sendiri, `alat/noda.py` | Milik proyek |
 | `aset/gambar/muat.jpg` | Tangkapan layar game sendiri untuk layar muat | Milik proyek |
 | `aset/gambar/tv_*.jpg` | Buatan sendiri, dihasilkan `alat/papan_tv.mjs`. Letak halte dan jalur di `tv_peta.jpg` dan `tv_garis.jpg` dari data GTFS terbuka Transjakarta (https://gtfs.transjakarta.co.id/files/file_gtfs.zip), diringkas `alat/peta.py` ke `alat/peta.json` | Gambar milik proyek; syarat pakai data GTFS PERLU DICEK sebelum rilis |

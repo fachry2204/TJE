@@ -5,10 +5,11 @@
   "marah_detik": 46,
   "puas_marah": -0.3,
   "puas_cepat": 0.2,
-  "perempuan": ["warga3", "warga5", "fans3", "fans4"],
+  "perempuan": ["fans3", "fans4", "kantor2", "kantor4", "kantor6", "warga3", "warga5"],
   "nama": {"L": ["Iqbal", "Ilham", "Teguh", "Hendra", "Arif", "Rudi", "Galih", "Wahyu", "Bang Udin", "Pak Warno"], "P": ["Wulan", "Nabila", "Citra", "Rani", "Fitri", "Desi", "Bu Endang", "Mbak Tari"]},
   "pramusapa": {
-    "sabar_detik": 18, "puas": 0.15,
+    "sabar_detik": 18,
+    "puas": 0.15,
     "sapa": ["Selamat datang di halte.", "Silakan masuk, Kak.", "Halo, hati-hati langkahnya.", "Selamat datang. Antre di sebelah sini ya."],
     "layani": ["Ada yang bisa dibantu, Kak?", "Busnya sudah dekat, sabar sebentar ya.", "Mau ke mana? Saya bantu cek busnya.", "Kartunya sudah siap, Kak?", "Kalau capek berdiri, bilang saya ya."],
     "tenangkan": ["Maaf ya semuanya, busnya sebentar lagi sampai.", "Sabar ya, Kak. Saya sudah hubungi sopirnya.", "Mohon maaf menunggu lama. Saya temani di sini.", "Tarik napas dulu ya, Kak. Busnya sudah di jalan."],
@@ -21,17 +22,30 @@
       "biasa": ["Iya, {sapa}? Saya lagi nunggu bus nih.", "Eh, {sapa} manager. Busnya masih di jalan, ya?", "Boleh, asal jangan lama. Nanti saya ditinggal bus."],
       "marah": ["Nah, ini dia managernya! Busnya mana?!", "{sapa}, saya nunggu dari tadi. Dari tadi!", "Mau ngobrol? Saya maunya bus, {sapa}!"]
     },
-    "tanya": {
-      "kurang": "Menurut kamu, halte ini kurang apa?",
-      "tujuan": "Mau ke mana hari ini?",
-      "lama": "Udah lama nunggunya?",
-      "maaf": "Maaf ya, busnya saya usahakan lebih cepat.",
-      "tamu": "Kok senyum-senyum? Habis ketemu siapa?"
-    },
-    "tamu": ["{tamu}, {sapa}! {band}! Di halte kita! Saya sampai lupa mau naik bus.", "Saya hafal {lagu_1} dari zaman warnet, {sapa}. Eh, sekarang orangnya lewat depan saya.", "Tadi disamperin {tamu}. Saya cuma bisa bilang 'hehe'. Dua kali.", "Lagu {lagu_2} nemenin saya waktu nganggur. Tadi mau bilang makasih, malah nanya jurusan bus."],
+    "tanya": {"kurang": "Menurut kamu, halte ini kurang apa?", "tujuan": "Mau ke mana hari ini?", "lama": "Udah lama nunggunya?", "maaf": "Maaf ya, busnya saya usahakan lebih cepat.", "tamu": "Kok senyum-senyum? Habis ketemu siapa?"},
+    "tamu": [
+      "{tamu}, {sapa}! {band}! Di halte kita! Saya sampai lupa mau naik bus.",
+      "Saya hafal {lagu_1} dari zaman warnet, {sapa}. Eh, sekarang orangnya lewat depan saya.",
+      "Tadi disamperin {tamu}. Saya cuma bisa bilang 'hehe'. Dua kali.",
+      "Lagu {lagu_2} nemenin saya waktu nganggur. Tadi mau bilang makasih, malah nanya jurusan bus."
+    ],
     "lengkap": ["Udah enak kok. Pertahankan aja.", "Nggak ada. Saya malah betah nunggu di sini."],
     "dicatat": ["Oke, saya catat. Makasih sudah jujur.", "Siap, saya masukkan daftar.", "Noted. Pelan-pelan saya beresin."],
-    "tujuan": ["Ke Blok M, kerja. Kalau telat dipotong, kalau cepat nggak ditambah.", "Pulang ke Ciledug. Nasi di rumah udah manggil.", "Ke Tegal Mampang, mau interview. Doain ya.", "Ke kampus. Dosennya telat, saya nggak boleh.", "Ke rumah mertua. Makanya nggak buru-buru.", "Ke pasar. Cabai lagi turun, harus gerak cepat.", "Jemput anak. Dia pulang jam segini, saya juga baru inget."],
+    "tujuan": {
+      "besar_timur": [
+        "Ke Blok M, kerja. Kalau telat dipotong, kalau cepat nggak ditambah.",
+        "Ke Tegal Mampang, mau interview. Doain ya.",
+        "Ke Pancoran. Transit sekali, sabar dua kali.",
+        "Ke Kuningan, meeting. Kemejanya masih saya jemur di tas."
+      ],
+      "besar_barat": ["Pulang ke Ciledug. Nasi di rumah udah manggil.", "Ke Puri Beta, ke rumah mertua. Makanya nggak buru-buru.", "Ke CBD Ciledug, belanja bulanan. Daftarnya panjang, uangnya pendek."],
+      "kecil_timur": [
+        "Ke Kebayoran Lama, ke pasar. Cabai lagi turun, harus gerak cepat.",
+        "Ke Cipulir, ambil jahitan. Janjinya sih kelar minggu lalu.",
+        "Naik yang kecil dulu, nanti sambung bus besar di halte utama. Sekali jalan, dua petualangan."
+      ],
+      "kecil_barat": ["Jemput anak. Dia pulang jam segini, saya juga baru inget.", "Ke kampus, turun di depan gerbang. Dosennya telat, saya nggak boleh.", "Ke Ciledug yang deket-deket aja. Bus besar kelewatan jauhnya."]
+    },
     "lama": {
       "senang": ["Baru aja sampai. Belum sempat ngeluh.", "Baru. Pegelnya belum mulai."],
       "biasa": ["Lumayan. Udah selesai baca semua spanduk toko di seberang.", "Yah, cukup buat nyesel nggak bawa kursi."],
@@ -42,8 +56,13 @@
   },
   "ucapan": {
     "tamu": [
-      "Itu {tamu}, kan? {band}!", "Eh, {tamu} nyapa gue!", "Sumpah, ada {tamu} di halte!", "Nggak jadi kesel. Ada {band}!", "Tolong fotoin gue sama {tamu} dong.",
-      "{lagu_1} itu lagu galau gue sepanjang masa.", "Gue tiap karaoke pasti {lagu_3}.",
+      "Itu {tamu}, kan? {band}!",
+      "Eh, {tamu} nyapa gue!",
+      "Sumpah, ada {tamu} di halte!",
+      "Nggak jadi kesel. Ada {band}!",
+      "Tolong fotoin gue sama {tamu} dong.",
+      "{lagu_1} itu lagu galau gue sepanjang masa.",
+      "Gue tiap karaoke pasti {lagu_3}.",
       ["Lagu {band} favorit lo apa?", "{lagu_2}. Bikin kuat nunggu bus."],
       ["{lagu_1} apa {lagu_4}?", "Dua-duanya. Jangan suruh milih."],
       ["Itu beneran {tamu}?", "Beneran! Gue hafal, posternya di kamar."],

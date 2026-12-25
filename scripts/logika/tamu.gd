@@ -5,6 +5,7 @@ extends RefCounted
 ## Tiap isi: {"menit": float, "siapa": Array[int]}, urut waktu.
 var jadwal: Array[Dictionary] = []
 var hadir: Array[int] = []
+var di := "utama1"  ## halte tempat mereka turun
 var sisi := 1  ## kunci Antrean.baris dari bus yang mengantar
 var _pulang := 0.0
 var _data: Dictionary = DataGame.ambil("tamu")

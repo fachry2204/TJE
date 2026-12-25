@@ -5,7 +5,6 @@ extends PanelContainer
 
 signal uji(apa: String)
 signal selesai
-const JUTA := 1000000.0
 const REDUP := Color("cfc3ae")
 var tutup := Gaya.tombol("Kembali")
 var level := SpinBox.new()
@@ -92,14 +91,20 @@ func _buka(i: int) -> void:
 func _permainan(isi: VBoxContainer) -> void:
 	level = SpinBox.new()
 	kas = SpinBox.new()
-	_atur(level, 1, DataGame.ambil("halte")["tingkat"].size(), 1, _k.level_halte)
-	level.value_changed.connect(func(v: float) -> void: _k.level_halte = int(v))
-	isi.add_child(_baris("Level halte", [level]))
+	_atur(level, 1, 999, 1, _k.level)
+	level.value_changed.connect(func(v: float) -> void: _k.level = int(v))
+	isi.add_child(_baris("Level manager", [level]))
+	for id: String in Keadaan.URUTAN:
+		var s := SpinBox.new()
+		_k.di(id)
+		_atur(s, int(id == "utara"), _k.jenis()["tingkat"].size(), 1, _k.level_halte)
+		s.value_changed.connect(func(v: float) -> void: _k.tempat[id]["level"] = int(v))
+		isi.add_child(_baris("Tahap %s (0 = belum buka)" % _k.nama_tempat(), [s]))
 	_atur(kas, -1000000000, 1000000000, 500000, _k.kas)
 	kas.value_changed.connect(func(v: float) -> void: _k.kas = int(v))
 	isi.add_child(_baris("Kas (Rp)", [kas]))
 	var tombol := HFlowContainer.new()
-	for t: Array in [["Panggil satu tamu", "satu"], ["Panggil semua tamu", "semua"], ["Maju 1 jam", "jam"], ["Rampungkan halte ini", "rampung"], ["Semua fasilitas jadi Lv 3", "mutu"], ["Hujan / reda", "hujan"], ["Panggil preman (07-19)", "preman"]]:
+	for t: Array in [["Panggil satu tamu", "satu"], ["Panggil semua tamu", "semua"], ["Maju 1 jam", "jam"], ["Rampungkan semua halte", "rampung"], ["Semua fasilitas jadi Lv 10", "mutu"], ["Bikin kerusakan", "rusak"], ["Hujan / reda", "hujan"], ["Panggil preman (07-19)", "preman"]]:
 		var b := Gaya.tombol(t[0], false)
 		b.pressed.connect(func() -> void: uji.emit(t[1]))
 		tombol.add_child(b)
@@ -119,14 +124,14 @@ func _tabel(isi: VBoxContainer, t: Dictionary) -> void:
 		l.custom_minimum_size.x = 118
 		return l)
 	isi.add_child(_baris("", kepala))
-	var daftar: Array = DataGame.ambil("halte")[t["daftar"]]
+	var daftar: Array = DataGame._telusur(DataGame.ambil("halte"), str(t["daftar"]).split("/"))
 	for i in daftar.size():
 		if not daftar[i].has("biaya"):  # konter awal sudah ada sejak mulai
 			continue
 		var kotak := []
 		for c: Array in t["kolom"]:
 			var jalan := "%s/%s/%s" % [t["daftar"], daftar[i].get("id", str(i)), c[0]]
-			var satuan := JUTA if str(c[0]).begins_with("biaya") else 1.0
+			var satuan := float(c[2])
 			var s := SpinBox.new()
 			_atur(s, 0 if satuan > 1 else 1, 1000 if satuan > 1 else 200, 0.1 if satuan > 1 else 1.0, DataGame.nilai("halte", jalan) / satuan)
 			s.custom_minimum_size.x = 118

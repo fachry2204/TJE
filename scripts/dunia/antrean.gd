@@ -1,6 +1,6 @@
 class_name Antrean
 extends Node3D
-## Penumpang di halte: datang, antre di pintu tiap arah, naik bus, turun, dan berkomentar.
+## Penumpang di satu halte: datang, antre di pintu tiap arah, naik bus, turun, dan berkomentar.
 ## Orangnya dipakai berulang: yang sudah naik disembunyikan, lalu datang lagi sebagai penumpang baru atau yang turun.
 
 const PINTU_X := Lalin.HALTE_X / Lahan.METER
@@ -39,15 +39,18 @@ class Penumpang:
 	var terhalang := 0.0  ## detik menunggu orang di depannya
 	var tahan := false  ## di tepi zebra cross, menunggu giliran
 	var gaya := 0  ## saat hujan: 0 lari kehujanan, 1 payung, 2 jas hujan
+	var diajak := false  ## sudah diajak ngobrol manager
 	var tujuan := ""  ## jawabannya sama selama ia masih orang yang sama
 
 var orang: Array[Penumpang] = []
 ## Kunci: 1 = ke timur, -1 = ke barat, dari peron. 2 dan -2 = arah yang sama untuk angkot dan bus kecil, dari trotoar kiri.
-var baris := {1: [], -1: [], 2: [], -2: []}
+## Tiap halte hanya punya barisnya sendiri. Halte Utama 2 diputar, jadi 1 di sana ke barat.
+var baris := {}
+var id := "utama1"
 ## Kepuasan yang berubah sejak terakhir diambil Dunia.
 var puas := 0.0
 var _data: Dictionary = DataGame.ambil("antrean")
-var _bus := {1: {}, -1: {}, 2: {}, -2: {}}  ## kunjungan yang sedang berjalan: sisa muat dan jeda naik
+var _bus := {}  ## tiap baris: kunjungan yang sedang berjalan: sisa muat dan jeda naik
 var keadaan: Keadaan
 var lalin: Lalin
 var _jeda_datang := 0.0
@@ -59,12 +62,20 @@ var macet := false
 var banjir := false
 var _hujan := 0.0
 var _pemain := Vector3.ZERO
-var _zebra := 0.0  ## detik; di atas 0 = giliran penumpang menyeberang, supaya jalan tidak tertahan terus
+static var _zebra := 0.0  ## detik; di atas 0 = giliran penumpang menyeberang, supaya jalan tidak tertahan terus
+static var _punya_ojek: Antrean  ## satu ojek saja di jalan, bergiliran antarhalte
+var porsi := 1.0  ## bagian halte ini dari hitungan giliran zebra, supaya beberapa halte tidak menghitungnya dobel
 var _ojek: Armada
 var _bonceng: Orang
 var _diantar: Penumpang
 var _laju_ojek := 0.0
 var _jeda_ojek := 0.0
+
+func _init(tempat := "utama1") -> void:
+	id = tempat
+	for s: int in {"utara": [2], "selatan": [-2]}.get(id, [1, -1]):
+		baris[s] = []
+		_bus[s] = {}
 
 ## `jumlah` = orang yang disiapkan untuk ditampilkan; yang benar-benar terlihat mengikuti Keadaan.menunggu.
 func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
@@ -79,7 +90,10 @@ func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 		p.gambar.queue_free()
 	while orang.size() < jumlah:
 		var p := Penumpang.new()
-		p.model = Orang.sembarang(_acak, orang.size() >= dasar)
+		for n in 5:  # sebisanya tidak ada yang kembar
+			p.model = Orang.sembarang(_acak, orang.size() >= dasar)
+			if not orang.any(func(q: Penumpang) -> bool: return q.model == p.model):
+				break
 		p.geser = _acak.randf_range(-0.28, 0.28)
 		p.gambar = Orang.new(p.model, ["diam", "tunggu", "ngobrol"][orang.size() % 3])
 		add_child(p.gambar)
@@ -103,6 +117,13 @@ func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 		var t := _tempat(p)
 		p.gambar.position = titik(t)
 		p.tunggu = _acak.randf_range(0, 14)
+
+## Menuju `jumlah` satu orang tiap kali, supaya layar tidak tersendat. Yang sedang terlihat tidak dihapus.
+func sesuaikan(jumlah: int, dasar: int) -> void:
+	if orang.size() < jumlah:
+		atur_jumlah(orang.size() + 1, dasar, 0)
+	elif orang.size() > jumlah and orang.any(func(p: Penumpang) -> bool: return p.keadaan == "luar"):
+		atur_jumlah(orang.size() - 1, dasar)
 
 func jumlah_antre() -> int:
 	return baris.values().reduce(func(n: int, b: Array) -> int: return n + b.size(), 0)
@@ -130,12 +151,10 @@ static func _ekor(sisi: int) -> int:
 ## Baris yang memang didatangi bus milik halte.
 func _dilayani() -> Array:
 	if keadaan == null:
-		return [1, -1]
-	var h := []
-	for s: int in baris:
-		if not Lalin._jatah(Lalin.lajur_bus(s), keadaan.armada).is_empty():
-			h.append(s)
-	return h
+		return baris.keys()
+	var arah := keadaan.arah_bus()
+	var h := baris.keys().filter(func(s: int) -> bool: return s in arah)
+	return h if not h.is_empty() else baris.keys()  # tanpa bus pun yang telanjur datang tetap antre
 
 ## Baris yang tidak lagi didatangi bus (bus dijual, atau halte baru naik peron) bubar ke baris lain.
 func _pindahkan() -> void:
@@ -150,12 +169,11 @@ func _pindahkan() -> void:
 func _tempat(p: Penumpang) -> Vector2:
 	var i := (baris[p.sisi] as Array).find(p)
 	var bawah := absi(p.sisi) == 2
-	var muat := 8 if bawah else PER_SISI
-	if i < muat:
+	if i < PER_SISI:
 		return pintu(p.sisi) + Vector2(_ekor(p.sisi) * i * PAS, 0)
-	i -= muat  # sisanya berdiri di tengah peron, atau di belakang baris pertama
+	i -= PER_SISI  # sisanya berdiri di tengah peron, atau di belakang baris pertama
 	if bawah:
-		return pintu(p.sisi) + Vector2((i % 8 + 0.5) * PAS, -ke_bus(p.sisi) * 0.7 * (i / 8 + 1))
+		return pintu(p.sisi) + Vector2((i % 8 + 0.5) * PAS, -ke_bus(p.sisi) * (0.8 + 0.6 * (i / 8 + 1)))
 	# dua baris berselang-seling; yang ke-13 dan seterusnya mengisi sela di antara keduanya
 	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 12) * 0.65 + (i / 12) * 0.3), Halte.ZT + p.sisi * (-0.5 - 0.4 * ((i + i / 12) % 2)))
 
@@ -228,7 +246,12 @@ func menyeberang() -> Array[Vector2]:
 func _teduh(t: Vector2) -> bool:
 	if t.y > Halte.Z0 and t.y < Halte.Z1:
 		return Lahan.tingkat >= 2 and t.x < (Halte.X1 + 0.5 if t.y > 20.4 else 50.0)
-	return keadaan and "kanopi" in keadaan.dekor and [2, -2].any(func(s: int) -> bool: return absf(t.x - pintu(s).x - 2.05) < 4.3 and absf(t.y - pintu(s).y) < 1.2)
+	return keadaan and baris.keys().any(func(s: int) -> bool: return absi(s) == 2 and keadaan.level_halte >= 3 and absf(t.x - pintu(s).x - 2.05) < 4.3 and absf(t.y - pintu(s).y) < 1.2)
+
+## Tujuan penumpang mengikuti bus yang lewat di baris ini.
+func _tujuan(sisi: int) -> Array:
+	var timur := (sisi > 0) != (id == "utama2")
+	return _data["obrolan"]["tujuan"][("kecil" if absi(sisi) == 2 else "besar") + ("_timur" if timur else "_barat")]
 
 func _antre(p: Penumpang) -> void:
 	var ada := _dilayani()
@@ -236,7 +259,8 @@ func _antre(p: Penumpang) -> void:
 	p.sisi = ada.reduce(func(a: int, b: int) -> int: return b if baris[b].size() < baris[a].size() else a)
 	if p.keadaan != "antre":  # orang baru, bukan yang pindah baris
 		p.nama = _pilih(_data["nama"]["P" if p.model in _data["perempuan"] else "L"])
-		p.tujuan = _pilih(_data["obrolan"]["tujuan"])
+		p.tujuan = _pilih(_tujuan(p.sisi))
+		p.diajak = false
 		p.gaya = [0, 1, 1, 1, 2, 2][_acak.randi() % 6]
 	p.keadaan = "antre"
 	p.tunggu = 0.0
@@ -244,7 +268,7 @@ func _antre(p: Penumpang) -> void:
 	p.dilayani = false
 	p.ditenangkan = false
 	baris[p.sisi].append(p)
-	var naik_ojek := _ojek == null and _acak.randf() < float(_data["ojek"])
+	var naik_ojek := not Lahan.kedua and _ojek == null and (not is_instance_valid(_punya_ojek) or _punya_ojek._ojek == null) and _acak.randf() < float(_data["ojek"])
 	p.rute = _rute(p.sisi, TURUN_OJEK if naik_ojek else _asal(p.sisi))
 	p.beli = 0.0
 	if absi(p.sisi) == 1 and Lahan.tingkat >= 5 and keadaan and "gate" in keadaan.dekor and _acak.randf() < 0.3:
@@ -259,6 +283,7 @@ func _antre(p: Penumpang) -> void:
 
 func _panggil_ojek(p: Penumpang) -> void:
 	_diantar = p
+	_punya_ojek = self
 	var o := Armada.ojek(p.model)
 	_ojek = o[0]
 	_bonceng = o[1]
@@ -310,7 +335,7 @@ func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: flo
 	keadaan = k
 	_hujan = hujan
 	_pemain = pemain
-	_zebra -= delta
+	_zebra -= delta * porsi
 	if _zebra < -8 and orang.any(func(p: Penumpang) -> bool: return p.tahan):
 		_zebra = 6.5
 	_urus_ojek(delta, not (bus.get(-2, []) as Array).is_empty())
