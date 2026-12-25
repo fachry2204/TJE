@@ -1,0 +1,35 @@
+{
+  "baju": {"judul": "Distro Trotoar", "barang": [
+    {"id": "kaus_putih", "nama": "Kaus polos putih", "harga": 75000, "warna": "f1efe8", "pakai": {"baju": 0, "kaus": 0, "warna_baju": 1}},
+    {"id": "kaus_hitam", "nama": "Kaus polos hitam", "harga": 75000, "warna": "17181a", "pakai": {"baju": 0, "kaus": 0, "warna_baju": 2}},
+    {"id": "kaus_merah", "nama": "Kaus polos merah", "harga": 85000, "warna": "b3261e", "pakai": {"baju": 0, "kaus": 0, "warna_baju": 3}},
+    {"id": "kaus_hijau", "nama": "Kaus polos hijau", "harga": 85000, "warna": "2f8a57", "pakai": {"baju": 0, "kaus": 0, "warna_baju": 5}},
+    {"id": "kaus_kuning", "nama": "Kaus polos kuning", "harga": 85000, "warna": "e2a42a", "pakai": {"baju": 0, "kaus": 0, "warna_baju": 6}},
+    {"id": "celana_hitam", "nama": "Celana hitam (dipakai dengan kaus)", "harga": 180000, "warna": "1b1c1f", "pakai": {"baju": 0, "warna_celana": 1}},
+    {"id": "celana_krem", "nama": "Celana krem (dipakai dengan kaus)", "harga": 180000, "warna": "8a7a60", "pakai": {"baju": 0, "warna_celana": 2}},
+    {"id": "santai", "nama": "Setelan santai", "harga": 250000, "warna": "5a7a94", "pakai": {"baju": 1, "kaus": 0}},
+    {"id": "jas", "nama": "Setelan jas", "harga": 1500000, "warna": "26282d", "pakai": {"baju": 2, "kaus": 0}},
+    {"id": "kacamata", "nama": "Kacamata", "harga": 120000, "warna": "3a3a3d", "pakai": {"kacamata": 1}}
+  ]},
+  "sepatu": {"judul": "Toko Sepatu Langkah", "barang": [
+    {"id": "sepatu_putih", "nama": "Sneakers putih", "harga": 250000, "warna": "f4f2ec", "pakai": {"sepatu": 1}},
+    {"id": "sepatu_hitam", "nama": "Sepatu hitam", "harga": 300000, "warna": "141416", "pakai": {"sepatu": 2}},
+    {"id": "sepatu_merah", "nama": "Sepatu lari merah", "harga": 450000, "warna": "c22a20", "pakai": {"sepatu": 3}},
+    {"id": "sepatu_biru", "nama": "Sepatu lari biru", "harga": 450000, "warna": "2166b0", "pakai": {"sepatu": 4}},
+    {"id": "sepatu_kuning", "nama": "Sepatu kuning", "harga": 400000, "warna": "e8b72a", "pakai": {"sepatu": 5}},
+    {"id": "sepatu_kulit", "nama": "Sepatu kulit cokelat", "harga": 750000, "warna": "6b3f22", "pakai": {"sepatu": 6}}
+  ]},
+  "hp": {"judul": "Toko HP Sinyal", "barang": [
+    {"id": "hp_lite", "nama": "Saku Lite, kamera biasa", "harga": 1200000, "warna": "3f6fa8", "kamera": 1.0},
+    {"id": "hp_pro", "nama": "Saku Pro, kamera bagus", "harga": 4000000, "warna": "4a4d55", "kamera": 1.5},
+    {"id": "hp_ultra", "nama": "Saku Ultra, kamera paling tajam", "harga": 12000000, "warna": "a8813f", "kamera": 2.2}
+  ]},
+  "merch": {"judul": "{band} Merchandise", "barang": [
+    {"id": "merch_1", "nama": "Kaus tur hitam", "harga": 185000, "gambar": "kaus_1", "warna": "17181a", "pakai": {"baju": 0, "kaus": 1, "warna_baju": 2}},
+    {"id": "merch_2", "nama": "Kaus tur putih", "harga": 185000, "gambar": "kaus_2", "warna": "f1efe8", "pakai": {"baju": 0, "kaus": 2, "warna_baju": 1}},
+    {"id": "merch_3", "nama": "Kaus lingkar", "harga": 165000, "gambar": "kaus_3", "warna": "17181a", "pakai": {"baju": 0, "kaus": 3, "warna_baju": 2}},
+    {"id": "merch_4", "nama": "Kaus klasik hitam", "harga": 175000, "gambar": "kaus_4", "warna": "17181a", "pakai": {"baju": 0, "kaus": 4, "warna_baju": 2}},
+    {"id": "merch_5", "nama": "Kaus pesawat", "harga": 195000, "gambar": "kaus_5", "warna": "2a3443", "pakai": {"baju": 0, "kaus": 5, "warna_baju": 0}},
+    {"id": "merch_6", "nama": "Kaus klasik putih", "harga": 175000, "gambar": "kaus_6", "warna": "f1efe8", "pakai": {"baju": 0, "kaus": 6, "warna_baju": 1}}
+  ]}
+}

@@ -13,7 +13,7 @@ static func rapikan(d: Dictionary) -> Dictionary:
 	for k: String in t["bawaan"]:
 		if k != "nama":
 			h[k] = clampi(int(d.get(k, t["bawaan"][k])), 0, 1)
-	for k: String in ["baju", "warna_rambut", "kulit", "warna_baju", "warna_celana"]:
+	for k: String in ["baju", "warna_rambut", "kulit", "warna_baju", "warna_celana", "sepatu", "kaus"]:
 		h[k] = clampi(int(d.get(k, t["bawaan"][k])), 0, t[k].size() - 1)
 	h["rambut"] = clampi(int(d.get("rambut", t["bawaan"]["rambut"])), 0, t["rambut"][h["kelamin"]].size() - 1)
 	h["nama"] = rapikan_nama(str(d.get("nama", "")))

@@ -24,6 +24,7 @@ var mendung := 0.0  ## 0 cerah, 1 hujan deras
 var _mendung_langit := 0.0
 var _lampu: Array[OmniLight3D] = []
 var halte := Halte.new(self)
+var halte_lama: Halte  ## halte pertama yang sudah jadi, selagi mengelola halte kedua
 var bengkel := Node3D.new()
 var _bahan_huruf: StandardMaterial3D
 var _jam_langit := -9.0
@@ -35,6 +36,15 @@ func _ready() -> void:
 	_siapkan_bahan()
 	_tanah()
 	_gedung()
+	if Lahan.kedua:
+		var kini := Lahan.tingkat
+		Lahan.kedua = false
+		halte_lama = Halte.new(self)
+		add_child(halte_lama)
+		halte_lama.bangun(7, DataGame.ambil("halte")["dekor"].map(func(d: Dictionary) -> String: return d["id"]))
+		Lahan.kedua = true
+		Lahan.tingkat = kini
+	halte.transform = Lahan.pose()
 	add_child(halte)
 	_warung()
 	_bengkel()
@@ -292,21 +302,23 @@ func _tanah() -> void:
 		datar.call(cat, SIMPANG.x, SIMPANG.y, y, y + 1.6, 0.006, Color("55534e"))
 	# trotoar, halaman, median
 	# jalan masuk kampus memotong trotoar dan turun rata ke aspal
-	datar.call(paving, A, 240, 372, 450, 0.15)
-	datar.call(paving, 412, 2500, 372, 450, 0.15)
-	datar.call(beton, 240, 412, 372, 436, 0.15, Color("b9b4a8"))
+	datar.call(paving, A, 240, 292, 450, 0.15)
+	datar.call(paving, 412, 2500, 292, 450, 0.15)
+	datar.call(beton, 240, 412, 292, 436, 0.15, Color("b9b4a8"))
 	beton.segi4(di(240, 436, 0.15), di(412, 436, 0.15), di(412, 452, 0.005), di(240, 452, 0.005), Color("b9b4a8"))
-	datar.call(paving, 3560, B, 372, 450, 0.15)
-	datar.call(beton, 2500, 3560, 340, 450, 0.15, Color("d8cdb8"))
-	datar.call(beton, 660, B, -900, 372, 0.13)
-	datar.call(beton, 2700, 3650, 60, 341, 0.15, Color("c9c2b4"))
-	datar.call(rumput, A, 150, -900, 372, 0.15)
-	datar.call(beton, 150, 370, -900, 372, 0.15)
-	datar.call(rumput, 370, 660, -900, 372, 0.15)
+	datar.call(paving, 3560, B, 292, 450, 0.15)
+	datar.call(beton, 2500, 3560, 260, 450, 0.15, Color("d8cdb8"))
+	datar.call(beton, 660, B, -900, 292, 0.13)
+	datar.call(beton, 2700, 3650, -20, 261, 0.15, Color("c9c2b4"))
+	datar.call(rumput, A, 150, -900, 292, 0.15)
+	datar.call(beton, 150, 370, -900, 292, 0.15)
+	datar.call(rumput, 370, 660, -900, 292, 0.15)
 	datar.call(beton, 345, 1650, 730, 925, 0.15)
 	const T := Lahan.TENGAH_JALAN
 	var r := Lahan.RUNCING
 	datar.call(tanah, 1650, r.x, 730, 925, 0.15)
+	if Lahan.kedua:
+		datar.call(beton, 2480, 3785, 730, 925, 0.155)
 	datar.call(aspal, A, SIMPANG.x, 730, 925, 0.0)
 	datar.call(rumput, A, Lahan.BUKAAN.x, T - 26, T + 26, 0.15)
 	cat.kotak(di(Lahan.BUKAAN.x - 3, T, -0.02), Vector3(0.16, 0.2, 1.3), Color("d9d7cd"))
@@ -341,11 +353,11 @@ func _tanah() -> void:
 	datar.call(aspal, r.x, B, 730, 925, 0.0)
 	datar.call(cat, 1650, 2010, 772, 784, 0.158, Color("e0ac2c"))
 	datar.call(cat, 2059, 2071, 730, 925, 0.162, Color("e0ac2c"))
-	datar.call(paving, A, B, 1205, 1290, 0.15)
-	datar.call(rumput, A, B, 1290, 1345, 0.15)
+	datar.call(paving, A, B, 1205, 1330, 0.15)
+	datar.call(rumput, A, B, 1330, 1385, 0.15)
 	for g: Array in [[860, 1060], [2190, 2410]]:
-		datar.call(beton, g[0], g[1], 1288, 1346, 0.154)
-	datar.call(beton, A, B, 1345, 4200, 0.15)
+		datar.call(beton, g[0], g[1], 1328, 1386, 0.154)
+	datar.call(beton, A, B, 1385, 4200, 0.15)
 	for i in 28:
 		datar.call(cat, 1560 + i * 88, 1564 + i * 88, 1420, 1600, 0.158, Color("dcdad0"))
 	# kanstin beton bercat hitam putih, tiap potong satu meter
@@ -444,8 +456,8 @@ func _gedung() -> void:
 
 ## Kantor band: neon box studio di lantai 3 dan band di lantai 2, warkop di lantai dasar.
 func _kantor() -> void:
-	_neon_box("studio", "logo_studio", di(3290, 80, 8.75), Vector2(3.9, 1.95), 0.4)
-	_neon_box("kantor", "logo_kantor", di(3290, 80, 5.75), Vector2(4.3, 0.98), 0.4)
+	_neon_box("studio", "logo_studio", di(3290, 0, 8.75), Vector2(3.9, 1.95), 0.4)
+	_neon_box("kantor", "logo_kantor", di(3290, 0, 5.75), Vector2(4.3, 0.98), 0.4)
 	for i in 3:
 		var x := Lahan.MEJA[i].x
 		var y := Lahan.MEJA[i].y
@@ -463,7 +475,7 @@ func _kantor() -> void:
 			var o := Orang.new(["warga2", "", "kantor1"][i], "", Orang.DUDUK_KURSI, 0.5)
 			o.position = di(x, y - Lahan.KURSI.y, 0.15)
 			add_child(o)
-	lampu_di(di(3290, 170, 3.0), 9, 1.7)
+	lampu_di(di(3290, 90, 3.0), 9, 1.7)
 	# petak parkir di halaman ruko yang mundur
 	var g := Perakit.new()
 	for i in Lahan.PARKIR.size():
@@ -629,10 +641,10 @@ func _selatan() -> void:
 		var x := i * 20.0
 		if (x > 860 and x < 1060) or (x > 2190 and x < 2410):
 			continue
-		badan.kotak(di(x, 1296, 0.15), Vector3(0.05, 1.1, 0.05), Color("23272a"))
+		badan.kotak(di(x, 1336, 0.15), Vector3(0.05, 1.1, 0.05), Color("23272a"))
 	for r: Array in [[0, 860], [1060, 2190], [2410, 4000]]:
 		for t: float in [0.35, 1.15]:
-			badan.kotak(di((r[0] + r[1]) / 2.0, 1296, t), Vector3((r[1] - r[0]) * M, 0.05, 0.05), Color("23272a"))
+			badan.kotak(di((r[0] + r[1]) / 2.0, 1336, t), Vector3((r[1] - r[0]) * M, 0.05, 0.05), Color("23272a"))
 	for d: Array in [["SHOWROOM", 1130, "ffffff", "c8102e"], ["{apartemen}", 2470, "7a2f1d", "fff3dc"], ["HOTEL MELATI", 260, "2a2320", "f0c96b"]]:
 		badan.kotak(di(d[1], 1880, 0.15), Vector3(0.3, 5.5, 0.3), Color("7d8386"))
 		badan.kotak(di(d[1], 1880, 5.5), Vector3(4.4, 1.5, 0.3), Color(str(d[2])))
@@ -703,7 +715,7 @@ func _bengkel() -> void:
 
 func _warung() -> void:
 	var p := Perakit.new()
-	var c := di(1735, 350, 0.15)
+	var c := di(1735, 270, 0.15)
 	p.kotak(c, Vector3(4.2, 0.95, 0.9), Color("8f5a30"))
 	p.kotak(c + Vector3(0, 0.95, 0), Vector3(4.4, 0.06, 1.05), Color("d9b98a"))
 	p.kotak(c + Vector3(0, 0, -0.75), Vector3(4.4, 2.3, 0.08), Color("4a3426"))
@@ -737,7 +749,7 @@ func _warung() -> void:
 	_padat.append(PackedFloat32Array([rumah.x - 2.4, rumah.x + 2.4, rumah.z - 2, rumah.z + 1.9, 3.4]))
 	# gerobak kaki lima
 	for d: Array in [[960, "d8322a", "BUBUR AYAM"], [1290, "e8b21c", "ES TEH"], [1410, "2f6fb5", "GORENGAN"]]:
-		var g := di(d[0], 352, 0.15)
+		var g := di(d[0], 272, 0.15)
 		var k := Color(str(d[1]))
 		p.kotak(g + Vector3(0, 0.45, 0), Vector3(1.6, 0.55, 0.75), Color("b8332a"))
 		p.kotak(g + Vector3(0, 1.0, 0), Vector3(1.7, 0.05, 0.85), Color("e8e2d2"))
@@ -750,7 +762,7 @@ func _warung() -> void:
 		l.position = g + Vector3(0, 0.73, 0.385)
 		add_child(l)
 	pasang(p)
-	lampu_di(di(1735, 372, 2.2), 8)
+	lampu_di(di(1735, 292, 2.2), 8)
 
 ## Satu model tanaman digambar sekaligus di banyak tempat.
 func _tanam(nama: String, letak: Array[Transform3D]) -> void:
@@ -784,8 +796,8 @@ func _letak(x: float, y: float, s: float, t := 0.1) -> Transform3D:
 
 func _jalanan() -> void:
 	var pohon: Array = [[] as Array[Transform3D], [] as Array[Transform3D], [] as Array[Transform3D]]
-	for t: Array in [[60, 180, 1.0], [600, 200, 1.0], [460, 60, 1.1], [100, 40, 1.2], [-420, 828, .9], [3850, 120, 1.2], [3950, 180, 1.3], [-120, 200, 1.2], [-250, 828, 1.0], [4200, 160, 1.3],
-		[1300, 1880, 1.0], [1540, 1870, 1.1], [1950, 1870, 1.0], [360, 1870, .9], [3560, 1870, 1.2], [3750, 1880, 1.1], [3920, 1860, 1.2], [1480, 1360, .8], [700, 1360, .85], [3000, 1360, .8], [3620, 1360, .9], [130, 1360, .85]]:
+	for t: Array in [[60, 100, 1.0], [600, 120, 1.0], [460, -20, 1.1], [100, -40, 1.2], [-420, 828, .9], [3850, 40, 1.2], [3950, 100, 1.3], [-120, 120, 1.2], [-250, 828, 1.0], [4200, 80, 1.3],
+		[1300, 1880, 1.0], [1540, 1870, 1.1], [1950, 1870, 1.0], [360, 1870, .9], [3560, 1870, 1.2], [3750, 1880, 1.1], [3920, 1860, 1.2], [1480, 1400, .8], [700, 1400, .85], [3000, 1400, .8], [3620, 1400, .9], [130, 1400, .85]]:
 		(pohon[_acak.randi() % 3] as Array[Transform3D]).append(_letak(t[0], t[1], t[2]))
 	for i in 3:
 		_tanam("pohon%d" % (i + 1), pohon[i])
@@ -797,22 +809,24 @@ func _jalanan() -> void:
 	for i in 130:
 		var x := i * 32.0 - 60
 		if not ((x > 830 and x < 1090) or (x > 2160 and x < 2440)):
-			semak.append(_letak(x, 1322, _acak.randf_range(0.7, 1.0), 0.12))
+			semak.append(_letak(x, 1362, _acak.randf_range(0.7, 1.0), 0.12))
 	for d: Array in [[318, 782], [316, 812]]:
 		semak.append(_letak(d[0], d[1], 0.5, 0.7))
 	_tanam("semak", semak)
 	var rumput: Array[Transform3D] = []
 	for i in (250 if ringan() else 700):
-		var petak: Array = [[-400, Lahan.BUKAAN.x, 806, 849], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
+		var petak: Array = [[-400, Lahan.BUKAAN.x, 806, 849], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, -40, 285], [380, 650, -40, 245], [0, 4000, 1334, 1352], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
 		var y := _acak.randf_range(petak[2], petak[3])
+		if Lahan.kedua and x > 2460 and petak[2] > 730 and petak[2] < 925:
+			continue
 		if (x < 1990 or x > 2140) and (petak[2] < 730 or petak[2] > 925 or absf(y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(x) - 5):
 			rumput.append(_letak(x, y, _acak.randf_range(0.35, 0.9), 0.14))
 	_tanam("rumput", rumput)
-	for d: Array in [[2480, 392], [2520, 330], [1500, 380]]:
+	for d: Array in [[2480, 312], [2520, 250], [1500, 300]]:
 		_perabot("trashbag", di(d[0], d[1], 0.15), d[0], 1.0)
 	for x: float in [2710, 2850, 3040, 3390, 1060, 2270]:
-		_perabot("potted_plant_04", di(x, 102 if x > 2500 else 350, 0.15), x, 1.3)
+		_perabot("potted_plant_04", di(x, 22 if x > 2500 else 270, 0.15), x, 1.3)
 
 	var p := Perakit.new()
 	# pagar dan gerbang kampus
@@ -820,26 +834,26 @@ func _jalanan() -> void:
 	for i in 67:
 		if i > 24 and i < 41:
 			continue
-		p.kotak(di(i * 10.0, 330, 0.15), Vector3(0.05, 1.7, 0.05), besi)
+		p.kotak(di(i * 10.0, 250, 0.15), Vector3(0.05, 1.7, 0.05), besi)
 	for r: Array in [[0, 245], [405, 660]]:
 		for t: float in [0.4, 1.6]:
-			p.kotak(di((r[0] + r[1]) / 2.0, 330, t), Vector3((r[1] - r[0]) * M, 0.06, 0.06), besi)
+			p.kotak(di((r[0] + r[1]) / 2.0, 250, t), Vector3((r[1] - r[0]) * M, 0.06, 0.06), besi)
 	# gerbang: pilar krem melengkung di kiri, dua kolom abu di kanan, palang bertulisan
 	for i in 12:
 		var s := i / 11.0
-		p.kotak(di(228 + 34 * s * s, 330, 0.15 + i * 0.42), Vector3(1.1 - s * 0.35, 0.44, 0.6), Color("d8c79c") if i % 2 else Color("cfbd90"))
+		p.kotak(di(228 + 34 * s * s, 250, 0.15 + i * 0.42), Vector3(1.1 - s * 0.35, 0.44, 0.6), Color("d8c79c") if i % 2 else Color("cfbd90"))
 	for x: float in [402, 424]:
-		p.kotak(di(x, 330, 0.15), Vector3(0.38, 4.3, 0.5), Color("9b9a96"))
-	p.kotak(di(413, 330, 4.0), Vector3(1.0, 0.3, 0.55), Color("9b9a96"))
-	p.kotak(di(326, 330, 3.3), Vector3(4.6, 0.75, 0.36), Color("d8c79c"))
-	_tulis("{kampus}", di(331, 338, 3.68), 3.05, 0.42, Color("c9661a"))
-	p.kotak(di(452, 310, 0.15), Vector3(1.4, 2.3, 1.2), Color("f0ead9"))
-	p.kotak(di(452, 310, 2.45), Vector3(1.7, 0.2, 1.5), Color("1d3f7a"))
+		p.kotak(di(x, 250, 0.15), Vector3(0.38, 4.3, 0.5), Color("9b9a96"))
+	p.kotak(di(413, 250, 4.0), Vector3(1.0, 0.3, 0.55), Color("9b9a96"))
+	p.kotak(di(326, 250, 3.3), Vector3(4.6, 0.75, 0.36), Color("d8c79c"))
+	_tulis("{kampus}", di(331, 258, 3.68), 3.05, 0.42, Color("c9661a"))
+	p.kotak(di(452, 230, 0.15), Vector3(1.4, 2.3, 1.2), Color("f0ead9"))
+	p.kotak(di(452, 230, 2.45), Vector3(1.7, 0.2, 1.5), Color("1d3f7a"))
 	# tembok parkir ruko di antara warkop dan es buah
-	p.kotak(di(3403, 140, 0.15), Vector3(1.15, 2.4, 0.2), Color("c9c0a8"))
-	p.kotak(di(3403, 145, 1.1), Vector3(1.1, 0.75, 0.12), Color("d5281e"))
+	p.kotak(di(3403, 60, 0.15), Vector3(1.15, 2.4, 0.2), Color("c9c0a8"))
+	p.kotak(di(3403, 65, 1.1), Vector3(1.1, 0.75, 0.12), Color("d5281e"))
 	var l := Perakit.tulis("PARKIR KHUSUS\nPELANGGAN RUKO", 1.0, 0.5, Color.WHITE)
-	l.position = di(3403, 148, 1.48)
+	l.position = di(3403, 68, 1.48)
 	add_child(l)
 	# tiang listrik, kabel semrawut
 	var tiang: Array[int] = [-300, 140, 655, 1060, 1480, 1945, 2258, 2700, 3030, 3390, 3800, 4200]
@@ -867,7 +881,7 @@ func _jalanan() -> void:
 				p.batang(lama, baru, 0.035 + 0.02 * (k % 3), kabel, 3)
 				lama = baru
 	# menara seluler
-	var m := di(1420, 90, 0)
+	var m := di(1420, 10, 0)
 	var merah := Color("b9564a")
 	for i in 14:
 		var r0 := 1.4 - i * 0.09
@@ -879,7 +893,7 @@ func _jalanan() -> void:
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + s * r1 + Vector3(0, i * 2 + 2, 0), 0.14, c, 3)
 			p.batang(m + s * r0 + Vector3(0, i * 2, 0), m + n * r1 + Vector3(0, i * 2 + 2, 0), 0.08, c, 3)
 	# lampu jalan
-	for x: float in [-110, 2150, 3480]:
+	for x: float in [-110, 2150] if Lahan.kedua else [-110, 2150, 3480]:
 		var a := di(x, 745 if x == 2150 else 828, 0.1)
 		_padat.append(PackedFloat32Array([a.x - 0.4, a.x + 0.4, a.z - 0.4, a.z + 0.4, 7.0]))
 		p.silinder(a, a + Vector3(0, 7.5, 0), 0.13, 0.08, Color("5c6468"), 8)
@@ -889,6 +903,6 @@ func _jalanan() -> void:
 		lampu_di(a + Vector3(0, 7.2, 0), 17, 2.2)
 	pasang(p)
 	for d: Array in [[720, 352, 0], [775, 350, 4], [1110, 352, 1], [1165, 350, 3], [1220, 352, 5], [2110, 352, 2], [2165, 350, 0], [2320, 352, 3], [2375, 350, 4], [2590, 300, 1], [2640, 302, 0], [2690, 300, 5], [3150, 130, 0], [3162, 180, 2], [3418, 250, 4], [3444, 250, 3]]:
-		_kendaraan(Armada.motor(d[2], false), d[0], d[1], PI / 2 + _acak.randf_range(-0.2, 0.2))
-	_kendaraan(Armada.mobil(3), 3560, 350, 3.1)
-	_kendaraan(Armada.mobil(6), 3740, 320, PI / 2)
+		_kendaraan(Armada.motor(d[2], false), d[0], d[1] - 80, PI / 2 + _acak.randf_range(-0.2, 0.2))
+	_kendaraan(Armada.mobil(3), 3560, 270, 3.1)
+	_kendaraan(Armada.mobil(6), 3740, 240, PI / 2)

@@ -10,9 +10,11 @@ var kas := 0
 var energi := 100.0  ## 0 = tidak bisa lari
 ## 1 = konter biasa, naik satu tiap bangunan jadi. Bisa diatur dari Game CP.
 var level_halte := 1
+var halte_ke := 1  ## 2 = level lanjutan: halte di depan kantor band
+var setoran := 0  ## pemasukan bersih per hari dari halte pertama yang sudah diserahkan
 var sudah_mulai := false
 var pernah_ngopi := false
-var posisi := Vector2(1570, 250)
+var posisi := Vector2(1570, 170)
 var tokoh: Dictionary = Tokoh.bawaan()
 var dekor: Array = []
 ## Yang sedang dikerjakan Pak Dirman: {"apa": "tingkat" atau id dekorasi, "selesai": menit sejak hari 0}. Kosong = menganggur.
@@ -29,6 +31,8 @@ var menunggu := 5.0  ## sudah di halte, belum naik bus
 var masuk_hari := 0.0
 var keluar_hari := 0
 var pengali_tamu := 1
+var barang: Array = []  ## id dari data/toko.json yang sudah dibeli
+var igram := Igram.new()
 
 var _eko: Dictionary = DataGame.ambil("ekonomi")
 var _halte: Dictionary = DataGame.ambil("halte")
@@ -76,13 +80,40 @@ func naik(n: float) -> void:
 		return
 	menunggu = maxf(menunggu - n, 0.0)
 	penumpang_hari += n
-	var hasil := n * float(_halte["per_penumpang"])
-	for d in dekor:
-		hasil *= 1.0 + float(info_dekor(d).get("tambah_hasil", 0.0))
+	var hasil := n * _per_orang()
 	masuk_hari += hasil
 	_receh += hasil
 	kas += int(_receh)
 	_receh -= int(_receh)
+
+func _per_orang() -> float:
+	return dekor.reduce(func(a: float, d: String) -> float: return a * (1.0 + float(info_dekor(d).get("tambah_hasil", 0.0))), float(_halte["per_penumpang"]))
+
+# ---------- Level dan halte kedua ----------
+
+func _kali(apa: String) -> float:
+	return float(_halte["halte_dua"][apa]) if halte_ke == 2 else 1.0
+
+func harga(d: Dictionary) -> int:
+	return int(float(d["biaya"]) * _kali("biaya"))
+
+## Naik satu tiap bangunan atau fasilitas jadi, di semua halte.
+func level() -> int:
+	return level_halte + dekor.size() + (halte_ke - 1) * (_halte["tingkat"].size() - 1 + _halte["dekor"].size())
+
+func lengkap() -> bool:
+	return tingkat_berikut().is_empty() and dekor.size() == _halte["dekor"].size()
+
+## Halte pertama beserta bus dan pegawainya diserahkan ke asisten dan menyetor tiap malam. Halte kedua mulai dari konter.
+func buka_halte_dua() -> void:
+	pengali_tamu = 1
+	kacau = 0
+	var kotor := range(5, 22).reduce(func(a: float, jam: int) -> float: return a + minf(permintaan(jam + 0.5), kapasitas()), 0.0) * _per_orang() as float
+	setoran = maxi(0, int((kotor - gaji_harian()) * float(_halte["halte_dua"]["setoran"])))
+	var awal := Keadaan.new()
+	halte_ke = 2
+	for n: String in ["level_halte", "dekor", "pegawai", "armada", "kepuasan", "kebersihan", "proyek", "preman", "preman_nanti", "menunggu", "sudah_mulai"]:
+		set(n, awal.get(n))
 
 # ---------- Preman ----------
 
@@ -162,9 +193,9 @@ func per_jam() -> float:
 	return minf(permintaan(), kapasitas())
 
 ## Yang mau naik per jam. Kalau lebih dari kapasitas bus, sisanya tidak terangkut.
-func permintaan() -> float:
+func permintaan(jam := menit / 60.0) -> float:
 	var loket := minf(float(_halte["pegawai"]["tanpa_loket"]) + bintang("loket") * 0.08, 1.2)
-	return float(tingkat()["per_jam"]) * ramai(menit / 60.0) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu * (1.0 - kacau)
+	return float(tingkat()["per_jam"]) * _kali("ramai") * ramai(jam) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu * (1.0 - kacau)
 
 ## Kepuasan pelan-pelan bergerak ke angka ini.
 func sasaran_puas() -> float:
@@ -209,7 +240,7 @@ func nama_proyek() -> String:
 	return str(_info_proyek().get("nama", ""))
 
 func biaya_lembur() -> int:
-	return int(float(_info_proyek().get("biaya", 0)) * float(_halte["lembur"]))
+	return 0 if proyek.is_empty() else int(harga(_info_proyek()) * float(_halte["lembur"]))
 
 ## Bayar lembur: sisa waktu tinggal separuh, dan yang tinggal sejam langsung jadi.
 func percepat() -> bool:
@@ -225,9 +256,9 @@ func percepat() -> bool:
 ## `apa` = "tingkat" atau id dekorasi. false kalau uang kurang, Pak Dirman sibuk, atau belum boleh.
 func bangun(apa: String) -> bool:
 	var d := tingkat_berikut() if apa == "tingkat" else info_dekor(apa)
-	if d.is_empty() or not proyek.is_empty() or kas < int(d["biaya"]) or (apa != "tingkat" and not d in dekor_tersedia()):
+	if d.is_empty() or not proyek.is_empty() or kas < harga(d) or (apa != "tingkat" and not d in dekor_tersedia()):
 		return false
-	bayar(int(d["biaya"]))
+	bayar(harga(d))
 	proyek = {"apa": apa, "mulai": sekarang(), "selesai": sekarang() + float(d["jam"]) * 60.0}
 	return true
 
@@ -326,11 +357,31 @@ func pelamar(j: Dictionary) -> Array:
 			h.append({"jabatan": j["id"], "nama": n, "bintang": b, "gaji": int(j["gaji"]) + b * 20000})
 	return h
 
+## Setelah gate terpasang loketnya hilang, jadi petugasnya menjaga gate.
+func nama_jabatan(j: Dictionary) -> String:
+	return "Penjaga Gate" if j["id"] == "loket" and "gate" in dekor else str(j["nama"])
+
 func jumlah_pegawai(jabatan: String) -> int:
 	return pegawai.filter(func(p: Dictionary) -> bool: return p["jabatan"] == jabatan).size()
 
+## Tempat ke-n di "urutan" pegawai terbuka kalau halte sudah tingkat n dan semua fasilitas tingkat sebelumnya terpasang.
+## Mengembalikan apa yang masih kurang; kosong = sudah terbuka. Tempat pertama, penjual tiket, terbuka dari awal.
+func syarat_pegawai(n: int) -> Array[String]:
+	var kurang: Array[String] = []
+	var perlu := mini(n, _halte["tingkat"].size())
+	if level_halte < perlu:
+		kurang.append(_halte["tingkat"][perlu - 1]["nama"])
+	for d: Dictionary in _halte["dekor"]:
+		if int(d["tingkat"]) < n and not d["id"] in dekor:
+			kurang.append(d["nama"])
+	return kurang
+
+func batas_pegawai(jabatan: String) -> int:
+	var u: Array = _halte["pegawai"]["urutan"]
+	return range(u.size()).filter(func(i: int) -> bool: return u[i] == jabatan and syarat_pegawai(i + 1).is_empty()).size()
+
 func rekrut(calon: Dictionary) -> bool:
-	if jumlah_pegawai(calon["jabatan"]) >= int(_halte["pegawai"]["maksimal"]) or kas < int(calon["gaji"]):
+	if jumlah_pegawai(calon["jabatan"]) >= batas_pegawai(calon["jabatan"]) or kas < int(calon["gaji"]):
 		return false
 	pegawai.append(calon)
 	return true
@@ -357,6 +408,23 @@ func beli(menu: Array) -> bool:
 	bayar(int(menu[1]))
 	pakai_energi(-float(menu[2]))
 	return true
+
+## `b` dari data/toko.json. Yang sudah punya tinggal dipakai lagi, gratis.
+func beli_barang(b: Dictionary) -> bool:
+	if not b["id"] in barang:
+		if kas < int(b["harga"]):
+			return false
+		bayar(int(b["harga"]))
+		barang.append(b["id"])
+	tokoh = Tokoh.rapikan(tokoh.merged(b.get("pakai", {}), true))
+	return true
+
+func sedang_dipakai(b: Dictionary) -> bool:
+	return b["pakai"].keys().all(func(n: String) -> bool: return int(tokoh[n]) == int(b["pakai"][n]))
+
+## Mutu kamera HP terbaik yang dimiliki; 0 = belum punya HP.
+func kamera_hp() -> float:
+	return DataGame.ambil("toko")["hp"]["barang"].reduce(func(a: float, b: Dictionary) -> float: return maxf(a, float(b["kamera"])) if b["id"] in barang else a, 0.0)
 
 func jam_teks() -> String:
 	return "%02d.%02d" % [int(menit) / 60, int(menit) % 60]
@@ -390,7 +458,8 @@ func tidur() -> Dictionary:
 	kacau = 0
 	var gaji := gaji_harian()
 	bayar(gaji)
-	var laporan := {"hari": hari, "penumpang": int(penumpang_hari), "masuk": int(masuk_hari), "gaji": gaji, "keluar": keluar_hari - gaji, "kas": kas, "puas": roundi(kepuasan)}
+	kas += setoran
+	var laporan := {"hari": hari, "penumpang": int(penumpang_hari), "masuk": int(masuk_hari), "gaji": gaji, "setoran": setoran, "keluar": keluar_hari - gaji, "kas": kas, "puas": roundi(kepuasan)}
 	energi = 60.0 if nunggak() else 100.0
 	penumpang_hari = 0
 	menunggu = 5
@@ -403,7 +472,7 @@ func tidur() -> Dictionary:
 # ---------- Simpanan ----------
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "menunggu": menunggu, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "gate_terpisah": true}
+	return {"hari": hari, "halte_ke": halte_ke, "setoran": setoran, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "menunggu": menunggu, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "gate_terpisah": true, "barang": barang.duplicate(), "igram": igram.ke_kamus()}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -417,9 +486,13 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.posisi = Vector2(p[0], p[1])
 	k.tokoh = Tokoh.rapikan(d["tokoh"] if d.get("tokoh") is Dictionary else {})
 	k.sewa_sampai = int(d.get("sewa_sampai", k.hari + 6))
+	k.barang = (d.get("barang", []) as Array).filter(func(x: Variant) -> bool: return x is String)
+	k.igram = Igram.dari_kamus(d.get("igram", {}))
 	if d.has("nilai"):  # simpanan dari cerita tukang: kas dan tokoh dipakai, haltenya mulai dari konter
 		return k
 	k.sudah_mulai = bool(d.get("sudah_mulai", false))
+	k.halte_ke = clampi(int(d.get("halte_ke", 1)), 1, 2)
+	k.setoran = maxi(int(d.get("setoran", 0)), 0)
 	k.level_halte = clampi(int(d.get("level_halte", 1)), 1, k._halte["tingkat"].size())
 	k.dekor = (d.get("dekor", []) as Array).filter(func(x: Variant) -> bool: return x is String and not k.info_dekor(x).is_empty())
 	if k.level_halte >= 5 and not d.has("gate_terpisah") and not "gate" in k.dekor:  # dulu gate satu paket dengan loket

@@ -11,6 +11,8 @@ var _mesin: Array[AudioStreamPlayer3D] = []
 var _milik: Array = []   ## kendaraan yang disuarakan tiap pemutar, atau null
 var _latar: Dictionary = {}
 var _klakson := _pemutar(12.0)
+var _pengumuman := _pemutar(9.0)
+var _lagu := AudioStreamPlayer.new()  ## musik halte
 var _jeda_klakson := 5.0
 var _jeda_pilih := 0.0
 var _jeda_ojek := 4.0
@@ -19,6 +21,9 @@ var _tirai: GPUParticles3D
 func _init(lalin: Lalin) -> void:
 	_lalin = lalin
 	add_child(_klakson)
+	add_child(_pengumuman)
+	add_child(_lagu)
+	lalin.bus_tiba.connect(_umumkan)
 	for i in JUMLAH_MESIN:
 		var p := _pemutar(5.0)
 		add_child(p)
@@ -81,6 +86,21 @@ func perbarui(delta: float, telinga: Vector3, jam: float) -> void:
 		_jeda_klakson = randf_range(5, 15)
 		_bunyikan_klakson()
 
+## Musik halte: penuh di dalam, makin pelan sampai hilang 28 m dari halte. `jarak` INF = tidak ada musik.
+## Mengembalikan true selama masih terdengar.
+func putar_lagu(delta: float, jarak: float) -> bool:
+	var kuat := pow(clampf(1.0 - jarak / 28.0, 0, 1), 2) * (0.16 if _pengumuman.playing else 0.45)
+	var kini := db_to_linear(_lagu.volume_db) if _lagu.stream else 0.0
+	if kuat > 0 and _lagu.stream == null:
+		_lagu.stream = load(DataGame.teks("{musik_halte}"))
+		(_lagu.stream as AudioStreamOggVorbis).loop = true
+		_lagu.volume_db = -80
+		_lagu.play()
+	kini = move_toward(kini, kuat, delta * 0.3)
+	_lagu.volume_db = linear_to_db(maxf(kini, 0.0001))
+	_lagu.stream_paused = kini < 0.001
+	return kini >= 0.001
+
 func _volume(nama: String, kuat: float, delta: float) -> void:
 	var p: AudioStreamPlayer = _latar[nama]
 	p.volume_db = linear_to_db(maxf(move_toward(db_to_linear(p.volume_db), kuat, delta * 0.25), 0.0001))
@@ -123,11 +143,19 @@ func _bunyikan_klakson() -> void:
 		_klakson.pitch_scale = randf_range(0.92, 1.1)
 		_klakson.play()
 
+## Pengeras suara halte: tujuan bus yang baru berhenti. Isinya dari data/rute.json, dibuat alat/pengumuman.py.
+func _umumkan(model: String, arah: int) -> void:
+	if _pengumuman.playing:
+		return
+	_pengumuman.stream = ambil("umum_%s_%s" % ["kecil" if Lalin.di_bawah(model) else "besar", "timur" if arah > 0 else "barat"])
+	_pengumuman.position = Lahan.pose() * Vector3(Halte.TENGAH, 4, Halte.ZT)
+	_pengumuman.play()
+
 ## Tukang ojek kosong yang lewat dekat pemain menawarkan diri, lalu diam dulu supaya tidak berisik.
 func _tawarkan_ojek(telinga: Vector3) -> void:
 	for k: Lalin.Kendaraan in _milik:
 		if k and k.gambar.menawar and telinga.distance_to(k.gambar.global_position) < 14:
-			sekali(k.gambar, "ojek", 0.0)
+			sekali(k.gambar, "ojek", -14.0)
 			_jeda_ojek = randf_range(12, 24)
 			return
 

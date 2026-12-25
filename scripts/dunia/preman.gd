@@ -1,8 +1,10 @@
 class_name Preman
 extends Node3D
-## Tampilan preman: jalan dari ramp ke halte, menggertak, lalu pergi. Aturannya di Keadaan (`preman` dan `kacau`).
+## Tampilan preman: menyeberang dari toko ke median zebra cross, menghadang penumpang, lalu pergi. Aturannya di Keadaan (`preman` dan `kacau`).
 
-const TEMPAT := Vector2(26.6, 21.1)  ## x, z tempat dia berdiri
+const TEMPAT := Vector2(52.2, 20.4)  ## x, z tempat dia berdiri, tepat di jalan masuk halte
+const JALUR: Array[Vector2] = [Vector2(52.2, 9.9), TEMPAT]
+const MUNCUL := Vector2(57.5, 9.0)
 
 var gambar := Orang.new("preman", "ngobrol")
 var _data: Dictionary = DataGame.ambil("preman")
@@ -10,7 +12,7 @@ var _jalur: Array[Vector2] = []
 var _hadir := false
 var _bicara := 0.0
 var _ucapan: Label3D
-var _suara := SuaraKota._pemutar(14.0)
+var _suara := SuaraKota._pemutar(26.0)  # paling keras di antara suara orang
 var _rekaman := ""  ## rekaman terakhir sejak dia datang
 var _ulang := 0.0
 
@@ -18,11 +20,17 @@ func _init() -> void:
 	add_child(gambar)
 	gambar.add_child(_suara)
 	_suara.position.y = 1.6
+	_suara.volume_db = 5
+	_suara.max_db = 6
+	var kayu := Perakit.new()
+	kayu.silinder(Vector3(-0.04, 0.09, -0.1), Vector3(0.28, -0.16, 0.6), 0.02, 0.036, Color("8a5a2e"), 10)
+	kayu.silinder(Vector3(-0.04, 0.09, -0.1), Vector3(0.05, 0.02, 0.1), 0.027, 0.027, Color("2a2320"), 10)
+	gambar.alat.add_child(kayu.jadi())
 	gambar.visible = false
 
 ## Titik dalam piksel peta, untuk interaksi dan panah.
 static func titik() -> Vector2:
-	return TEMPAT * Lahan.METER
+	return Lahan.ke_halte(TEMPAT * Lahan.METER)
 
 func sudah_sampai() -> bool:
 	return _hadir and _jalur.is_empty()
@@ -30,15 +38,12 @@ func sudah_sampai() -> bool:
 func maju(delta: float, k: Keadaan, pemain: Vector3) -> void:
 	var ada := not k.preman.is_empty()
 	if ada and not _hadir:
-		_jalur = Antrean.jalan_masuk(1)
-		_jalur.append(TEMPAT)
-		gambar.position = Antrean.titik(Antrean.MASUK)
+		_jalur = JALUR.duplicate()
+		gambar.position = Antrean.titik(MUNCUL)
 		gambar.visible = true
 		_rekaman = ""
 	elif _hadir and not ada:
-		_jalur = Antrean.jalan_masuk(1)
-		_jalur.reverse()
-		_jalur.append(Antrean.MASUK)
+		_jalur = [JALUR[0], MUNCUL]
 	_hadir = ada
 	if not gambar.visible:
 		return

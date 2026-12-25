@@ -4,7 +4,7 @@
   "kelipatan": 5000,
   "jeda_jam": [8, 30],
   "jam": [7, 19],
-  "sabar_menit": 60,
+  "sabar_menit": 100,
   "kosong_menit": 150,
   "pulih_menit": 60,
   "usir_per_bintang": 0.11,

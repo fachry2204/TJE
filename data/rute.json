@@ -20,5 +20,74 @@
       "tujuan": "Puri Beta – Flyover Kuningan (ekspres)",
       "area": "B"
     }
-  ]
+  ],
+  "pengumuman": {
+    "besar_timur": "Perhatian. Bus koridor tiga belas, tujuan Tegal Mampang, telah tiba. Melalui Cipulir, Kebayoran Lama, Mayestik, dan Rawa Barat. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
+    "besar_barat": "Perhatian. Bus koridor tiga belas, tujuan Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
+    "kecil_timur": "Perhatian. Bus pengumpan tujuan Kebayoran Lama, telah tiba. Melalui Cipulir. Mohon hati-hati melangkah, dan jaga barang bawaan Anda.",
+    "kecil_barat": "Perhatian. Bus pengumpan tujuan Ciledug, telah tiba. Melalui Puri Beta. Mohon hati-hati melangkah, dan jaga barang bawaan Anda."
+  },
+  "papan": {
+    "sekitar": "Jl. Ciledug Raya, Jl. H. Adam Malik, Gg. H. Yamin, {sekitar}",
+    "bus_stop": [
+      [
+        "Bus Stop Jl. Adam Malik",
+        "150 m, 3 menit"
+      ],
+      [
+        "Bus Stop Adam Malik 1",
+        "27 m, 1 menit"
+      ]
+    ],
+    "sebelah_timur": [
+      "13\n11",
+      "JORR"
+    ],
+    "sebelah_barat": [
+      "13\n14",
+      "Puri Beta 2"
+    ],
+    "barat": {
+      "pintu": "A",
+      "tujuan": [
+        [
+          "13",
+          "CBD Ciledug"
+        ],
+        [
+          "13B",
+          "Puri Beta 2"
+        ],
+        [
+          "13E",
+          "Puri Beta 2"
+        ],
+        [
+          "L13E",
+          "Puri Beta 2"
+        ]
+      ]
+    },
+    "timur": {
+      "pintu": "B",
+      "tujuan": [
+        [
+          "13",
+          "Tegal Mampang"
+        ],
+        [
+          "13B",
+          "Pancoran"
+        ],
+        [
+          "13E",
+          "Kuningan"
+        ],
+        [
+          "L13E",
+          "Kuningan"
+        ]
+      ]
+    }
+  }
 }

@@ -35,30 +35,6 @@
    "teks": "Semua bisa diatur dari tombol Kelola. Jangan lupa keliling, penumpang paling tahu apa yang kurang."
   }
  ],
- "ratna_lagi": [
-  {
-   "siapa": "ratna",
-   "teks": "Saya sering mampir. Bukan curiga, cuma memastikan."
-  },
-  {
-   "siapa": "ratna",
-   "teks": "Kepuasan sekarang {puas} persen. Tanya penumpang, mereka jujur. Kadang kelewat jujur."
-  }
- ],
- "ratna_megah": [
-  {
-   "siapa": "ratna",
-   "teks": "Dari meja dan payung jadi begini. Saya foto ya, buat bukti ke kantor pusat."
-  },
-  {
-   "siapa": "raka",
-   "teks": "Kepuasan, Bu?"
-  },
-  {
-   "siapa": "ratna",
-   "teks": "{puas} persen. Jangan sampai turun, {sapa} {pemain}."
-  }
- ],
  "dirman_awal": [
   {
    "siapa": "dirman",
@@ -191,6 +167,104 @@
   {
    "siapa": "dirman",
    "teks": "Rumah sakit minta {biaya}. Diseruduk {penabrak}, kas halte yang bonyok!"
+  }
+ ],
+ "ratna_rampung": [
+  {
+   "siapa": "ratna",
+   "teks": "{sapa} {pemain}! Halte pertama sudah rampung. Semua bangunan jadi, fasilitasnya lengkap."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Alhamdulillah. Berarti saya libur, Bu?"
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Libur? Kepuasan {puas} persen itu bukan buat libur. Kantor pusat mau halte kedua, di depan Kantor {band}."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Mulai dari meja dan payung lagi. Biayanya lebih besar, tapi penumpangnya juga lebih ramai."
+  }
+ ],
+ "ratna_dua": [
+  {
+   "siapa": "ratna",
+   "teks": "Selamat datang di halte kedua, {sapa} {pemain}. Seberang jalan itu Kantor {band}."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Mejanya sama, Bu. Payungnya juga."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Bukan sama. Itu memang yang kemarin, saya angkut naik angkot."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Halte 1 menyetor {setoran} tiap malam. Kasmu sekarang {modal}, ditambah dua bus kecil baru. Ayo mulai."
+  }
+ ],
+ "ratna_jadi_1": [
+  {
+   "siapa": "ratna",
+   "teks": "{jadi} sudah jadi. Saya sengaja mampir, mau lihat sendiri."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Gimana, Bu?"
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Bagus. Kamu sekarang Level {level}. Jangan berhenti di sini."
+  }
+ ],
+ "ratna_jadi_2": [
+  {
+   "siapa": "ratna",
+   "teks": "Kantor pusat dapat foto {jadi} dari penumpang. Bukan dari kamu, {sapa} {pemain}."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Saya baru mau kirim, Bu."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Level {level}, tapi laporannya masih level satu."
+  }
+ ],
+ "ratna_jadi_3": [
+  {
+   "siapa": "ratna",
+   "teks": "Nah, {jadi} beres. Penumpang senang, saya juga. Kepuasan {puas} persen, Level {level}."
+  }
+ ],
+ "ratna_turun": [
+  {
+   "siapa": "ratna",
+   "teks": "{sapa} {pemain}, kepuasan turun jadi {puas} persen. Saya sampai harus datang ke sini."
+  },
+  {
+   "siapa": "raka",
+   "teks": "Penumpang ngeluh apa, Bu?"
+  },
+  {
+   "siapa": "ratna",
+   "teks": "\"{kurang}\" Itu yang paling sering. Bereskan, ya."
+  }
+ ],
+ "ratna_celaka": [
+  {
+   "siapa": "ratna",
+   "teks": "{pemain}! Saya dapat kabar dari rumah sakit. Kamu nggak apa-apa?"
+  },
+  {
+   "siapa": "raka",
+   "teks": "Cuma lecet, Bu. Sama kas."
+  },
+  {
+   "siapa": "ratna",
+   "teks": "Halte bisa dibangun lagi. Manager susah nyarinya. Lewat zebra cross, ya."
   }
  ]
 }

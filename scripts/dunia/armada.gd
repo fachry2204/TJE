@@ -28,6 +28,10 @@ var jenis: String  ## nama model
 var _badan: Node3D
 var _roda: Array[Node3D] = []
 var _jari := 0.32
+var _pintu: Array[Node3D] = []
+var _engsel := 0.0  ## letak x daun geser saat tertutup
+var _samping := 0.0
+var _buka := 0.0
 var _laju := 0.0
 var _angguk := 0.0
 var _dorong := 0.0
@@ -43,6 +47,11 @@ func _init(model: String, warna := "") -> void:
 	for n in m.get_children():
 		if n.name.begins_with("Roda"):
 			_roda.append(n)
+		elif n.name.begins_with("Pintu"):
+			n.reparent.call_deferred(_badan)  # ikut mengangguk bersama badan
+			_pintu.append(n)
+			_engsel = n.position.x
+			_samping = n.position.z
 	_jari = _roda[0].position.y
 	Kota.batasi_jarak(self, 130 if model.begins_with("bus") else 70)
 	var g: MeshInstance3D = _badan
@@ -97,13 +106,13 @@ static func bus(jenis: String) -> Armada:
 				l.rotation.y = 0.0 if sisi > 0 else PI
 				n._badan.add_child(l)
 		return n
-	# Nama operator ditulis dari merek.json, di bawah kaca dekat roda depan.
+	# Nama operator ditulis dari merek.json, di antara pintu tengah (sampai x 0,61) dan roda depan.
 	for s: float in [1.0, -1.0]:
-		for t: Array in [["operator", 1.55, 0.36, 1.42, Color("16489c")], ["slogan", 1.5, 0.13, 1.17, Color("6d7780")]]:
+		for t: Array in [["operator", 1.2, 0.3, 1.42, Color("16489c")], ["slogan", 1.2, 0.11, 1.2, Color("6d7780")]]:
 			var isi := DataGame.teks("{%s}" % t[0])
 			var l := Perakit.tulis(isi.to_lower() if t[0] == "operator" else isi, t[1], t[2], t[4])
 			l.shaded = true
-			l.position = Vector3(1.35 if jenis != "diesel" else 1.2, t[3], 1.268 * s)
+			l.position = Vector3(1.42, t[3], 1.268 * s)
 			l.rotation.y = 0.0 if s > 0 else PI
 			n._badan.add_child(l)
 	return n
@@ -203,6 +212,19 @@ func _naikkan(siapa: String, x: float, tinggi: float, pose: Dictionary, helm: St
 	o.rotation.y = PI / 2
 	_badan.add_child(o)
 	o.pakai_helm(_bahan_cat(helm))
+
+## Dua daun melipat ke dalam seperti pintu bus, satu daun (angkot) menggeser ke belakang.
+func buka_pintu(buka: bool, delta: float) -> void:
+	var kini := move_toward(_buka, 1.0 if buka else 0.0, delta / 0.7)
+	if kini == _buka:
+		return
+	_buka = kini
+	if _pintu.size() == 1:
+		_pintu[0].position.x = _engsel - 0.82 * _buka
+		_pintu[0].position.z = _samping - 0.05 * minf(_buka * 5, 1)
+		return
+	for i in _pintu.size():
+		_pintu[i].rotation.y = smoothstep(0, 1, _buka) * 1.45 * (1.0 if i == 0 else -1.0) * signf(_pintu[0].position.z)
 
 ## `jarak` meter bingkai ini, `laju` m/detik.
 func jalan(jarak: float, laju: float, delta: float) -> void:

@@ -4,7 +4,7 @@ extends Node3D
 
 const KELOMPOK := [["sma1", "sma2"], ["fans1", "fans4"], ["ojol2"], ["mahasiswa1", "mahasiswa2"], ["sd1", "sd2"], ["fans3", "fans5"], ["smp1", "smp2"], ["kantor2", "kantor1"], ["bocah1", "kantor2", "bocah2"], ["fans2"], ["satpam"], ["mahasiswa2"], ["kantor1"], ["warga5"]]
 ## [tepi trotoar, tepi trotoar, jalur ke timur, jalur ke barat] dalam piksel.
-const TROTOAR := [[387.0, 428.0, 394.0, 418.0], [1226.0, 1276.0, 1236.0, 1262.0]]
+const TROTOAR := [[309.0, 392.0, 322.0, 350.0], [1258.0, 1322.0, 1268.0, 1294.0]]
 const UJUNG := 150.0  ## jarak di luar batas main tempat orang muncul lagi
 const HINDAR := 26.0
 

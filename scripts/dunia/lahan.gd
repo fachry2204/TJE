@@ -3,15 +3,27 @@ class_name Lahan
 
 const METER := 40.0
 const LEBAR_DUNIA := 4000.0
-const KONTRAKAN := Vector2(1570, 222)  ## depan pintu, di ujung gang
-const LEHA := Vector2(1865, 376)
+const KONTRAKAN := Vector2(1570, 142)  ## depan pintu, di ujung gang
+const LEHA := Vector2(1865, 296)
 const LOKET := Vector2(1912, 824)  ## meja tiket sementara, sampai loket di dalam halte jadi
 const RATNA := Vector2(1978, 840)
 ## Tingkat halte sekarang, diisi Halte.bangun(). Menentukan tinggi lantai dan jalan masuknya.
 static var tingkat := 1
+## Halte kedua sama persis dengan yang pertama, diputar 180 derajat terhadap tengah zebra cross.
+## Benda halte dan penumpangnya memakai koordinat halte pertama, lalu dipindah lewat pose() atau ke_halte().
+static var kedua := false
+
+## Titik peta menjadi titik halte yang sedang dikelola, dan sebaliknya.
+static func ke_halte(p: Vector2) -> Vector2:
+	return Vector2(4130, 1655) - p if kedua else p
+
+static func pose() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, PI), Vector3(103.25, 0, 41.375)) if kedua else Transform3D.IDENTITY
 
 ## Setelah ramp jadi, tenda dan material Pak Dirman pindah ke lahan kosong di seberang zebra cross, supaya jalan ke halte tidak sempit.
 static func dirman() -> Vector2:
+	if kedua:
+		return Vector2(2420, 815) if tingkat < 2 else Vector2(2650, 750)
 	return Vector2(1812, 815) if tingkat < 2 else Vector2(2330, 815)
 
 const ZEBRA := Rect2(2010, 440, 110, 775)
@@ -30,24 +42,35 @@ const LAYANG_Y := Vector2(690, 965)
 
 const JALUR: Array[Rect2] = [
 	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
-	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
-	Rect2(1650, 725, 2330, 205), Rect2(20, 725, 332, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+	Rect2(20, 305, 3960, 130), Rect2(2500, 250, 1480, 60), Rect2(2712, -8, 926, 260), Rect2(1522, 135, 96, 175), Rect2(2010, 420, 110, 330),
+	Rect2(1650, 725, 2330, 205), Rect2(20, 725, 332, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 106), Rect2(2210, 1270, 180, 160)]
 ## Bagian halte yang bisa diinjak: masih rata tanah, atau sudah berperon dengan ramp.
 const HALTE_BAWAH: Array[Rect2] = [Rect2(345, 728, 1330, 199)]  # sampai bibir aspal, supaya bisa menyeberang langsung
 const HALTE_PERON: Array[Rect2] = [Rect2(378, 750, 952, 154), Rect2(1320, 748, 340, 52), Rect2(1340, 818, 335, 109), Rect2(1632, 728, 40, 199)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
-const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
-const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]
+const PARKIR: Array[Vector2] = [Vector2(2765, 115), Vector2(2865, 115), Vector2(2965, 115), Vector2(3065, 115), Vector2(3520, 115), Vector2(3605, 115)]
+const MEJA: Array[Vector2] = [Vector2(3226, 90), Vector2(3290, 90), Vector2(3354, 90)]
 const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
-const JAJAN := {"warkop": Vector2(3290, 82), "bubur": Vector2(960, 385), "esteh": Vector2(1290, 385), "gorengan": Vector2(1410, 385)}
+const JAJAN := {"warkop": Vector2(3290, 2), "bubur": Vector2(960, 305), "esteh": Vector2(1290, 305), "gorengan": Vector2(1410, 305)}
+## Depan pintu toko di data/toko.json.
+const TOKO := {"baju": Vector2(1180, 312), "sepatu": Vector2(2160, 312), "hp": Vector2(2380, 312), "merch": Vector2(3125, 4)}
 const HALANGAN: Array[Rect2] = [Rect2(306, 772, 46, 110)]
 const BENGKEL: Array[Rect2] = [Rect2(-30, -12, 60, 22), Rect2(-135, 65, 112, 24)]  ## kursi dan tumpukan bahan, dari titik dirman()
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
-	if tingkat >= 2 and p.y > 736 and p.y < 920 and p.x > Halte.X0 * METER and p.x < Halte.RAMP * METER and (p.x < Halte.X1 * METER or p.y < 809):
-		return lerpf(Halte.LANTAI, 0.17, clampf((p.x / METER - Halte.X1 - 1.4) / (Halte.RAMP - Halte.X1 - 1.4), 0, 1))
+	var t := _tinggi_peron(p, 7 if kedua else tingkat)
+	if t < 0 and kedua:
+		t = _tinggi_peron(ke_halte(p), tingkat)
+	if t >= 0:
+		return t
 	return 0.0 if p.y > 450 and p.y < 1205 and absf(p.y - TENGAH_JALAN) > setengah_median(p.x) else 0.15
+
+## -1 = bukan di peron atau ramp.
+static func _tinggi_peron(p: Vector2, tingkat_ini: int) -> float:
+	if tingkat_ini >= 2 and p.y > 736 and p.y < 920 and p.x > Halte.X0 * METER and p.x < Halte.RAMP * METER and (p.x < Halte.X1 * METER or p.y < 809):
+		return lerpf(Halte.LANTAI, 0.17, clampf((p.x / METER - Halte.X1 - 1.4) / (Halte.RAMP - Halte.X1 - 1.4), 0, 1))
+	return -1.0
 
 ## Beda tinggi yang tidak bisa dilangkahi: tepi peron dan sisi ramp.
 static func terjal(dari: Vector2, ke: Vector2) -> bool:
@@ -84,7 +107,10 @@ static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for m in MEJA:
 		if absf(p.x - m.x) < 18 and absf(p.y - m.y) < 14:
 			return false
-	for r: Rect2 in JALUR + (HALTE_BAWAH if tingkat < 2 else HALTE_PERON):
+	var q := ke_halte(p)
+	if kedua and tingkat >= 2 and HALTE_BAWAH[0].has_point(q):
+		return HALTE_PERON.any(func(r: Rect2) -> bool: return r.has_point(q))
+	for r: Rect2 in JALUR + (HALTE_BAWAH if tingkat < 2 and not kedua else HALTE_PERON):
 		if r.has_point(p):
 			return true
 	return false

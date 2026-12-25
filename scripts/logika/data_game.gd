@@ -65,6 +65,8 @@ static var pemain := {"pemain": "Raka", "sapa": "Mas"}
 
 static func teks(mentah: String, tambahan: Dictionary = {}) -> String:
 	var merek: Dictionary = ambil("merek")
+	if Lahan.kedua:
+		mentah = mentah.replace("{halte}", "{halte_dua}")
 	return mentah.format(merek["profil"][merek["aktif"]]).format(tambahan).format(pemain)
 
 static func rupiah(nilai: int) -> String:

@@ -7,6 +7,7 @@ const LAJU := 1.15
 const LARI := 3.6
 ## Titik keliling (x, z) kalau semua sudah dilayani; terakhir kembali ke pintu masuk.
 const KELILING: Array[Vector2] = [Vector2(24.5, 21.25), Vector2(17.0, 21.25), Vector2(10.7, 21.25), Vector2(10.7, 20.15), Vector2(17.0, 20.15), Vector2(24.5, 20.15)]
+const SEBERANG := Vector2(51.6, 19.0)  ## median di tengah zebra cross
 const SEKITAR := 2.6  ## yang marah sedekat ini tenang sekaligus
 const JARAK := 1.0  ## berdiri sejauh ini dari penumpang yang dilayani
 
@@ -23,7 +24,7 @@ var _data: Dictionary = DataGame.ambil("antrean")["pramusapa"]
 
 ## Pintu masuk: ujung ramp, atau tepat setelah gate kalau gate sudah ada.
 static func rumah(tingkat: int, ke: int) -> Vector2:
-	return Vector2(29.6 if tingkat >= 5 else 31.5, 20.6 + ke * 0.8)
+	return Vector2(27.2 if tingkat >= 5 else 31.5, 20.6 + ke * 0.8)
 
 func _init(o: Orang, ke: int) -> void:
 	gambar = o
@@ -47,7 +48,7 @@ func maju(delta: float, an: Antrean) -> void:
 			_buru = true
 			_datangi(m, kini)
 	if not _jalur.is_empty():
-		var baru := kini.move_toward(_jalur[0], (LARI if _buru else LAJU) * delta)
+		var baru := kini.move_toward(_jalur[0], (LARI if _buru or Lahan.tinggi(Lahan.ke_halte(kini * Lahan.METER)) == 0.0 else LAJU) * delta)
 		if baru == _jalur[0]:
 			_jalur.pop_front()
 			if _jalur.is_empty() and melayani:
@@ -62,7 +63,9 @@ func maju(delta: float, an: Antrean) -> void:
 		_hadap(melayani.gambar.position, delta)
 		if _bicara <= 0:
 			_lepas()
-			_pulang(kini)
+			_jeda = 0.0
+			if _daerah(kini) == 0 or not _cari(an, kini, true):  # selagi di trotoar, semua di sana dilayani dulu
+				_pulang(kini)
 		return
 	_sapa(an, delta)
 	if _jeda <= 0 and _bicara <= 0:
@@ -81,15 +84,18 @@ func _sapa(an: Antrean, delta: float) -> void:
 			_disapa.append(p)
 			_ucap(an, "sapa")
 
-func _cari(an: Antrean, kini: Vector2) -> void:
-	var calon := an.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty() and not p.dilayani)
+func _cari(an: Antrean, kini: Vector2, sedaerah := false) -> bool:
+	var calon := an.orang.filter(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre" and p.jalur.is_empty() and not p.dilayani and (not sedaerah or _daerah(Vector2(p.gambar.position.x, p.gambar.position.z)) == _daerah(kini)))
+	if sedaerah and calon.is_empty():
+		return false
 	_jeda = 3.0
 	if calon.is_empty():
 		_jalur = [KELILING[_titik] if _titik < KELILING.size() else _rumah]
 		_titik = (_titik + 1) % (KELILING.size() + 1)
-		return
+		return true
 	calon.sort_custom(func(a: Antrean.Penumpang, b: Antrean.Penumpang) -> bool: return a.tunggu > b.tunggu)
 	_datangi(calon[0], kini)
+	return true
 
 func _lepas() -> void:
 	if melayani:
@@ -115,34 +121,39 @@ func _datangi(siapa: Antrean.Penumpang, kini: Vector2) -> void:
 	melayani = siapa
 	melayani.dilayani = true
 	var p := Vector2(melayani.gambar.position.x, melayani.gambar.position.z)
-	# Mendatangi dari sisi tengah halte, supaya tidak menyelak antrean.
-	var tuju := p + Vector2(0, JARAK if p.y < Halte.ZT else -JARAK)
-	_jalur = _rute(kini, tuju, absi(melayani.sisi) == 2)
+	# Mendatangi dari sisi tengah halte, atau dari sisi toko di trotoar, supaya tidak menyelak antrean.
+	_jalur = _rute(kini, p + Vector2(0, -JARAK * Antrean.ke_bus(melayani.sisi)))
 
-## Yang di peron didatangi menyusuri sisi tengah halte; yang menunggu di pelataran bawah didatangi lewat ramp.
-func _rute(dari: Vector2, ke: Vector2, bawah: bool) -> Array[Vector2]:
+## 1 = trotoar utara dan aspalnya, -1 = selatan, 0 = halte dan median.
+static func _daerah(p: Vector2) -> int:
+	return 1 if p.y < 18.2 else -1 if p.y > 23.2 else 0
+
+## Yang di peron didatangi menyusuri sisi tengah halte; yang di trotoar lewat ramp lalu zebra cross.
+func _rute(dari: Vector2, ke: Vector2) -> Array[Vector2]:
 	var j: Array[Vector2] = []
-	var di_bawah := dari.x > Halte.X1 + 0.5
-	var di_ramp := di_bawah and dari.x < Halte.RAMP + 0.5 and dari.y < 20.25
-	if di_ramp:
-		j.append(Antrean.MASUK)
-	elif di_bawah and not (bawah and absf(dari.y - ke.y) < 1.5):
-		j.append(Vector2(41.2, dari.y))
-	if bawah:
-		if not di_bawah:
+	var d := _daerah(dari)
+	if d == _daerah(ke) and d != 0:
+		j.append(Vector2(dari.x, ke.y))
+	elif d == 0 and _daerah(ke) == 0 and dari.x < Halte.X1 + 0.5:
+		if dari.x > 27.8:  # masih di antara gate
+			j.append(Antrean.jalan_masuk(1)[-1])
+		j.append(Vector2(minf(dari.x, 27.6), ke.y))
+	else:
+		if d != 0:
+			j.append_array([Vector2(SEBERANG.x, dari.y), SEBERANG])
+		elif dari.x < Halte.X1 + 0.5:
 			j = Antrean.jalan_masuk(1)
 			j.reverse()
+		if _daerah(ke) != 0:
+			if d == 0:
+				if dari.x < SEBERANG.x - 0.5:
+					j.append(Antrean.MASUK)
+				j.append(SEBERANG)
+			j.append(Vector2(SEBERANG.x, ke.y))
+		else:
 			j.append(Antrean.MASUK)
-		if di_ramp or not di_bawah or absf(dari.y - ke.y) >= 1.5:
-			j.append(Vector2(41.2, ke.y))
-	elif di_bawah:
-		j.append(Antrean.MASUK)
-		j.append_array(Antrean.jalan_masuk(1))
-		j.append(Vector2(j[-1].x, ke.y))
-	else:
-		if dari.x > 30.2:  # masih di antara gate
-			j.append(Antrean.jalan_masuk(1)[-1])
-		j.append(Vector2(minf(dari.x, 30.0), ke.y))
+			j.append_array(Antrean.jalan_masuk(1))
+			j.append(Vector2(j[-1].x, ke.y))
 	j.append(ke)
 	return j
 
@@ -150,8 +161,8 @@ func _pulang(kini: Vector2) -> void:
 	_jeda = 5.0
 	_titik = 0
 	_jalur.clear()
-	if kini.x > Halte.X1 + 0.5:  # dari pelataran bawah naik lagi lewat ramp
-		_jalur = _rute(kini, _rumah, false)
+	if kini.x > Halte.X1 + 0.5 or _daerah(kini) != 0:  # menyeberang dan naik lagi lewat ramp
+		_jalur = _rute(kini, _rumah)
 	else:
 		_jalur.append(Vector2(_rumah.x, kini.y))
 	_jalur.append(_rumah)

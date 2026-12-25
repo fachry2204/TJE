@@ -3,9 +3,11 @@
 | Aset | Sumber | Lisensi |
 |---|---|---|
 | `aset/gambar/*` | Buatan sendiri, dihasilkan `alat/gambar.mjs` | Milik proyek |
-| `aset/suara/musik_halte.ogg` | Buatan sendiri, dihasilkan `alat/musik.py ... halte`. Musik pengeras suara halte, bukan lagu D'MASIV | Milik proyek |
+| `aset/suara/musik_halte.ogg` | Buatan sendiri, dihasilkan `alat/musik.py ... halte`. Cadangan musik halte untuk profil `aman` | Milik proyek |
+| `aset/merek/musik_halte.ogg` | Lagu band dari pemilik proyek, dikecilkan jadi 1,5 MB. Untuk main sendiri; sebelum game dibagikan ke umum perlu izin tertulis pemilik lagu dan rekamannya | Hak cipta pemilik lagu |
 | `aset/suara/latar.ogg` | Buatan sendiri, dihasilkan `alat/musik.py`. Bukan lagu D'MASIV | Milik proyek |
 | Efek suara | Dibuat saat game berjalan, `scripts/dunia/suara.gd` | Milik proyek |
+| `aset/suara/umum_*.ogg` | Suara buatan mesin (bukan rekaman orang), dihasilkan `alat/pengumuman.py` dengan model Supertonic 3 dari teks di `data/rute.json` | Model OpenRAIL-M, hasil suara tidak diklaim pembuat model |
 | `aset/suara/ojek.ogg` | Rekaman dari pemilik proyek, diucapkan tukang ojek kosong yang lewat dekat pemain | Dari pemilik proyek |
 | `aset/suara/preman_datang.ogg`, `preman_ditolak.ogg` | Rekaman dari pemilik proyek, diucapkan preman saat datang dan saat tidak dilayani | Dari pemilik proyek |
 | `aset/suara/penumpang_sorak.ogg` | Rekaman dari pemilik proyek, suara penumpang saat preman berhasil diusir | Dari pemilik proyek |

@@ -13,7 +13,6 @@
     {"judul": "Halte", "berkas": "halte", "isi": [
       ["per_penumpang", "Pemasukan per penumpang (Rp)", 0, 100000, 500],
       ["sewa_mingguan", "Sewa kontrakan per minggu (Rp)", 0, 10000000, 50000],
-      ["pegawai/maksimal", "Pegawai paling banyak per jabatan", 1, 2, 1],
       ["armada/maksimal", "Bus paling banyak", 1, 12, 1],
       ["masalah/batas_menit", "Batas waktu masalah (menit game)", 10, 300, 5]]},
     {"judul": "Preman", "berkas": "preman", "isi": [

@@ -1,0 +1,32 @@
+{
+  "maksimal": 12,
+  "lama_menit": 360,
+  "caption": {
+    "tamu": ["Nggak nyangka {tamu} mampir ke halte kita! #{band} #HalteKita", "Kerja sambil ketemu {tamu}. Hari ini gajian dua kali rasanya. #TamuIstimewa"],
+    "merch": ["Seragam tidak resmi hari ini: kaus {band}. #MerchDay", "Baru beli, langsung dipakai. Yang satu hobi angkat tangan. #{band}"],
+    "hujan": ["Hujan nggak apa-apa, yang penting haltenya nggak bocor. #SetiaMenunggu", "Bau tanah basah plus suara bus. Enak. #HujanHujan"],
+    "malam": ["Lampu halte masih nyala, saya juga. #ShiftMalam", "Yang pulang malam, hati-hati di jalan ya. #HalteKita"],
+    "bus": ["Tepat waktu, tepat di depan pintu. #NaikBusAja", "Pintu terbuka, hati jangan ditutup. #AnakBus"],
+    "halte": ["Pagi, siang, malam, tetap di {halte}. #HalteKita", "Halte rapi, manager happy. #KerjaIkhlas"],
+    "jalan": ["Jalan dulu, mikir belakangan. #SekitarHalte", "Trotoar lebar, langkah jadi enteng. #JalanKaki"]
+  },
+  "komentar": {
+    "tamu": ["ITU {tamu}?! Saya ke sana sekarang!", "Kok saya nggak dikabarin ada {tamu}", "Titip salam buat {tamu} dong"],
+    "merch": ["Kausnya beli di mana, Kak?", "Kaus {band}-nya keren, masih ada ukuran L?"],
+    "hujan": ["Jas hujannya mana, Kak?", "Di sini juga hujan. Jemuran saya wassalam."],
+    "malam": ["Masih kerja jam segini? Semangat!", "Kalau malam haltenya aman nggak?"],
+    "bus": ["Itu bus ke Tegal Mampang bukan?", "Tadi saya naik yang itu! Adem."],
+    "halte": ["Haltenya makin cakep.", "Saya tiap hari lewat sini, baru sadar bagus."],
+    "jalan": ["Itu dekat warteg ya? Jadi lapar.", "Akhirnya trotoarnya lega."],
+    "puji": ["Keren banget!", "Kak, fotonya bagus. Pakai HP apa?", "Follow balik ya!", "Panutan.", "Manager paling rajin se-Ciledug Raya."],
+    "keluh": ["Kemarin saya nunggu lama banget, tolong busnya ditambah.", "Tadi pagi penuh, saya nggak keangkut.", "Pendinginnya kurang dingin, Kak."],
+    "tanya": ["Bus terakhir jam berapa, Kak?", "Bisa bayar pakai QRIS?", "Lowongan masih ada nggak?"]
+  },
+  "balas": {
+    "puji": ["Makasih banyak ya! Mampir ke halte kapan-kapan.", "Wah makasih! Semangat naik bus terus ya.", "Hehe, makasih. Yang moto lebih capek dari yang difoto."],
+    "keluh": ["Maaf ya Kak, sudah saya catat dan lagi kami benahi.", "Mohon maaf. Besok saya cek langsung di halte."],
+    "tanya": ["Mampir ke halte ya Kak, nanti dibantu petugas.", "Bisa ditanya ke petugas di halte, Kak. Orangnya ramah."],
+    "topik": ["Hehe iya, seru banget hari ini!", "Sini mampir, biar lihat sendiri.", "Siap! Ditunggu di halte ya."]
+  },
+  "nama": ["budi_ngeteng", "sari.pulangkerja", "anakbus13", "dewi.ciledug", "ojolsantuy", "rina_kampus", "pak.rt.official", "kopisachet", "tiara.jalan2", "joko_telat", "mamahmuda.bus", "gilang.fotografi"]
+}

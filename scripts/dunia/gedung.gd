@@ -141,11 +141,41 @@ func _papan(d: Dictionary, w: float, y: float) -> void:
 	for s: float in [-0.3, 0.3]:
 		_p("polos").batang(Vector3(s * lw, y + 0.5, 0.2), Vector3(s * lw, y + 0.62, 0.75), 0.04, Color("2c2d30"))
 		_p("nyala").kotak(Vector3(s * lw, y + 0.56, 0.76), Vector3(0.3, 0.06, 0.14), Color("f4ecd8"))
+	var logo := DataGame.teks("{%s}" % d["logo"]) if d.has("logo") else ""
+	if d.has("logo"):  # logo atau nama di kiri, keterangan di kanan
+		var k := Perakit.tulis(d["teks"], lw * 0.38, 0.3, Color(str(d["warna"])))
+		k.transform = _ubah * Transform3D(Basis.IDENTITY, Vector3(lw * 0.27, y - 0.04, 0.36))
+		_kota.add_child(k)
+		if logo != "":
+			var g := Sprite3D.new()
+			g.texture = load(logo)
+			g.pixel_size = minf(lw * 0.5 / g.texture.get_width(), 0.8 / g.texture.get_height())
+			g.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			g.transform = _ubah * Transform3D(Basis.IDENTITY, Vector3(-lw * 0.21, y - 0.04, 0.36))
+			_kota.add_child(g)
+			return
 	var isi := DataGame.teks("{%s}" % d["kunci"]) if d.has("kunci") else str(d["teks"])
-	var l := Perakit.tulis(isi, lw * 0.9, 0.62, Color(str(d["warna"])))
+	var l := Perakit.tulis(isi, lw * (0.45 if d.has("logo") else 0.9), 0.62, Color(str(d["warna"])))
 	l.shaded = true
-	l.transform = _ubah * Transform3D(Basis.IDENTITY, Vector3(0, y + (0.1 if pita.size() else -0.04), 0.36))
+	l.transform = _ubah * Transform3D(Basis.IDENTITY, Vector3(-lw * 0.21 if d.has("logo") else 0.0, y + (0.1 if pita.size() else -0.04), 0.36))
 	_kota.add_child(l)
+
+## Satu kaus terpajang di dinding; merchandise memakai gambar kaus dari merek.json.
+func _kaus(di: Vector3, i: int, merch: bool) -> void:
+	var gelap := i % 6 in [0, 2, 3, 4]
+	var warna := (Color("17181a") if gelap else Color("ece9e0")) if merch else Color(str(WARNA_BARANG[(i * 3) % 8]))
+	var p := _p("polos")
+	p.kotak(di, Vector3(0.5, 0.68, 0.05), warna)
+	for s: float in [-1, 1]:
+		p.kotak(di + Vector3(s * 0.3, 0.4, 0), Vector3(0.17, 0.27, 0.05), warna, Basis(Vector3.BACK, s * 0.45))
+	var berkas := DataGame.teks("{kaus_%d}" % (i % 6 + 1)) if merch else ""
+	if berkas != "":
+		var g := Sprite3D.new()
+		g.texture = load(berkas)
+		g.pixel_size = minf(0.4 / g.texture.get_width(), 0.46 / g.texture.get_height())
+		g.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		g.transform = _ubah * Transform3D(Basis.IDENTITY, di + Vector3(0, 0.36, 0.035))
+		_kota.add_child(g)
 
 func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> void:
 	var isi: String = g["isi"]
@@ -200,6 +230,39 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 			_p("bening").kotak(Vector3(w * 0.12, 0.95, -0.85), Vector3(w * 0.45, 0.3, 0.5), Color(0.8, 0.95, 1, 0.22))
 			for i in 7:
 				isian.kotak(Vector3(w * (-0.05 + i * 0.055), 0.97, -0.85), Vector3(0.16, 0.14, 0.2), Color(str(WARNA_BARANG[(i * 3) % 8])))
+		"baju", "merch":
+			for r in 2:
+				for i in int((w - 0.8) / 0.95):
+					var x := (i + 0.5) * 0.95 - int((w - 0.8) / 0.95) * 0.475
+					_kaus(Vector3(x, 0.75 + r * 1.05, -2.9), i + r * 3, isi == "merch")
+			for s: float in [-1, 1]:  # gantungan baju di kiri dan kanan
+				var x := s * w * 0.26
+				isian.batang(Vector3(x - 0.7, 1.35, -1.5), Vector3(x + 0.7, 1.35, -1.5), 0.035, Color("8d9396"))
+				for k: float in [-0.7, 0.7]:
+					isian.batang(Vector3(x + k, 0.06, -1.5), Vector3(x + k, 1.35, -1.5), 0.035, Color("8d9396"))
+				for k in 10:
+					isian.kotak(Vector3(x - 0.6 + k * 0.133, 0.6, -1.5), Vector3(0.05, 0.7, 0.42), Color(str(WARNA_BARANG[(k * 3 + int(s)) % 8])) if isi == "baju" else [Color("17181a"), Color("ece9e0")][k % 2])
+		"sepatu":
+			for r in 4:
+				isian.kotak(Vector3(0, 0.55 + r * 0.5, -2.95), Vector3(w - 0.9, 0.04, 0.4), Color("d9c7a4"))
+				for i in int((w - 1.2) / 0.42):
+					var x := (i + 0.5) * 0.42 - int((w - 1.2) / 0.42) * 0.21
+					var c := Color(str(WARNA_BARANG[(i * 3 + r) % 8]))
+					for s: float in [-0.07, 0.07]:
+						isian.kotak(Vector3(x + s, 0.59 + r * 0.5, -2.9), Vector3(0.1, 0.03, 0.28), Color("f0eee8"))
+						isian.bola(Vector3(x + s, 0.65 + r * 0.5, -2.85), Vector3(0.05, 0.045, 0.12), c, 4, 8)
+						isian.kotak(Vector3(x + s, 0.62 + r * 0.5, -2.98), Vector3(0.085, 0.11, 0.1), c)
+			isian.kotak(Vector3(0, 0.06, -1.5), Vector3(1.6, 0.38, 0.45), Color("3a3d42"))
+		"hp":
+			for i in 3:
+				var x := (i - 1) * w * 0.29
+				isian.kotak(Vector3(x, 0.06, -1.4), Vector3(1.3, 0.85, 0.6), Color("eef0f2"))
+				for k in 4:
+					isian.kotak(Vector3(x - 0.45 + k * 0.3, 0.93, -1.3), Vector3(0.13, 0.25, 0.02), Color("15171b"), Basis(Vector3.RIGHT, -0.5))
+					_p("nyala").kotak(Vector3(x - 0.45 + k * 0.3, 0.945, -1.285), Vector3(0.11, 0.22, 0.012), [Color("3fa0d8"), Color("e0862f"), Color("52b06b"), Color("a05fc0")][(k + i) % 4], Basis(Vector3.RIGHT, -0.5))
+			for i in 3:
+				isian.kotak(Vector3((i - 1) * w * 0.29, 1.15, -3.05), Vector3(0.85, 1.35, 0.05), Color("15171b"))
+				_p("nyala").kotak(Vector3((i - 1) * w * 0.29, 1.2, -3.0), Vector3(0.77, 1.25, 0.03), [Color("3b7fc4"), Color("e8a13a"), Color("57b58a")][i])
 		"etalase":
 			_rak(Vector3(0, 0.3, -3.0), w - 1.0, 5)
 			for i in int(w / 2.4):
@@ -208,7 +271,7 @@ func _lantai_dasar(g: Dictionary, w: float, d: float, h: float, cat: Color) -> v
 				for r in 3:
 					for k in 9:
 						isian.kotak(Vector3(x - 0.76 + k * 0.19, 0.2 + r * 0.4, -1.5), Vector3(0.15, _acak.randf_range(0.18, 0.3), 0.22), Color(str(WARNA_BARANG[(k / 2 + r * 3 + i) % 8])))
-	if isi in ["etalase", "showroom"]:
+	if isi in ["etalase", "showroom", "baju", "merch", "sepatu", "hp"]:
 		var hk := h - 0.95
 		_p("bening").kotak(Vector3(0, 0.06, -0.12), Vector3(w - 0.5, hk, 0.02), Color(0.75, 0.88, 0.92, 0.2))
 		var n := maxi(3, int(w / 1.6))

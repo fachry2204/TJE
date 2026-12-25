@@ -164,7 +164,7 @@ static func ucapan(isi: String, warna: Color) -> Label3D:
 	t.font_size = 44
 	t.outline_size = 14
 	t.fixed_size = true  # besarnya di layar sama, dekat ataupun jauh
-	t.pixel_size = 0.00055
+	t.pixel_size = 0.00041
 	t.modulate = warna
 	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	t.no_depth_test = true

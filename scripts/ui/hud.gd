@@ -6,6 +6,7 @@ signal bicara
 signal keluar
 signal minta_cp
 signal minta_kelola
+signal minta_hp
 signal _lanjut
 signal _dipilih(kunci: String)
 
@@ -37,6 +38,14 @@ var _isi := Gaya.tulisan("", 18)
 var _lapis := ColorRect.new()
 
 var _dialog_aktif := false
+var _hp: Button
+var _level := Gaya.tulisan("", 16, Color("ffc21c"), true)
+var _bingkai := Panel.new()
+## Mode foto: bingkai persegi tampil, tombol F menjepret.
+var memotret := false:
+	set(v):
+		memotret = v
+		_bingkai.visible = v
 var _jendela: Control
 var _interaksi_baru := false
 var _waktu := 0.0
@@ -67,7 +76,7 @@ func _buat_atas() -> void:
 	kiri.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var baris := HBoxContainer.new()
 	baris.add_theme_constant_override("separation", 16)
-	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Menunggu", 12, Color("cfc3ae")), _buat_antrean()], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
+	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Level", 12, Color("cfc3ae")), _level], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Menunggu", 12, Color("cfc3ae")), _buat_antrean()], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -109,6 +118,24 @@ func _buat_atas() -> void:
 	m.offset_bottom = 82
 	m.pressed.connect(func() -> void: minta_kelola.emit())
 	_akar.add_child(m)
+	_hp = Gaya.tombol("HP", false)
+	_hp.focus_mode = Control.FOCUS_NONE
+	_hp.tooltip_text = "Buka HP dan IGRAM (H)"
+	_hp.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_hp.offset_left = -92
+	_hp.offset_right = -14
+	_hp.offset_top = 88
+	_hp.offset_bottom = 120
+	_hp.custom_minimum_size = Vector2(78, 32)
+	_hp.pressed.connect(func() -> void: minta_hp.emit())
+	_akar.add_child(_hp)
+	var garis := Gaya.kotak(Color.TRANSPARENT, 4, 0)
+	garis.set_border_width_all(2)
+	garis.border_color = Color(1, 1, 1, 0.8)
+	_bingkai.add_theme_stylebox_override("panel", garis)
+	_bingkai.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bingkai.visible = false
+	_akar.add_child(_bingkai)
 
 func _buat_bawah() -> void:
 	for k: PanelContainer in [_petunjuk_kotak, _toast]:
@@ -208,7 +235,9 @@ func _input(e: InputEvent) -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
-		if _jendela == null:
+		if memotret:
+			memotret = false
+		elif _jendela == null:
 			jeda()
 		return
 	if sibuk():
@@ -221,10 +250,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		minta_cp.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
 		minta_kelola.emit()
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_H:
+		minta_hp.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F:
 		_interaksi_baru = true
 
 func _mulai_sibuk() -> void:
+	memotret = false
 	_sentuh.lepas()
 	_interaksi_baru = false
 	_akar.modulate.a = 0.0 if _dialog_aktif else 0.35
@@ -232,17 +264,27 @@ func _mulai_sibuk() -> void:
 # ---------- Tampilan ----------
 
 func _process(delta: float) -> void:
+	if _k:  # tetap jalan saat jendela belanja terbuka
+		_kas.text = DataGame.rupiah(_k.kas)
 	_waktu += delta
 	if _dialog_aktif and _isi.visible_ratio < 1.0:
 		_isi.visible_ratio += delta * 48.0 / maxi(_isi.text.length(), 1)
 	_panah.queue_redraw()
 
+var _k: Keadaan
+
 func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) -> void:
 	_akar.modulate.a = 1.0
+	_k = k
 	_jam.text = k.jam_teks()
 	_hari.text = "Hari %d" % k.hari
-	_kas.text = DataGame.rupiah(k.kas)
 	_orang.text = str(int(k.penumpang_hari))
+	_level.text = str(k.level())
+	_hp.visible = k.kamera_hp() > 0
+	_hp.text = "HP" if k.igram.belum_dibaca == 0 else "HP (%d)" % k.igram.belum_dibaca
+	var b := kotak_foto(_akar.size)
+	_bingkai.position = b.position
+	_bingkai.size = b.size
 	_puas.text = "%d%%" % roundi(k.kepuasan)
 	_energi.value = k.energi
 	(_energi.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Gaya.HIJAU if k.energi > 50 else (Color("ffc93c") if k.energi > DataGame.nilai("makanan", "energi/peringatan") else Gaya.MERAH)
@@ -310,6 +352,8 @@ func toast(teks: String) -> void:
 
 ## Wajah tokoh utama dipotret sekali dari model 3D-nya, sesuai dandanan.
 func potret_pemain(d: Dictionary) -> void:
+	if _potret:
+		_potret.queue_free()
 	_potret = PanggungTokoh.new(d, true)
 	add_child(_potret)
 
@@ -399,6 +443,60 @@ func kelola(k: Keadaan, tab: int) -> void:
 	await _dipilih
 	_tutup()
 
+## Selesai saat ditutup. Barang yang dibeli langsung tercatat di `k`.
+func toko(judul: String, barang: Array, k: Keadaan) -> void:
+	var kolom := _buka(judul, 340)
+	kolom.add_child(PanelToko.new(k, barang))
+	var tutup := Gaya.tombol("Udah, cukup")
+	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
+	kolom.add_child(tutup)
+	tutup.grab_focus.call_deferred()
+	await _dipilih
+	_tutup()
+
+## Mengembalikan true kalau pemain mau mengambil foto.
+func igram(k: Keadaan) -> bool:
+	var kolom := _buka("IGRAM", 340)
+	var p := PanelIgram.new(k)
+	p.foto.connect(func() -> void: _dipilih.emit("foto"))
+	kolom.add_child(p)
+	var tutup := Gaya.tombol("Tutup", false)
+	tutup.pressed.connect(func() -> void: _dipilih.emit(""))
+	kolom.add_child(tutup)
+	var hasil: String = await _dipilih
+	_tutup()
+	return hasil == "foto"
+
+## Persegi di tengah layar yang ikut terfoto.
+static func kotak_foto(layar: Vector2) -> Rect2:
+	var s := minf(layar.x, layar.y) * 0.8
+	return Rect2((layar - Vector2(s, s)) / 2, Vector2(s, s))
+
+## Pratinjau sebelum diunggah. Mengembalikan captionnya, atau "" kalau fotonya dibuang.
+func unggah(gambar: Image, buat_caption: Callable) -> String:
+	var kolom := _buka("Unggah ke IGRAM", 340)
+	var t := TextureRect.new()
+	t.texture = ImageTexture.create_from_image(gambar)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.custom_minimum_size = Vector2(0, 300)
+	kolom.add_child(t)
+	var c := Gaya.tulisan(buat_caption.call(), 14)
+	c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	kolom.add_child(c)
+	for a: Array in [["Unggah", true, "ya"], ["Caption lain", false, "lagi"], ["Buang foto", false, "buang"]]:
+		var b := Gaya.tombol(a[0], a[1])
+		b.pressed.connect(func() -> void:
+			if a[2] == "lagi":
+				c.text = buat_caption.call()
+			else:
+				_dipilih.emit(a[2]))
+		kolom.add_child(b)
+	var hasil: String = await _dipilih
+	var teks := c.text
+	_tutup()
+	return teks if hasil == "ya" else ""
+
 static func gambar_menu(nama: String) -> String:
 	return "res://aset/gambar/menu_%s.png" % nama.to_lower().replace(" ", "_")
 
@@ -429,7 +527,7 @@ func jeda() -> void:
 	if sibuk():
 		return
 	var kolom := _buka("Jeda", 330)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
+	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   Kelola halte: M.   HP: H\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)

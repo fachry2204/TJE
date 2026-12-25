@@ -266,10 +266,41 @@ def mobil(nama):
     if nama == "suv":
         for s in (-1, 1): t.hasil.append(pipa("rel", [(pd - .15, s * w * .68, za - .02), (pd - .3, s * w * .68, za + .06), (pb + .4, s * w * .68, za + .06), (pb + .25, s * w * .68, za - .02)], .017, "krom"))
     t.hasil = [h for h in t.hasil if h]
-    gabung("Badan", [bawah, kabin] + t.hasil)
+    gabung("Badan", [bawah, kabin] + t.hasil + (dalam(1, w, -.42, .42, .36, 1.7, 1.2) if nama == "mikro" else []))
+    if nama == "mikro": pintu(1, -.42, .42, .36, 1.7, True)
     i = 0
     for x in d["poros"]:
         for s in (-1, 1): i += 1; roda("Roda%d" % i, x, s * (w - .015), d["r"], .2, d["jari"])
+
+
+# ---------- Pintu yang bisa dibuka ----------
+
+def dalam(sisi, W, x0, x1, z0, z1, jauh):
+    """Ruang di balik pintu: lantai, langit-langit, dan tiga dinding, terbuka ke luar."""
+    bahan("dalam", (.62, .64, .66), .7); bahan("lantai_dalam", (.2, .21, .23), .8); bahan("tiang", (.95, .72, .1), .4)
+    a, b = sisi * (W - .1), sisi * (W - jauh); t = [(x, y, z) for x in (x0 - .02, x1 + .02) for y in (a, b) for z in (z0 - .01, z1 + .02)]
+    d = [mesh("dalam", t, [(0, 4, 6, 2), (1, 3, 7, 5), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6)], ["lantai_dalam"] + ["dalam"] * 4, 0)]
+    for x in (x0 + .06, x1 - .06): d.append(pipa("tiang", [(x, sisi * (W - .5), z0), (x, sisi * (W - .5), z1)], .016, "tiang"))
+    return d
+
+
+def pintu(sisi, x0, x1, z0, z1, geser=False):
+    """Kulit Badan di kotak itu dipotong jadi daun pintu terpisah: dua daun lipat berengsel di tepi, atau satu daun geser."""
+    o = bpy.data.objects["Badan"]; bm = bmesh.new(); bm.from_mesh(o.data); tanda = [i for i, m in enumerate(o.data.materials) if m.name in ("dalam", "lantai_dalam", "tiang")]
+    luar = lambda f: f.material_index not in tanda and f.calc_center_median().y * sisi > .55
+    xt = [x0, x1] if geser else [x0, (x0 + x1) / 2, x1]
+    for titik, arah in [((x, 0, 0), (1, 0, 0)) for x in xt] + [((0, 0, z), (0, 0, 1)) for z in (z0, z1)]:
+        f = [f for f in bm.faces if luar(f)]; bmesh.ops.bisect_plane(bm, geom=f + list({e for q in f for e in q.edges}) + list({v for q in f for v in q.verts}), plane_co=titik, plane_no=arah, dist=1e-5)
+    bm.to_mesh(o.data); buang = set()
+    for i, (a, b) in enumerate(zip(xt, xt[1:])):
+        def kena(f): c = f.calc_center_median(); return luar(f) and a < c.x < b and z0 < c.z < z1
+        ambil = {f.index for f in bm.faces if kena(f)}; assert ambil; buang |= ambil
+        n = o.copy(); n.data = o.data.copy(); n.name = "Pintu%d" % (i + 1); bpy.context.collection.objects.link(n)
+        q = bmesh.new(); q.from_mesh(n.data); bmesh.ops.delete(q, geom=[f for f in q.faces if f.index not in ambil], context="FACES"); q.to_mesh(n.data); q.free()
+        for x in bpy.context.selected_objects: x.select_set(False)
+        n.select_set(True); bpy.context.view_layer.objects.active = n; bpy.ops.object.material_slot_remove_unused()
+        bpy.context.scene.cursor.location = (b if i else a, max((v.co.y * sisi for v in n.data.vertices)) * sisi, 0); bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.faces[i] for i in buang], context="FACES"); bm.to_mesh(o.data); bm.free()
 
 
 # ---------- Bus: lekuk badan 3D, gambar sisi dari alat/gambar.mjs ----------
@@ -330,7 +361,8 @@ def bus(nama):
         for x in (-5.2, -2, 0, 1.6, 4.6): d.append(kotak("sein", (x, s * 1.252, .62), (.09, .012, .035), "lampu_sein", 0))
     for y in (-.45, .45): d.append(pipa("wiper", [(6.02, y, 1.2), (6.0, y + .25, 1.42), (5.93, y + .6, 1.7)], .012, "plastik"))
     d.append(kotak("bemper", (5.96, 0, .4), (.14, 2.2, .2), "plastik", .05)); d.append(kotak("bemper2", (-5.97, 0, .42), (.12, 2.2, .22), "plastik", .05)); d.append(kotak("kolong", (0, 0, .36), (11, 2.3, .1), "celah", 0))
-    gabung("Badan", d); i = 0
+    letak = -1, -.66, .61, 1.09, 2.8
+    d += dalam(-1, W, *letak[1:], 1.8); gabung("Badan", d); pintu(*letak); i = 0
     for x in (-3.55, 2.65):
         for s in (-1, 1): i += 1; roda("Roda%d" % i, x, s * 1.225, .48, .3, gaya="bus")
 
@@ -361,7 +393,7 @@ def bus_kecil(_):
             for q in np.linspace(-.1, math.pi + .1, 25): v += [(x + math.cos(q) * R, s * 1.092, .38 + math.sin(q) * R) for R in (.45, .49)]
             d.append(mesh("bibir", v, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(24)], "plastik", 0))
     for y in (-.35, .35): d.append(pipa("wiper", [(3.72, y, 1.2), (3.71, y + .2, 1.34), (3.67, y + .45, 1.55)], .011, "plastik"))
-    gabung("Badan", d); i = 0
+    d += dalam(1, W, 2.75, 3.55, .36, 2.42, 1.5); gabung("Badan", d); pintu(1, 2.75, 3.55, .36, 2.42); i = 0
     for x in poros:
         for s in (-1, 1): i += 1; roda("Roda%d" % i, x, s * 1.055, .38, .25, gaya="bus")
 

@@ -22,13 +22,14 @@ class Penumpang:
 	var ditenangkan := false  ## ada pramusapa yang sedang lari ke sini
 	var dilayani := false  ## sudah didatangi pramusapa sejak ia antre
 	var hadap := 0.0  ## sisa detik menghadap pemain
+	var beli := 0.0  ## sisa detik di depan mesin kartu
 	var ucapan: Label3D
 	var model := ""
 	var nama := ""
 	var tujuan := ""  ## jawabannya sama selama ia masih orang yang sama
 
 var orang: Array[Penumpang] = []
-## Kunci: 1 = ke timur, -1 = ke barat, dari peron. 2 dan -2 = arah yang sama untuk angkot dan bus kecil, dari pelataran bawah di samping ramp.
+## Kunci: 1 = ke timur, -1 = ke barat, dari peron. 2 dan -2 = arah yang sama untuk angkot dan bus kecil, dari trotoar kiri.
 var baris := {1: [], -1: [], 2: [], -2: []}
 ## Kepuasan yang berubah sejak terakhir diambil Dunia.
 var puas := 0.0
@@ -79,13 +80,17 @@ func jumlah_antre() -> int:
 	return baris.values().reduce(func(n: int, b: Array) -> int: return n + b.size(), 0)
 
 static func titik(t: Vector2) -> Vector3:
-	return Vector3(t.x, Lahan.tinggi(t * Lahan.METER) + 0.02, t.y)
+	return Vector3(t.x, Lahan.tinggi(Lahan.ke_halte(t * Lahan.METER)) + 0.02, t.y)
 
 ## Tempat orang terdepan berdiri.
 static func pintu(sisi: int) -> Vector2:
 	if absi(sisi) == 2:
-		return Vector2(Lalin.HENTI_BAWAH[signi(sisi)] / Lahan.METER, 18.95 if sisi > 0 else 22.4)
+		return Vector2(Lalin.henti_bawah(sisi) / Lahan.METER, 10.75 if sisi > 0 else 30.65)
 	return Vector2(PINTU_X, Halte.Z0 + 0.9 if sisi > 0 else Halte.Z1 - 0.9)
+
+## Arah z dari tempat antre ke bus: bus kecil di trotoar ada di sisi sebaliknya dari bus di peron.
+static func ke_bus(sisi: int) -> int:
+	return signi(sisi) if absi(sisi) == 2 else -sisi
 
 static func kunci(model: String, arah: int) -> int:
 	return arah * 2 if Lalin.di_bawah(model) else arah
@@ -99,11 +104,9 @@ func _dilayani() -> Array:
 	if keadaan == null:
 		return [1, -1]
 	var h := []
-	for i: int in [2, 3]:
-		for m: String in Lalin._jatah(i, keadaan.armada):
-			var s := kunci(m, 1 if i == 2 else -1)
-			if not s in h:
-				h.append(s)
+	for s: int in baris:
+		if not Lalin._jatah(Lalin.lajur_bus(s), keadaan.armada).is_empty():
+			h.append(s)
 	return h
 
 ## Baris yang tidak lagi didatangi bus (bus dijual, atau halte baru naik peron) bubar ke baris lain.
@@ -122,23 +125,29 @@ func _tempat(p: Penumpang) -> Vector2:
 	var muat := 8 if bawah else PER_SISI
 	if i < muat:
 		return pintu(p.sisi) + Vector2(_ekor(p.sisi) * i * PAS, 0)
-	i -= muat  # sisanya berdiri di tengah
+	i -= muat  # sisanya berdiri di tengah peron, atau di belakang baris pertama
 	if bawah:
-		return Vector2(36.2 + (i % 6) * 0.9, 21.0 + 0.35 * (i / 6 % 2))
+		return pintu(p.sisi) + Vector2((i % 8 + 0.5) * PAS, -ke_bus(p.sisi) * 0.7 * (i / 8 + 1))
 	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 6) * 1.3), Halte.ZT + p.sisi * (-0.55 - 0.3 * (i / 6 % 2)))
 
-## Jalan dari ramp ke dalam: lewat celah gate paling utara. Yang naik dari bawah tidak lewat ramp.
+## Jalan dari ramp ke dalam: lewat celah gate paling utara. Yang naik dari trotoar datang dari gang kontrakan atau gerbang showroom.
 static func jalan_masuk(sisi: int) -> Array[Vector2]:
 	var j: Array[Vector2] = []
 	if absi(sisi) == 2:
-		if sisi < 0:
-			j.append(Vector2(41.4, 21.2))
+		j.append(Vector2(_gang(), 9.0) if sisi > 0 else Vector2(24, 32.2))
 		return j
 	j.append(Vector2(32.6, 19.6))
-	j.append_array([Vector2(31.6, 19.66), Vector2(30.0, 19.66)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
+	j.append_array([Vector2(29.6, 19.66), Vector2(27.9, 19.66)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
 	if sisi < 0:
 		j.append(Vector2(27.3, 21.3))
 	return j
+
+static func _gang() -> float:
+	return 45.75 if Lahan.kedua else 39.25
+
+## Tempat orang muncul dan menghilang.
+static func asal(sisi: int) -> Vector2:
+	return MASUK if absi(sisi) == 1 else Vector2(_gang(), 4.4) if sisi > 0 else Vector2(24, 34.5)
 
 func _antre(p: Penumpang) -> void:
 	var ada := _dilayani()
@@ -154,7 +163,11 @@ func _antre(p: Penumpang) -> void:
 	p.ditenangkan = false
 	baris[p.sisi].append(p)
 	p.jalur = jalan_masuk(p.sisi)
-	p.gambar.position = titik(MASUK)
+	p.gambar.position = titik(asal(p.sisi))
+	p.beli = 0.0
+	if absi(p.sisi) == 1 and Lahan.tingkat >= 5 and keadaan and "gate" in keadaan.dekor and _acak.randf() < 0.3:
+		p.jalur.insert(1, Halte.KARTU)
+		p.beli = 3.0
 	p.gambar.visible = true
 
 func _keluar(p: Penumpang) -> void:
@@ -164,14 +177,13 @@ func _keluar(p: Penumpang) -> void:
 	if is_instance_valid(p.ucapan):
 		p.ucapan.queue_free()
 
-## `bus` = {1: id bus atau "", -1: ...} yang pintunya sedang terbuka, beserta sisa waktunya: [id, sisa].
+## `bus` = bus yang pintunya sedang terbuka untuk tiap kunci `baris`: [id, sisa detik], atau kosong.
 func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: float) -> void:
 	keadaan = k
 	_pindahkan()
 	_samakan(delta)
 	for sisi: int in baris:
-		var b: Array = bus[signi(sisi)]
-		_urus_bus(sisi, b if not b.is_empty() and kunci(b[0], signi(sisi)) == sisi else [], delta)
+		_urus_bus(sisi, bus.get(sisi, []), delta)
 	for p in orang:
 		p.hadap -= delta
 		match p.keadaan:
@@ -183,7 +195,12 @@ func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: flo
 				if not p.marah and p.tunggu > float(_data["marah_detik"]):
 					p.marah = true
 					puas += float(_data["puas_marah"])
-				_gerak(p, _tempat(p), delta, pemain)
+				if p.beli > 0 and Vector2(p.gambar.position.x, p.gambar.position.z).distance_to(Halte.KARTU) < 0.05:
+					p.beli -= delta
+					p.gambar.langkah(0.0, delta)
+					p.gambar.rotation.y = lerp_angle(p.gambar.rotation.y, 0.0, minf(delta * 7, 1))
+				else:
+					_gerak(p, _tempat(p), delta, pemain)
 				_pasang_muka(p)
 			"naik", "pulang":
 				if _gerak(p, p.jalur[-1], delta, pemain):
@@ -209,7 +226,7 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 		for p in orang:
 			if p.keadaan == "luar" and turun > 0:
 				turun -= 1
-				_turun(p, sisi, turun)
+				_turun(p, sisi, turun, bus[0])
 	b["jeda"] -= delta
 	# Yang mulai melangkah di detik terakhir tidak sempat masuk sebelum bus jalan.
 	if b["jeda"] > 0 or b["muat"] <= 0 or float(bus[1]) < 1.4 or baris[sisi].is_empty():
@@ -225,21 +242,28 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 	p.muka.visible = false
 	b["jeda"] = 0.6
 	p.keadaan = "naik"
-	p.jalur = [pintu(sisi), Vector2(pintu(sisi).x, _dalam_bus(sisi))]
+	p.jalur = [pintu(sisi), Vector2(pintu(sisi).x, _dalam_bus(sisi, bus[0]))]
 	if p.tunggu < float(_data["kesal_detik"]):
 		puas += float(_data["puas_cepat"])
 	if _acak.randf() < 0.4:
 		_ucap_acak(p, "naik_cepat" if p.tunggu < float(_data["kesal_detik"]) else "naik_lama")
 
-static func _dalam_bus(sisi: int) -> float:
-	return 17.0 if sisi > 0 else 24.4
+## Tempat orang hilang di dalam bus; angkot atapnya rendah, jadi hanya sampai ambang pintu.
+static func _dalam_bus(sisi: int, model: String) -> float:
+	return pintu(sisi).y + ke_bus(sisi) * (1.4 if model == "mikro" else 2.1 if absi(sisi) == 2 else 2.7)
 
-func _turun(p: Penumpang, sisi: int, ke: int) -> void:
+## Tinggi pijakan, termasuk lantai bus di balik pintunya.
+static func _tinggi(sisi: int, t: Vector2) -> float:
+	if (t.y - pintu(sisi).y) * ke_bus(sisi) > 0.8:
+		return 1.1 if absi(sisi) == 1 else 0.36
+	return titik(t).y
+
+func _turun(p: Penumpang, sisi: int, ke: int, model: String) -> void:
 	p.sisi = sisi
-	p.gambar.position = titik(pintu(sisi) + Vector2(0.3 - ke * 0.6, -signi(sisi) * 0.9))
-	p.gambar.position.y = maxf(p.gambar.position.y, 0.35)  # dari lantai bus, bukan dari aspal
+	var t := Vector2(pintu(sisi).x, _dalam_bus(sisi, model) - ke_bus(sisi) * ke * 0.6)
+	p.gambar.position = Vector3(t.x, _tinggi(sisi, t), t.y)
 	_pulang(p)
-	p.jalur.push_front(pintu(sisi) + Vector2(0.6, signi(sisi) * 0.8))
+	p.jalur.push_front(pintu(sisi) + Vector2(0.6, -ke_bus(sisi) * 0.8))
 	p.gambar.visible = true
 	if ke == 0:
 		_ucap_acak(p, "turun")
@@ -289,7 +313,7 @@ func _pulang(p: Penumpang) -> void:
 	p.muka.visible = false
 	p.jalur = jalan_masuk(p.sisi)
 	p.jalur.reverse()
-	p.jalur.append(MASUK)
+	p.jalur.append(asal(p.sisi))
 
 ## Melangkah ke titik jalur berikutnya, lalu ke `akhir`. Mengembalikan true kalau sudah sampai.
 func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool:
@@ -299,9 +323,7 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	var kini := dulu.move_toward(tuju, LAJU * (1.35 if p.keadaan == "naik" else 1.0) * delta)
 	if kini == tuju and not p.jalur.is_empty() and p.jalur.size() > (0 if p.keadaan == "antre" else 1):
 		p.jalur.pop_front()
-	var y := titik(kini).y
-	if p.keadaan == "naik" and absf(kini.y - Halte.ZT) > 2.6:  # melangkah ke lantai bus
-		y = minf(y, 0.6)
+	var y := _tinggi(p.sisi, kini)
 	g.position = Vector3(kini.x, lerpf(g.position.y, maxf(y, 0.17), minf(delta * 12, 1)), kini.y)
 	var geser := kini - dulu
 	g.langkah(geser.length(), delta)
@@ -311,7 +333,7 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	elif p.hadap > 0:
 		arah = atan2(pemain.x - kini.x, pemain.z - kini.y)
 	elif p.keadaan == "antre":  # paling depan melihat ke jalan, yang lain ke punggung orang di depannya
-		arah = (PI if p.sisi > 0 else 0.0) if baris[p.sisi][0] == p else -PI / 2 * _ekor(p.sisi)
+		arah = (0.0 if ke_bus(p.sisi) > 0 else PI) if baris[p.sisi][0] == p else -PI / 2 * _ekor(p.sisi)
 	g.rotation.y = lerp_angle(g.rotation.y, arah, minf(delta * 7, 1))
 	return kini.is_equal_approx(akhir) and p.jalur.size() <= 1
 

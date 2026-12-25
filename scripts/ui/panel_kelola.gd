@@ -42,7 +42,7 @@ func _buka(tab: int) -> void:
 	_isi.size_flags_horizontal = SIZE_EXPAND_FILL
 	_isi.add_theme_constant_override("separation", 5)
 	_gulung.add_child(_isi)
-	_kepala.text = "Kas %s      Kepuasan %d%%" % [DataGame.rupiah(_k.kas), roundi(_k.kepuasan)]
+	_kepala.text = "Level %d      Kas %s      Kepuasan %d%%" % [_k.level(), DataGame.rupiah(_k.kas), roundi(_k.kepuasan)]
 	if not _k.proyek.is_empty():
 		_kepala.text += "      Pak Dirman: %s, %d%%, jadi %s" % [_k.nama_proyek(), roundi(_k.porsi_jadi() * 100), _k.kapan_jadi()]
 	match tab:
@@ -85,12 +85,12 @@ func _baris(nama: String, ket: String, tombol: String, bisa := false, aksi := Ca
 	_isi.add_child(kotak)
 
 func _bisa_pesan(d: Dictionary) -> bool:
-	return _k.proyek.is_empty() and _k.kas >= int(d["biaya"])
+	return _k.proyek.is_empty() and _k.kas >= _k.harga(d)
 
 func _alasan(d: Dictionary) -> String:
 	if not _k.proyek.is_empty():
 		return "  Pak Dirman masih sibuk."
-	return "" if _k.kas >= int(d["biaya"]) else "  Uangnya belum cukup."
+	return "" if _k.kas >= _k.harga(d) else "  Uangnya belum cukup."
 
 func _pesan(apa: String) -> void:
 	_k.bangun(apa)
@@ -111,7 +111,7 @@ func _bangun() -> void:
 	var semua: Array = DataGame.ambil("halte")["tingkat"]
 	for i in range(1, semua.size()):
 		var t: Dictionary = semua[i]
-		var ket := "%s   %d jam kerja" % [DataGame.rupiah(int(t["biaya"])), int(t["jam"])]
+		var ket := "%s   %d jam kerja" % [DataGame.rupiah(_k.harga(t)), int(t["jam"])]
 		if _k.level_halte > i:
 			_baris(t["nama"], "", "Sudah jadi")
 		elif _k.level_halte == i and _k.proyek.get("apa", "") == "tingkat":
@@ -124,7 +124,7 @@ func _bangun() -> void:
 func _dekorasi() -> void:
 	_lembur()
 	for d: Dictionary in DataGame.ambil("halte")["dekor"]:
-		var ket := "%s   %d jam kerja   Kepuasan +%d" % [DataGame.rupiah(int(d["biaya"])), int(d["jam"]), int(d["puas"])]
+		var ket := "%s   %d jam kerja   Kepuasan +%d" % [DataGame.rupiah(_k.harga(d)), int(d["jam"]), int(d["puas"])]
 		if d.has("tambah_hasil"):
 			ket += "   Pemasukan +%d%%" % roundi(float(d["tambah_hasil"]) * 100)
 		if d["id"] in _k.dekor:
@@ -156,9 +156,18 @@ func _bus() -> void:
 				_buka(_tab))
 
 func _pegawai() -> void:
-	var batas := int(DataGame.nilai("halte", "pegawai/maksimal"))
-	for j: Dictionary in DataGame.ambil("halte")["pegawai"]["jabatan"]:
-		_judul("%s  (%d dari %d)" % [j["nama"], _k.jumlah_pegawai(j["id"]), batas], j["tugas"])
+	var urutan: Array = DataGame.ambil("halte")["pegawai"]["urutan"]
+	var jabatan: Array = DataGame.ambil("halte")["pegawai"]["jabatan"].duplicate()
+	jabatan.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return urutan.find(a["id"]) < urutan.find(b["id"]))
+	for i in range(1, urutan.size()):
+		var kurang := _k.syarat_pegawai(i + 1)
+		if not kurang.is_empty():
+			var j: Dictionary = jabatan.filter(func(x: Dictionary) -> bool: return x["id"] == urutan[i])[0]
+			_baris("Pegawai berikutnya: " + _k.nama_jabatan(j), "Selesaikan dulu: " + ", ".join(kurang) + ".", "")
+			break
+	for j: Dictionary in jabatan:
+		var batas := _k.batas_pegawai(j["id"])
+		_judul(_k.nama_jabatan(j) + ("  (%d dari %d)" % [_k.jumlah_pegawai(j["id"]), batas] if batas > 0 else "  (belum terbuka)"), j["tugas"])
 		for p: Dictionary in _k.pegawai.filter(func(x: Dictionary) -> bool: return x["jabatan"] == j["id"]):
 			_baris(p["nama"], "Keahlian %d/5   Gaji %s per hari. Kalau diberhentikan, gaji hari ini tetap dibayar." % [int(p["bintang"]), DataGame.rupiah(int(p["gaji"]))], "Berhentikan", true, func() -> void:
 				_k.pecat(p)
@@ -173,6 +182,8 @@ func _laporan() -> void:
 	_judul("Hari ini")
 	for b: Array in [["Penumpang", str(int(_k.penumpang_hari))], ["Pemasukan", DataGame.rupiah(int(_k.masuk_hari))], ["Pengeluaran", DataGame.rupiah(_k.keluar_hari)], ["Gaji pegawai, dibayar malam", DataGame.rupiah(_k.gaji_harian())], ["Kebersihan", "%d%%" % roundi(_k.kebersihan)], ["Sewa kontrakan", "Nunggak" if _k.nunggak() else "Lunas sampai hari %d" % _k.sewa_sampai]]:
 		_baris(b[0], "", b[1])
+	if _k.setoran > 0:
+		_baris("Setoran Halte 1, masuk tiap malam", "", DataGame.rupiah(_k.setoran))
 	_judul("Yang masih kurang")
 	var kurang := _k.kekurangan()
 	for t in kurang:

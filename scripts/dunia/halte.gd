@@ -13,12 +13,17 @@ const ZT := (Z0 + Z1) / 2
 const RAMP := 40.6  ## ujung bawah ramp
 const ZR := 19.35  ## tengah ramp dan lorong
 const ABU := Color("6f7178")
+const HITAM := Color("1d1f22")
+const KUNING := Color("f5d21f")
+const BIRU := Color("1a7fd0")
+const UNGU := Color("5a4fc4")
 const TUA := Color("4c4e55")
 const PUTIH := Color("e3e6e6")
 const KREM := Color("e6dfc6")
-const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "konter": [Lahan.LOKET + Vector2(-14, -26), Lahan.LOKET + Vector2(16, -26)]}
+const KARTU := Vector2(X1 - 2.0, Z1 - 1.2)  ## berdiri di depan mesin kartu
+const POS := {"loket": [Vector2(1130, 898), Vector2(1170, 898)], "gate": [Vector2(1096, 892), Vector2(1200, 892)], "konter": [Lahan.LOKET + Vector2(-14, -26), Lahan.LOKET + Vector2(16, -26)]}
 ## Rute keliling security dan petugas kebersihan (x, z): dua sisi peron, turun lewat ramp, pelataran bawah, lalu naik lagi.
-const KELILING: Array[Vector2] = [Vector2(29.9, 19.75), Vector2(24.5, 20.15), Vector2(17.0, 20.15), Vector2(10.7, 20.15), Vector2(10.7, 21.25), Vector2(17.0, 21.25), Vector2(24.5, 21.25), Vector2(29.9, 21.2), Vector2(29.9, 19.66), Vector2(31.6, 19.66), Vector2(41.0, 19.4), Vector2(41.6, 21.35), Vector2(36.0, 21.35), Vector2(41.6, 21.35), Vector2(41.0, 19.4), Vector2(31.6, 19.66)]
+const KELILING: Array[Vector2] = [Vector2(27.6, 19.75), Vector2(24.5, 20.15), Vector2(17.0, 20.15), Vector2(10.7, 20.15), Vector2(10.7, 21.25), Vector2(17.0, 21.25), Vector2(24.5, 21.25), Vector2(27.2, 21.2), Vector2(27.2, 19.66), Vector2(31.6, 19.66), Vector2(41.0, 19.4), Vector2(41.6, 21.35), Vector2(36.0, 21.35), Vector2(41.6, 21.35), Vector2(41.0, 19.4), Vector2(31.6, 19.66)]
 
 var kota: Kota
 var tingkat := 0
@@ -27,6 +32,7 @@ var dekor: Array = []
 var halangan: Array[Rect2] = []
 var _isi := Node3D.new()
 var _huruf: Node3D
+var _papan_isi: Dictionary = DataGame.ambil("rute")["papan"]
 var _daftar := ""  ## pegawai yang sedang terpasang
 var _pegawai: Array[Orang] = []
 var pramusapa: Array[Pramusapa] = []
@@ -55,7 +61,7 @@ func _process(delta: float) -> void:
 	_waktu += delta
 	var k := get_viewport().get_camera_3d()
 	if k and _huruf:
-		_huruf.rotation.y = 0.0 if k.global_position.z > ZT else PI
+		_huruf.rotation.y = 0.0 if to_local(k.global_position).z > ZT else PI
 	for m in _kipas:
 		m.rotation.y += delta * 9
 	for i in _tukang.size():
@@ -98,6 +104,8 @@ func bangun(t: int, d: Array) -> void:
 	_huruf = null
 	kota.lupakan_lampu()
 	halangan.clear()
+	if kota.halte_lama and kota.halte_lama != self:
+		halangan.append_array(kota.halte_lama.halangan)
 	var p := Perakit.new()
 	var kaca := Perakit.new()
 	_dasar(p, t)
@@ -105,11 +113,16 @@ func bangun(t: int, d: Array) -> void:
 		_ramp(p)
 	if t >= 3:
 		_atap(p, t)
+	if t >= 3:
+		_papan_arah(p, X1 - 1.7)
+		_papan_arah(p, X0 + 9.3)
 	if t >= 4:
 		_dinding(p, kaca, t)
-	if t >= 5:
+		for sisi: float in [-1.0, 1.0]:
+			_layar_rute(X0 + 5.5 * RUAS, sisi)
+	if t >= 5 and not "gate" in d:
 		_loket(p)
-	else:
+	elif t < 5:
 		_konter(p)
 	if t >= 6:
 		_listrik(p)
@@ -137,17 +150,16 @@ func _tulis(isi: String, p: Vector3, w: float, h: float, warna: Color, putar := 
 	_isi.add_child(l)
 
 func _balok(x: float, y: float, w: float, d: float) -> void:
-	halangan.append(Rect2((x - w / 2) * Lahan.METER, (y - d / 2) * Lahan.METER, w * Lahan.METER, d * Lahan.METER))
+	var u := Vector2(w, d) * Lahan.METER
+	halangan.append(Rect2(Lahan.ke_halte(Vector2(x, y) * Lahan.METER) - u / 2, u))
 
 # ---------- Bagian bangunan ----------
 
 func _dasar(p: Perakit, t: int) -> void:
+	for sisi: int in [2, -2]:
+		_tanda(p, Antrean.pintu(sisi) + Vector2(-0.95, 0.3 * signi(sisi)))
 	if t < 2:
-		_tanda(p, Vector2(Lalin.HALTE_X / Lahan.METER + 1.2, Z0 + 0.35))
-		_tanda(p, Vector2(Lalin.HALTE_X / Lahan.METER - 1.2, Z1 - 0.35))
 		return
-	_tanda(p, Vector2(Lalin.HENTI_BAWAH[1] / Lahan.METER - 0.8, Z0 + 0.25))
-	_tanda(p, Vector2(Lalin.HENTI_BAWAH[-1] / Lahan.METER - 1.2, Z1 - 0.35))
 	p.kotak(Vector3(TENGAH, 0.1, ZT), Vector3(X1 - X0, LANTAI - 0.1, Z1 - Z0), Color("6a6c71"))
 	p.kotak(Vector3(TENGAH, LANTAI - 0.06, ZT), Vector3(X1 - X0 + 0.1, 0.08, Z1 - Z0 + 0.1), Color("a9a59a"))
 	if t < 4:  # belum ada dinding: garis kuning dan pagar rendah di tepi
@@ -160,7 +172,7 @@ func _dasar(p: Perakit, t: int) -> void:
 					for x: float in [a, a + RUAS]:
 						p.batang(Vector3(x, LANTAI, z), Vector3(x, LANTAI + 0.9, z), 0.05, KREM)
 
-## Tiang BUS STOP di depan moncong bus yang berhenti.
+## Tiang BUS STOP di trotoar, di samping pintu bus kecil yang berhenti.
 func _tanda(p: Perakit, di: Vector2) -> void:
 	var t0 := Vector3(di.x, 0.15, di.y)
 	p.batang(t0, t0 + Vector3(0, 2.7, 0), 0.08, Color("8d9396"))
@@ -249,6 +261,108 @@ func _dinding(p: Perakit, kaca: Perakit, t: int) -> void:
 					kota._lencana(Vector3(c, LANTAI + 1.475, z + 0.07 * sisi), 0.32, putar, _isi)
 	p.kotak(Vector3(X0, LANTAI, ZT), Vector3(0.1, 2.9, Z1 - Z0), Color("c9cac5"))
 
+## Bidang datar untuk papan: x ke kanan, y ke atas, muka papan menghadap pembaca.
+func _bidang(di: Vector3, putar: float, ukuran: Vector2, warna: Color) -> Array:
+	var n := Node3D.new()
+	n.position = di
+	n.rotation.y = putar
+	_isi.add_child(n)
+	var g := Perakit.new()
+	g.kotak(Vector3(0, -ukuran.y / 2, 0), Vector3(ukuran.x, ukuran.y, 0.04), warna)
+	return [n, g]
+
+## Tulisan rata kiri mulai dari x; `tinggi` = tinggi satu baris, `lebar` = batas lebarnya.
+func _baris(n: Node3D, isi: String, x: float, y: float, lebar: float, tinggi: float, warna: Color) -> void:
+	var l := Perakit.tulis(DataGame.teks(isi), lebar, tinggi, warna)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	l.position = Vector3(x, y, 0.035)
+	n.add_child(l)
+
+func _panah(g: Perakit, x: float, y: float, r: float, arah: Vector2, warna: Color) -> void:
+	var a := Vector3(x, y, 0.025)
+	var u := Vector3(arah.x, arah.y, 0) * r
+	var s := Vector3(-arah.y, arah.x, 0) * r * 0.7
+	g.batang(a - u, a + u * 0.9, r * 0.28, warna)
+	for k: float in [-1.0, 1.0]:
+		g.batang(a + u, a + u * 0.25 + s * k, r * 0.28, warna)
+
+func _pejalan(g: Perakit, x: float, y: float, r: float) -> void:
+	var titik := func(a: float, b: float) -> Vector3: return Vector3(x + a * r, y + b * r, 0.025)
+	g.silinder(titik.call(0.05, 0.85), titik.call(0.05, 0.85) + Vector3(0, 0, 0.012), r * 0.2, r * 0.2, HITAM, 10)
+	for k: Array in [[0, 0.55, 0, -0.1], [0, -0.1, 0.35, -0.9], [0, -0.1, -0.35, -0.9], [0, 0.5, 0.42, 0.0], [0, 0.5, -0.4, 0.05]]:
+		g.batang(titik.call(k[0], k[1]), titik.call(k[2], k[3]), r * 0.17, HITAM)
+
+func _bulatan(n: Node3D, g: Perakit, x: float, y: float, r: float, kode: String, warna: Color) -> void:
+	g.silinder(Vector3(x, y, 0.0), Vector3(x, y, 0.028), r, r, warna, 24)
+	var l := Perakit.tulis(kode, r * 1.45, r * 1.5, Color.WHITE)
+	l.position = Vector3(x, y, 0.035)
+	n.add_child(l)
+
+## Papan gantung: hitam berisi nama halte untuk yang masuk, kuning berisi arah keluar untuk yang di dalam.
+func _papan_arah(p: Perakit, x: float) -> void:
+	var y := LANTAI + 2.72
+	for s: float in [-1.2, 1.2]:
+		p.batang(Vector3(x, y + 0.3, ZT + s), Vector3(x, LANTAI + 3.3, ZT + s), 0.04, TUA)
+	var h := _bidang(Vector3(x + 0.03, y, ZT), PI / 2, Vector2(2.9, 0.66), HITAM)
+	h[1].kotak(Vector3(-1.2, -0.33, 0.01), Vector3(0.5, 0.66, 0.04), BIRU)
+	_baris(h[0], "{operator}", -1.42, 0, 0.44, 0.13, Color.WHITE)
+	kota._lencana(Vector3(-0.42, 0, 0.02), 0.2, 0, h[0])
+	_baris(h[0], "{halte}", 0.05, 0, 1.3, 0.26, Color.WHITE)
+	h[0].add_child(h[1].jadi())
+	var k := _bidang(Vector3(x - 0.03, y, ZT), -PI / 2, Vector2(2.9, 0.66), KUNING)
+	_panah(k[1], -1.27, 0.18, 0.1, Vector2(0, 1), HITAM)
+	_baris(k[0], "Keluar", -1.08, 0.22, 0.5, 0.15, HITAM)
+	_baris(k[0], "Exit", -1.08, 0.1, 0.5, 0.11, Color("5a5230"))
+	kota._lencana(Vector3(-0.28, 0.17, 0.02), 0.11, 0, k[0])
+	_baris(k[0], "{halte}", 0.0, 0.17, 1.4, 0.2, HITAM)
+	_baris(k[0], _papan_isi["sekitar"], -1.38, -0.03, 2.76, 0.1, HITAM)
+	for i in 2:
+		var b: Array = _papan_isi["bus_stop"][i]
+		var kx := -1.38 + i * 1.4
+		_baris(k[0], b[0], kx, -0.14, 1.3, 0.1, HITAM)
+		_bulatan(k[0], k[1], kx + 0.07, -0.25, 0.06, "JAK", Color("35b4e8"))
+		_pejalan(k[1], kx + 0.21, -0.25, 0.06)
+		_baris(k[0], b[1], kx + 0.29, -0.25, 0.8, 0.08, HITAM)
+	k[0].add_child(k[1].jadi())
+
+## Layar rute di dinding dalam: halte sebelum dan sesudah, tujuan dari pintu ini, dan arah keluar.
+func _layar_rute(x: float, sisi: float) -> void:
+	var barat := (sisi > 0) != Lahan.kedua  # ruas selatan jalan menuju barat
+	var isi: Dictionary = _papan_isi["barat" if barat else "timur"]
+	var b := _bidang(Vector3(x, LANTAI + 1.6, ZT + (Z1 - ZT - 0.1) * sisi), PI if sisi > 0 else 0.0, Vector2(1.8, 1.24), HITAM)
+	var n: Node3D = b[0]
+	var g: Perakit = b[1]
+	g.kotak(Vector3(-0.72, 0.24, 0.005), Vector3(0.36, 0.38, 0.04), BIRU)
+	_baris(n, "{operator}", -0.88, 0.43, 0.32, 0.1, Color.WHITE)
+	kota._lencana(Vector3(-0.27, 0.49, 0.02), 0.09, 0, n)
+	_baris(n, "{halte}", -0.05, 0.49, 0.9, 0.17, Color.WHITE)
+	var kiri: Array = _papan_isi["sebelah_timur" if barat else "sebelah_barat"]
+	var kanan: Array = _papan_isi["sebelah_barat" if barat else "sebelah_timur"]
+	_panah(g, -0.46, 0.31, 0.035, Vector2.LEFT, Color.WHITE)
+	_bulatan(n, g, -0.36, 0.31, 0.04, kiri[0], UNGU)
+	_baris(n, kiri[1], -0.29, 0.31, 0.4, 0.09, Color.WHITE)
+	_baris(n, kanan[1], 0.34, 0.31, 0.36, 0.09, Color.WHITE)
+	_bulatan(n, g, 0.75, 0.31, 0.04, kanan[0], UNGU)
+	_panah(g, 0.84, 0.31, 0.035, Vector2.RIGHT, Color.WHITE)
+	for y: float in [0.235, 0.09]:
+		g.kotak(Vector3(0, y, 0.005), Vector3(1.8, 0.008, 0.04), Color.WHITE)
+	_baris(n, "Pintu", -0.85, 0.165, 0.3, 0.1, Color.WHITE)
+	g.kotak(Vector3(-0.56, 0.115, 0.005), Vector3(0.1, 0.1, 0.04), Color.WHITE)
+	_baris(n, isi["pintu"], -0.587, 0.165, 0.1, 0.1, HITAM)
+	for i: int in isi["tujuan"].size():
+		var r: Array = isi["tujuan"][i]
+		var y := 0.0 - i * 0.125
+		_bulatan(n, g, -0.78, y, 0.052, r[0], UNGU if i == 0 else Color("7d3fa6"))
+		_baris(n, r[1], -0.68, y, 1.4, 0.115, Color.WHITE)
+	g.kotak(Vector3(0, -0.62, 0.005), Vector3(1.8, 0.17, 0.04), KUNING)
+	var ke := -1.0 if sisi > 0 else 1.0  # pintu keluar selalu di ujung ramp
+	_panah(g, 0.8 * ke, -0.535, 0.045, Vector2(ke, 0), HITAM)
+	_baris(n, "Keluar", -0.72, -0.535, 0.3, 0.1, HITAM)
+	_baris(n, _papan_isi["bus_stop"][1][0], -0.36, -0.535, 0.62, 0.09, HITAM)
+	_pejalan(g, 0.35, -0.535, 0.05)
+	_baris(n, _papan_isi["bus_stop"][1][1], 0.42, -0.535, 0.3, 0.08, HITAM)
+	n.add_child(g.jadi())
+
 ## Meja tiket berpayung di antara Pak Dirman dan Bu Ratna. Dipakai sampai loket di dalam halte jadi.
 func _konter(p: Perakit) -> void:
 	const y := 0.15
@@ -263,25 +377,27 @@ func _konter(p: Perakit) -> void:
 	p.limas(Vector3(x + 0.05, y + 2.2, z - 0.5), Vector3(x + 0.35, y + 2.75, z - 0.2), 0.95, Color("d43d2a"), Color("f6eedc"))
 	_balok(x, z, 1.8, 0.75)
 
+## Gate berdiri di bekas loket, dengan mesin kartu di depannya.
 func _gate(p: Perakit) -> void:
+	var x := X1 - 4.4
 	for i in 4:
 		var z := Z0 + 0.75 + i * 1.03
-		p.kotak(Vector3(X1 - 2.2, LANTAI, z), Vector3(1.1, 0.95, 0.24), Color("d9dcdd"))
-		p.kotak(Vector3(X1 - 1.85, LANTAI + 0.95, z), Vector3(0.24, 0.14, 0.2), Color("1b4f9a"))
-		_balok(X1 - 2.2, z, 1.1, 0.24)
+		p.kotak(Vector3(x, LANTAI, z), Vector3(1.1, 0.95, 0.24), Color("d9dcdd"))
+		p.kotak(Vector3(x + 0.35, LANTAI + 0.95, z), Vector3(0.24, 0.14, 0.2), Color("1b4f9a"))
+		_balok(x, z, 1.1, 0.24)
 		if i in [1, 2]:  # celah paling utara dibiarkan terbuka untuk manager
-			p.batang(Vector3(X1 - 2.2, LANTAI + 0.65, z + 0.1), Vector3(X1 - 2.2, LANTAI + 0.65, z + 0.75), 0.05, Color("c8261c"))
-			_balok(X1 - 2.2, z + 0.5, 0.3, 0.8)
+			p.batang(Vector3(x, LANTAI + 0.65, z + 0.1), Vector3(x, LANTAI + 0.65, z + 0.75), 0.05, Color("c8261c"))
+			_balok(x, z + 0.5, 0.3, 0.8)
 		for s: float in [-1.0, 1.0]:  # layar tap dan kode QR di dua ujung mesin
-			p.kotak(Vector3(X1 - 2.2 + 0.4 * s, LANTAI + 0.95, z), Vector3(0.05, 0.3, 0.22), Color("14171c"))
+			p.kotak(Vector3(x + 0.4 * s, LANTAI + 0.95, z), Vector3(0.05, 0.3, 0.22), Color("14171c"))
 			for k in 9:
 				if k % 2 == 0:
-					p.kotak(Vector3(X1 - 2.2 + 0.43 * s, LANTAI + 1.03 + (k / 3) * 0.05, z - 0.05 + (k % 3) * 0.05), Vector3(0.01, 0.045, 0.045), Color.WHITE)
-	p.kotak(Vector3(X1 - 2.2, LANTAI + 2.3, ZT), Vector3(0.1, 0.42, 3.4), Color("1b4f9a"))
+					p.kotak(Vector3(x + 0.43 * s, LANTAI + 1.03 + (k / 3) * 0.05, z - 0.05 + (k % 3) * 0.05), Vector3(0.01, 0.045, 0.045), Color.WHITE)
+	p.kotak(Vector3(x, LANTAI + 2.3, ZT), Vector3(0.1, 0.42, 3.4), Color("1b4f9a"))
 	for z: float in [ZT - 1.5, ZT + 1.5]:
-		p.batang(Vector3(X1 - 2.2, LANTAI + 2.7, z), Vector3(X1 - 2.2, LANTAI + 3.3, z), 0.05, TUA)
+		p.batang(Vector3(x, LANTAI + 2.7, z), Vector3(x, LANTAI + 3.3, z), 0.05, TUA)
 	for s: float in [-1.0, 1.0]:
-		_tulis("TAP MASUK:  E-MONEY  |  FLASH  |  QRIS", Vector3(X1 - 2.2 + 0.07 * s, LANTAI + 2.51, ZT), 3.2, 0.24, Color.WHITE, PI / 2 * s)
+		_tulis("TAP MASUK:  E-MONEY  |  FLASH  |  QRIS", Vector3(x + 0.07 * s, LANTAI + 2.51, ZT), 3.2, 0.24, Color.WHITE, PI / 2 * s)
 
 func _loket(p: Perakit) -> void:
 	var x := X1 - 4.4
@@ -380,8 +496,8 @@ func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 		p.silinder(Vector3(x, y + 0.95, Z0 + 0.45), Vector3(x, y + 1.03, Z0 + 0.45), 0.06, 0.15, Color("5fb4e6"), 14)
 		p.silinder(Vector3(x, y + 1.03, Z0 + 0.45), Vector3(x, y + 1.4, Z0 + 0.45), 0.15, 0.15, Color("6cc0ee"), 14)
 		p.batang(Vector3(x - 0.17, y, Z0 + 0.3), Vector3(x - 0.17, y + 1.75, Z0 + 0.3), 0.04, TUA)
-		p.kotak(Vector3(x, y + 1.5, Z0 + 0.3), Vector3(0.62, 0.34, 0.04), Color("1f78d1"))
-		_tulis("AIR MINUM\nGRATIS", Vector3(x, y + 1.67, Z0 + 0.33), 0.55, 0.28, Color.WHITE)
+		p.kotak(Vector3(x, y + 1.5, Z0 + 0.3), Vector3(0.4, 0.22, 0.04), Color("1f78d1"))
+		_tulis("AIR MINUM\nGRATIS", Vector3(x, y + 1.61, Z0 + 0.33), 0.35, 0.17, Color.WHITE)
 		_balok(x, Z0 + 0.45, 0.4, 0.4)
 	if "wifi" in d:
 		p.batang(Vector3(35.0, 0.15, 20.5), Vector3(35.0, 2.6, 20.5), 0.07, TUA)
@@ -390,14 +506,15 @@ func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 			p.batang(Vector3(X1 - 4.6, LANTAI + 2.7, ZT), Vector3(X1 - 4.6, LANTAI + 3.3, ZT), 0.05, TUA)
 			_wifi(p, Vector3(X1 - 4.6, LANTAI + 2.25, ZT), PI / 2)
 	if "kanopi" in d:
-		_kanopi(p, kaca, 34.9, 41.6, 20.8, 22.8)
-		for x: float in [37.14, 39.14]:  # di antara pot bunga
-			p.kotak(Vector3(x, 0.55, Z1 - 1.0), Vector3(1.3, 0.06, 0.36), Color("b9bdc0"))
-			for s: float in [-0.5, 0.5]:
-				p.kotak(Vector3(x + s, 0.15, Z1 - 1.0), Vector3(0.06, 0.4, 0.28), ABU)
-			_balok(x, Z1 - 1.0, 1.3, 0.36)
-		if tingkat < 3:  # sesudah itu sisi ini sudah tertutup lorong beratap
-			_kanopi(p, kaca, 41.0, 46.9, 18.5, 20.2)
+		for sisi: int in [2, -2]:
+			var t := Antrean.pintu(sisi)
+			var z := signi(sisi)
+			_kanopi(p, kaca, t.x - 2.3, t.x + 6.4, t.y - 0.85 * z, t.y + 0.35 * z)
+			var x := t.x - 1.65
+			p.kotak(Vector3(x, 0.55, t.y - 0.5 * z), Vector3(1.1, 0.06, 0.36), Color("b9bdc0"))
+			for s: float in [-0.42, 0.42]:
+				p.kotak(Vector3(x + s, 0.15, t.y - 0.5 * z), Vector3(0.06, 0.4, 0.28), ABU)
+			_balok(x, t.y - 0.5 * z, 1.1, 0.36)
 	if "kipas" in d:
 		for x: float in [X0 + 4.4, X0 + 11, X0 + 18]:
 			p.batang(Vector3(x, LANTAI + 2.8, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
@@ -414,34 +531,29 @@ func _dekorasi(p: Perakit, kaca: Perakit, d: Array) -> void:
 			for s: float in [-1.0, 1.0]:
 				for k: Array in [[2.6, 0.1], [2.8, 0.05]]:
 					p.silinder(Vector3(x, LANTAI + k[0], ZT + 0.13 * s), Vector3(x, LANTAI + k[0], ZT + 0.145 * s), k[1], k[1], Color("8d9396"), 14)
-		var lagu := SuaraKota._pemutar(5.0)
-		lagu.stream = SuaraKota.ambil("musik_halte", true)
-		lagu.volume_db = -14
-		lagu.position = Vector3(TENGAH, LANTAI + 2.6, ZT)
-		lagu.autoplay = true
-		_isi.add_child(lagu)
 	if "gate" in d:
 		_gate(p)
+		_mesin_kartu(p)
 	if "mesin" in d:
 		_mesin(p, X1 - 6.8, Color("c8261c"), "MINUMAN DINGIN", true)
 	if "makanan" in d:
 		_mesin(p, X1 - 5.65, Color("e08a1e"), "ROTI & CAMILAN", false)
 	if "cctv" in d:
 		for x: float in [X0 + 1.0, X1 - 1.0]:
-			p.batang(Vector3(x, LANTAI + 2.7, ZT), Vector3(x, LANTAI + 3.3, ZT), 0.05, TUA)
-			p.kotak(Vector3(x, LANTAI + 2.55, ZT), Vector3(0.34, 0.16, 0.16), PUTIH)
-			p.kotak(Vector3(x + (0.18 if x < TENGAH else -0.18), LANTAI + 2.58, ZT), Vector3(0.03, 0.1, 0.1), Color("14171c"))
+			p.batang(Vector3(x, LANTAI + 2.7, ZT + 1.75), Vector3(x, LANTAI + 3.3, ZT + 1.75), 0.05, TUA)
+			p.kotak(Vector3(x, LANTAI + 2.55, ZT + 1.75), Vector3(0.34, 0.16, 0.16), PUTIH)
+			p.kotak(Vector3(x + (0.18 if x < TENGAH else -0.18), LANTAI + 2.58, ZT + 1.75), Vector3(0.03, 0.1, 0.1), Color("14171c"))
 
 func _wifi(p: Perakit, di: Vector3, putar: float) -> void:
 	var b := Basis(Vector3.UP, putar)
-	p.kotak(di, Vector3(1.0, 0.42, 0.05), Color("1b4f9a"), b)
-	p.kotak(di + Vector3(0, 0.44, 0), Vector3(0.3, 0.06, 0.16), PUTIH, b)
+	p.kotak(di, Vector3(0.56, 0.24, 0.05), Color("1b4f9a"), b)
+	p.kotak(di + Vector3(0, 0.26, 0), Vector3(0.3, 0.06, 0.16), PUTIH, b)
 	for s: float in [-0.11, 0.11]:
-		p.batang(di + b * Vector3(s, 0.5, 0), di + b * Vector3(s, 0.72, 0), 0.02, Color("14171c"))
+		p.batang(di + b * Vector3(s, 0.32, 0), di + b * Vector3(s, 0.54, 0), 0.02, Color("14171c"))
 	for s: float in [0.0, PI]:
-		_tulis("WIFI GRATIS", di + Vector3(0, 0.21, 0) + Basis(Vector3.UP, putar + s) * Vector3(0, 0, 0.04), 0.9, 0.28, Color.WHITE, putar + s)
+		_tulis("WIFI GRATIS", di + Vector3(0, 0.12, 0) + Basis(Vector3.UP, putar + s) * Vector3(0, 0, 0.04), 0.48, 0.14, Color.WHITE, putar + s)
 
-## Atap bening di atas penumpang yang menunggu di pelataran bawah, supaya tidak menutupi kamera.
+## Atap bening di atas penumpang yang menunggu bus kecil di trotoar, supaya tidak menutupi kamera.
 func _kanopi(p: Perakit, kaca: Perakit, xa: float, xb: float, za: float, zb: float) -> void:
 	for i in 3:
 		var x := lerpf(xa + 0.2, xb - 0.2, i / 2.0)
@@ -449,7 +561,7 @@ func _kanopi(p: Perakit, kaca: Perakit, xa: float, xb: float, za: float, zb: flo
 		p.batang(Vector3(x, 2.85, za), Vector3(x, 2.65, zb), 0.08, TUA)
 	for z: float in [za, zb]:
 		p.batang(Vector3(xa, 2.85 if z == za else 2.65, z), Vector3(xb, 2.85 if z == za else 2.65, z), 0.08, TUA)
-	kaca.kotak(Vector3((xa + xb) / 2, 2.8, (za + zb) / 2), Vector3(xb - xa, 0.03, zb - za), Color(0.25, 0.55, 0.85, 0.5), Basis(Vector3.RIGHT, atan(0.2 / (zb - za))))
+	kaca.kotak(Vector3((xa + xb) / 2, 2.8, (za + zb) / 2), Vector3(xb - xa, 0.03, absf(zb - za)), Color(0.25, 0.55, 0.85, 0.5), Basis(Vector3.RIGHT, atan(0.2 / (zb - za))))
 
 func _mesin(p: Perakit, x: float, warna: Color, tulisan: String, botol: bool) -> void:
 	p.kotak(Vector3(x, LANTAI, Z0 + 0.5), Vector3(0.95, 1.85, 0.7), warna)
@@ -467,11 +579,26 @@ func _mesin(p: Perakit, x: float, warna: Color, tulisan: String, botol: bool) ->
 	_tulis(tulisan, Vector3(x, LANTAI + 1.75, Z0 + 0.86), 0.85, 0.14, Color.WHITE)
 	_balok(x, Z0 + 0.5, 0.95, 0.7)
 
+func _mesin_kartu(p: Perakit) -> void:
+	var a := Vector3(KARTU.x, LANTAI, Z1 - 0.42)
+	p.kotak(a, Vector3(0.8, 1.7, 0.5), Color("e9ecee"))
+	p.kotak(a + Vector3(0, 1.42, -0.02), Vector3(0.82, 0.3, 0.52), Color("c8261c"))
+	p.kotak(a + Vector3(-0.1, 0.92, -0.26), Vector3(0.46, 0.36, 0.03), Color("14171c"))
+	p.kotak(a + Vector3(-0.1, 0.95, -0.28), Vector3(0.4, 0.3, 0.01), Color("2f86c8"))
+	p.kotak(a + Vector3(0.27, 0.95, -0.26), Vector3(0.13, 0.2, 0.03), Color("14171c"))
+	p.kotak(a + Vector3(-0.1, 0.62, -0.26), Vector3(0.3, 0.06, 0.03), Color("14171c"))
+	p.kotak(a + Vector3(-0.1, 0.63, -0.3), Vector3(0.1, 0.01, 0.09), Color("ffc21c"))
+	p.kotak(a + Vector3(0.05, 0.3, -0.26), Vector3(0.5, 0.18, 0.03), Color("3a3d42"))
+	_tulis("{kartu}", a + Vector3(0, 1.57, -0.29), 0.62, 0.15, Color.WHITE, PI)
+	_tulis("BELI & ISI SALDO", a + Vector3(-0.1, 1.2, -0.295), 0.34, 0.07, Color.WHITE, PI)
+	_balok(a.x, a.z, 0.8, 0.5)
+
 # ---------- Orang ----------
 
 ## Pegawai yang sama tidak dipasang ulang, supaya gerakannya tidak mulai dari awal.
 func atur_pegawai(daftar: Array) -> void:
-	var kini := str(tingkat, daftar)
+	var gate := "gate" in dekor
+	var kini := str(tingkat, gate, daftar)
 	if kini == _daftar:
 		return
 	_daftar = kini
@@ -493,10 +620,12 @@ func atur_pegawai(daftar: Array) -> void:
 			o.position = Antrean.titik(KELILING[mulai])
 			_patroli.append([o, mulai, 1.1 if p["jabatan"] == "security" else 0.75, 0.0])
 		else:
-			var t: Vector2 = POS["loket" if tingkat >= 5 else "konter"][i]
-			o.position = Kota.di(t.x, t.y, Lahan.tinggi(t) + 0.02)
+			var t: Vector2 = POS["gate" if gate else "loket" if tingkat >= 5 else "konter"][i]
+			o.position = Antrean.titik(t / Lahan.METER)
 			o.rotation.y = PI if t.y > 830 else 0.0
-		var l := Perakit.tulis("%s\n%s" % [p["nama"], j["nama"]], 0.6, 0.13, Color("ffe9a6"))
+			if gate:
+				o.rotation.y = PI / 2 if i == 0 else PI * 0.75
+		var l := Perakit.tulis("%s\n%s" % [p["nama"], "Penjaga Gate" if gate and j["id"] == "loket" else j["nama"]], 0.4, 0.085, Color("ffe9a6"))
 		l.outline_size = 16
 		l.alpha_cut = Label3D.ALPHA_CUT_DISABLED  # garis tepi menutupi huruf kalau dipotong
 		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -538,7 +667,11 @@ static func di_dalam(p: Vector3) -> bool:
 
 ## Kamera pemain yang di dalam halte tetap di dalam; dari luar tidak menembus dinding dan atap.
 static func menutup(p: Vector3, dari: Vector3) -> bool:
-	var t := Lahan.tingkat
+	if Lahan.kedua and _menutup(p, dari, 7):
+		return true
+	return _menutup(Lahan.pose() * p, Lahan.pose() * dari, Lahan.tingkat)
+
+static func _menutup(p: Vector3, dari: Vector3, t: int) -> bool:
 	if t < 5 and absf(p.x - Lahan.LOKET.x / Lahan.METER - 0.2) < 1.1 and absf(p.z - Lahan.LOKET.y / Lahan.METER + 0.35) < 1.1 and p.y > 2.2 and p.y < 3.0:
 		return true  # payung meja tiket
 	if t < 3:

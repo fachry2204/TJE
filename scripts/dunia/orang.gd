@@ -175,6 +175,7 @@ static func pemain(d: Dictionary) -> Orang:
 	if d["helm"] == 1:  # rambut tebal menembus helm
 		rambut = {"rambut_afro01": "rambut_short01", "rambut_bob01": "rambut_long01", "rambut_bob02": "rambut_long01"}.get(rambut, rambut)
 	var warna := {"kulit": t["kulit"][d["kulit"]], "kaus": t["warna_baju"][d["warna_baju"]], "celana": t["warna_celana"][d["warna_celana"]]}
+	o._pasang_kaus(o._model, [t["kaus"][d["kaus"]]])
 	for m: MeshInstance3D in o._tulang.find_children("*", "MeshInstance3D"):
 		var n := str(m.name)
 		if n.begins_with("rambut_"):
@@ -188,6 +189,11 @@ static func pemain(d: Dictionary) -> Orang:
 		for i in m.mesh.get_surface_count():
 			var b := m.mesh.surface_get_material(i) as StandardMaterial3D
 			var w: String = t["warna_rambut"][d["warna_rambut"]] if n == rambut else str(warna.get("kulit" if n == "kulit" else b.resource_name, ""))
+			if n.begins_with("shoes") or b.resource_name.contains("shoes"):
+				w = t["sepatu"][d["sepatu"]]
+				if w != "":
+					b = b.duplicate()
+					b.albedo_texture = null
 			if w != "":
 				b = b.duplicate()
 				b.albedo_color = Color(w)
@@ -195,7 +201,8 @@ static func pemain(d: Dictionary) -> Orang:
 	return o
 
 func _pasang_kaus(model: Node3D, pilihan: Array) -> void:
-	var berkas := DataGame.teks("{%s}" % pilihan[randi() % pilihan.size()])
+	var kunci: String = pilihan[randi() % pilihan.size()]
+	var berkas := DataGame.teks("{%s}" % kunci) if kunci != "" else ""
 	for m: MeshInstance3D in model.find_children("sablon*", "MeshInstance3D"):
 		m.visible = berkas != ""
 		if berkas == "":
@@ -273,11 +280,15 @@ func pakai_helm(cat: Material) -> void:
 	b.add_child(benda)
 
 ## Duduk di kursi memakai pose yang sama dengan tokoh yang duduk terus.
-func duduk(tinggi: float) -> void:
+## Berhenti bergerak sama sekali, misalnya tergeletak. Kembali biasa lewat berdiri().
+func kaku() -> void:
 	_berdiri_y = _model.position.y
 	_main.play("diam", 0)
 	_main.seek(0, true)
 	_main.pause()
+
+func duduk(tinggi: float) -> void:
+	kaku()
 	var y := tinggi - _tulang.get_bone_global_pose(_tulang.find_bone("Hips")).origin.y * SKALA
 	_model.position.y = y
 	_duduk(DUDUK_KURSI, y)

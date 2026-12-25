@@ -24,7 +24,7 @@ func _init(k: Keadaan) -> void:
 	kas.value_changed.connect(func(v: float) -> void: k.kas = int(v))
 	kolom.add_child(_baris("Kas (Rp)", kas))
 	var tombol := HFlowContainer.new()
-	for t: Array in [["Panggil satu tamu", "satu"], ["Panggil semua tamu", "semua"], ["Maju 1 jam", "jam"], ["Hujan / reda", "hujan"], ["Panggil preman (07-19)", "preman"]]:
+	for t: Array in [["Panggil satu tamu", "satu"], ["Panggil semua tamu", "semua"], ["Maju 1 jam", "jam"], ["Rampungkan halte ini", "rampung"], ["Hujan / reda", "hujan"], ["Panggil preman (07-19)", "preman"]]:
 		var b := Gaya.tombol(t[0], false)
 		b.pressed.connect(func() -> void: uji.emit(t[1]))
 		tombol.add_child(b)

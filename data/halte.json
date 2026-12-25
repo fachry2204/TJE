@@ -3,6 +3,7 @@
   "per_penumpang": 15000,
   "jam_per_putaran": 1.7,
   "lembur": 0.15,
+  "halte_dua": {"biaya": 4, "ramai": 1.5, "setoran": 0.5},
   "sewa_mingguan": 350000,
   "jam_ramai": [[5, 0.5], [6, 1.0], [7, 1.4], [9, 0.8], [11, 0.5], [15, 0.7], [16, 1.2], [17, 1.5], [19, 0.8], [21, 0.3], [22, 0.2]],
   "tingkat": [
@@ -26,7 +27,7 @@
     {"id": "sampah", "nama": "Tempat sampah", "tingkat": 1, "biaya": 500000, "jam": 2, "puas": 2, "kurang": "Nggak ada tempat sampah."},
     {"id": "air", "nama": "Air isi ulang gratis", "tingkat": 1, "biaya": 1500000, "jam": 2, "puas": 2, "kurang": "Haus, coba ada air minum gratis.", "komentar": ["Isi botol dulu, mumpung gratis.", "Airnya dingin. Gratis lagi.", "Tumbler gue akhirnya kepake."]},
     {"id": "wifi", "nama": "WiFi gratis untuk penumpang", "tingkat": 2, "biaya": 2500000, "jam": 3, "puas": 3, "kurang": "Kuota abis, nggak ada WiFi pula.", "komentar": ["WiFi-nya kenceng. Busnya jangan dateng dulu.", "Password WiFi-nya apa ya? Oh, gratis.", "Lumayan, hemat kuota."]},
-    {"id": "kanopi", "nama": "Kanopi tunggu di bawah", "tingkat": 2, "biaya": 4000000, "jam": 6, "puas": 4, "kurang": "Yang nunggu bus kecil di bawah kepanasan, nggak ada atapnya.", "komentar": ["Di bawah sekarang adem, ada kanopinya.", "Hujan juga aman, udah ada kanopi."]},
+    {"id": "kanopi", "nama": "Kanopi tunggu di trotoar", "tingkat": 2, "biaya": 4000000, "jam": 6, "puas": 4, "kurang": "Yang nunggu bus kecil di trotoar kepanasan, nggak ada atapnya.", "komentar": ["Di trotoar sekarang adem, ada kanopinya.", "Hujan juga aman, udah ada kanopi."]},
     {"id": "bangku", "nama": "Bangku tunggu", "tingkat": 2, "biaya": 3000000, "jam": 4, "puas": 5, "kurang": "Kaki pegel, nggak ada bangku."},
     {"id": "tanaman", "nama": "Pot bunga", "tingkat": 2, "biaya": 1000000, "jam": 3, "puas": 3, "kurang": "Gersang, nggak ada hijau-hijaunya."},
     {"id": "pemandu", "nama": "Jalur pemandu tunanetra", "tingkat": 2, "biaya": 2000000, "jam": 4, "puas": 3, "kurang": "Belum ada jalur pemandu buat tunanetra."},
@@ -39,7 +40,7 @@
     {"id": "cctv", "nama": "CCTV", "tingkat": 6, "biaya": 4000000, "jam": 4, "puas": 3, "kurang": "Nggak ada CCTV, rawan copet."}
   ],
   "pegawai": {
-    "maksimal": 2,
+    "urutan": ["loket", "cleaning", "security", "pramusapa", "loket", "security", "cleaning", "pramusapa"],
     "calon_per_hari": 3,
     "tanpa_loket": 0.6,
     "jabatan": [
@@ -56,7 +57,7 @@
     "daftar": [
       {"jabatan": "cleaning", "judul": "Sampah berserakan", "cerita": "Bungkus gorengan di mana-mana. Ada yang kepeleset.", "opsi": [["Pungut sendiri", 4, 0, "Bersih. Penumpang angkat jempol."], ["Bayar pemulung", 3, 20000, "Beres cepat, botolnya sekalian diangkut."], ["Pura-pura nggak lihat", -5, 0, "Difoto orang, masuk grup RT."]]},
       {"jabatan": "cleaning", "judul": "Lantai becek", "cerita": "Ada yang numpahin es teh. Semut udah pada absen.", "opsi": [["Pel sampai kering", 4, 0, "Kesat lagi."], ["Kasih kardus", 1, 0, "Lumayan, walau kardusnya ikut becek."]]},
-      {"jabatan": "loket", "judul": "Antrean mengular", "cerita": "Satu orang saldonya kurang, yang belakang mulai nyanyi.", "opsi": [["Bantu layani di loket", 5, 0, "Antrean cair lagi."], ["Bayarin dulu saldonya", 4, 10000, "Orangnya malu, antreannya jalan."], ["Suruh sabar", -4, 0, "Disuruh sabar malah makin nyanyi."]]},
+      {"jabatan": "loket", "judul": "Antrean mengular", "cerita": "Satu orang saldonya kurang, yang belakang mulai nyanyi.", "opsi": [["Bantu layani orangnya", 5, 0, "Antrean cair lagi."], ["Bayarin dulu saldonya", 4, 10000, "Orangnya malu, antreannya jalan."], ["Suruh sabar", -4, 0, "Disuruh sabar malah makin nyanyi."]]},
       {"jabatan": "loket", "judul": "Kartu ketelan", "cerita": "Kartu bapak ini nyangkut. Bapaknya mau ikut masuk.", "opsi": [["Ambilkan pelan-pelan", 4, 0, "Kartu selamat, bapaknya juga."], ["Ganti kartu baru", 3, 20000, "Dapat kartu baru, senyumnya lebar."]]},
       {"jabatan": "pramusapa", "judul": "Penumpang nyasar", "cerita": "Ibu ini mau ke Pancoran, tapi nunggunya dari tadi di sisi Ciledug.", "opsi": [["Antar ke sisi yang benar", 5, 0, "Didoain dapat jodoh."], ["Tunjuk arah", 2, 0, "Nyampe juga, walau muter dulu."]]},
       {"jabatan": "pramusapa", "judul": "Kakek bawa barang berat", "cerita": "Kakek bawa karung beras. Katanya oleh-oleh.", "opsi": [["Angkatin karungnya", 5, 0, "Dikasih segenggam beras."], ["Panggil orang buat bantu", 3, 10000, "Karung sampai, punggung selamat."]]},
