@@ -367,8 +367,7 @@ func atur_pegawai(daftar: Array) -> void:
 		var j: Dictionary = DataGame.ambil("halte")["pegawai"]["jabatan"].filter(func(x: Dictionary) -> bool: return x["id"] == p["jabatan"])[0]
 		var i: int = ke.get(p["jabatan"], 0)
 		ke[p["jabatan"]] = i + 1
-		var perempuan: bool = p["nama"].begins_with("Bu ") or p["nama"] in ["Dewi", "Putri", "Ayu", "Sinta", "Mega", "Lilis"]
-		var o := Orang.new(j["model"][0] if perempuan or j["id"] == "security" else j["model"][1], "tunggu")
+		var o := Orang.new(j["model"][0 if p["nama"] in j["perempuan"] else 1], "tunggu")
 		var t: Vector2 = POS["konter" if p["jabatan"] == "loket" and tingkat < 5 else p["jabatan"]][i]
 		o.position = Kota.di(t.x, t.y, lantai(tingkat) + 0.02)
 		o.rotation.y = PI if t.y > 830 else 0.0

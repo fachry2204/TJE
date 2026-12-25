@@ -15,8 +15,10 @@ class Penumpang:
 	var keadaan := "luar"  ## luar, antre, naik, pulang
 	var sisi := 1  ## 1 = bus ke timur (tepi utara), -1 = bus ke barat (tepi selatan)
 	var jalur: Array[Vector2] = []  ## titik x, z yang masih harus dilewati
-	var tunggu := 0.0  ## detik antre; saat di luar: sisa detik sampai datang
+	var tunggu := 0.0  ## detik antre
 	var marah := false
+	var muka: Sprite3D  ## wajah kecil di atas kepala: senang, biasa, atau marah
+	var suasana := ""
 	var hadap := 0.0  ## sisa detik menghadap pemain
 	var ucapan: Label3D
 
@@ -26,11 +28,14 @@ var baris := {1: [], -1: []}
 var puas := 0.0
 var _data: Dictionary = DataGame.ambil("antrean")
 var _bus := {1: {}, -1: {}}  ## kunjungan yang sedang berjalan: sisa muat dan jeda naik
+var _keadaan: Keadaan
+var _jeda_datang := 0.0
 var _acak := RandomNumberGenerator.new()
 var _bicara := 2.0
 var _terakhir: Array = []
 
-func atur_jumlah(jumlah: int, dasar: int) -> void:
+## `jumlah` = orang yang disiapkan untuk ditampilkan; yang benar-benar terlihat mengikuti Keadaan.menunggu.
+func atur_jumlah(jumlah: int, dasar: int, awal := 5) -> void:
 	while orang.size() > jumlah:
 		var p := orang[-1]
 		for q in orang:
@@ -44,15 +49,28 @@ func atur_jumlah(jumlah: int, dasar: int) -> void:
 		var p := Penumpang.new()
 		p.gambar = Orang.new(Orang.sembarang(_acak, orang.size() >= dasar), ["diam", "tunggu", "ngobrol"][orang.size() % 3])
 		add_child(p.gambar)
+		p.muka = Sprite3D.new()
+		p.muka.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		p.muka.pixel_size = 0.0018
+		p.muka.visibility_range_begin = 2.2  # sedekat ini wajahnya sudah kelihatan sendiri
+		p.muka.position.y = 1.98
+		p.muka.visibility_range_end = DENGAR + 6
+		p.gambar.add_child(p.muka)
 		orang.append(p)
+		if jumlah_antre() >= awal:
+			_keluar(p)
+			continue
 		_antre(p)
 		# Yang pertama sudah berdiri di tempatnya, supaya halte tidak kosong saat game dibuka.
 		p.jalur.clear()
 		var t := _tempat(p)
-		p.gambar.position = _titik(t)
+		p.gambar.position = titik(t)
 		p.tunggu = _acak.randf_range(0, 14)
 
-func _titik(t: Vector2) -> Vector3:
+func jumlah_antre() -> int:
+	return baris[1].size() + baris[-1].size()
+
+static func titik(t: Vector2) -> Vector3:
 	return Vector3(t.x, Lahan.tinggi(t * Lahan.METER) + 0.02, t.y)
 
 static func _tepi(sisi: int) -> float:
@@ -66,7 +84,7 @@ func _tempat(p: Penumpang) -> Vector2:
 	return Vector2(PINTU_X - p.sisi * (1.0 + (i % 6) * 1.3), Halte.ZT + p.sisi * (-0.55 - 0.3 * (i / 6 % 2)))
 
 ## Jalan dari ramp ke dalam: memutari meja tiket, atau lewat celah gate paling utara.
-func _jalan_masuk(sisi: int) -> Array[Vector2]:
+static func jalan_masuk(sisi: int) -> Array[Vector2]:
 	var j: Array[Vector2] = [Vector2(32.6, 19.6)]
 	j.append_array([Vector2(31.6, 19.66), Vector2(30.0, 19.66)] if Lahan.tingkat >= 5 else [Vector2(29.2, 20.5)])
 	if sisi < 0:
@@ -79,34 +97,33 @@ func _antre(p: Penumpang) -> void:
 	p.tunggu = 0.0
 	p.marah = false
 	baris[p.sisi].append(p)
-	p.jalur = _jalan_masuk(p.sisi)
-	p.gambar.position = _titik(MASUK)
+	p.jalur = jalan_masuk(p.sisi)
+	p.gambar.position = titik(MASUK)
 	p.gambar.visible = true
 
 func _keluar(p: Penumpang) -> void:
 	p.keadaan = "luar"
-	p.tunggu = _acak.randf_range(8, 50)  # cukup lama supaya selalu ada yang bisa jadi penumpang turun
+	p.tunggu = 0.0
 	p.gambar.visible = false
 	if is_instance_valid(p.ucapan):
 		p.ucapan.queue_free()
 
 ## `bus` = {1: id bus atau "", -1: ...} yang pintunya sedang terbuka, beserta sisa waktunya: [id, sisa].
 func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: float) -> void:
+	_keadaan = k
+	_samakan(delta)
 	for sisi: int in [1, -1]:
 		_urus_bus(sisi, bus[sisi], delta)
 	for p in orang:
 		p.hadap -= delta
 		match p.keadaan:
-			"luar":
-				p.tunggu -= delta
-				if p.tunggu <= 0:
-					_antre(p)
 			"antre":
 				p.tunggu += delta
 				if not p.marah and p.tunggu > float(_data["marah_detik"]):
 					p.marah = true
 					puas += float(_data["puas_marah"])
 				_gerak(p, _tempat(p), delta, pemain)
+				_pasang_muka(p)
 			"naik", "pulang":
 				if _gerak(p, p.jalur[-1], delta, pemain):
 					_keluar(p)
@@ -123,7 +140,7 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 		return
 	var b: Dictionary = _bus[sisi]
 	if b.is_empty():
-		b = {"muat": int(_data["muat"].get(bus[0], _data["muat"]["lain"])), "jeda": 0.9}
+		b = {"muat": _keadaan.muat(bus[0]), "jeda": 0.9}
 		_bus[sisi] = b
 		if not baris[sisi].is_empty():
 			_ucap_acak(baris[sisi].pick_random(), "datang")
@@ -140,7 +157,11 @@ func _urus_bus(sisi: int, bus: Array, delta: float) -> void:
 	if absf(p.gambar.position.x - PINTU_X) > 1.4 or not p.jalur.is_empty():
 		return
 	baris[sisi].pop_front()
-	b["muat"] -= 1
+	# Kalau yang menunggu lebih banyak dari yang sanggup ditampilkan, satu orang di layar mewakili rombongannya.
+	var rombongan := mini(b["muat"], maxi(1, roundi(_keadaan.menunggu / (jumlah_antre() + 1))))
+	_keadaan.naik(rombongan)
+	b["muat"] -= rombongan
+	p.muka.visible = false
 	b["jeda"] = 0.6
 	p.keadaan = "naik"
 	p.jalur = [Vector2(PINTU_X, _tepi(sisi)), Vector2(PINTU_X, _dalam_bus(sisi))]
@@ -153,17 +174,60 @@ static func _dalam_bus(sisi: int) -> float:
 	return 17.0 if sisi > 0 else 24.4
 
 func _turun(p: Penumpang, sisi: int, ke: int) -> void:
-	p.keadaan = "pulang"
 	p.sisi = sisi
-	p.gambar.position = _titik(Vector2(PINTU_X + 0.3 - ke * 0.6, _tepi(sisi) - sisi * 0.9))
-	p.jalur = [Vector2(PINTU_X + 0.6, _tepi(sisi) + sisi * 0.8)]
-	var balik := _jalan_masuk(sisi)
-	balik.reverse()
-	p.jalur.append_array(balik)
-	p.jalur.append(MASUK)
+	p.gambar.position = titik(Vector2(PINTU_X + 0.3 - ke * 0.6, _tepi(sisi) - sisi * 0.9))
+	_pulang(p)
+	p.jalur.push_front(Vector2(PINTU_X + 0.6, _tepi(sisi) + sisi * 0.8))
 	p.gambar.visible = true
 	if ke == 0:
 		_ucap_acak(p, "turun")
+
+## Jumlah yang antre di layar disamakan dengan Keadaan.menunggu: kurang = ada yang datang dari ramp, lebih = pulang.
+func _samakan(delta: float) -> void:
+	_jeda_datang -= delta
+	var perlu := int(_keadaan.menunggu)
+	while jumlah_antre() > ceili(_keadaan.menunggu):
+		var sisi := 1 if baris[1].size() > baris[-1].size() else -1
+		var p: Penumpang = baris[sisi].pop_back()
+		if jumlah_antre() > perlu + 4:  # habis tidur: tidak perlu kelihatan bubar
+			_keluar(p)
+		else:
+			_pulang(p)
+	if jumlah_antre() >= perlu or _jeda_datang > 0:
+		return
+	var luar := orang.filter(func(p: Penumpang) -> bool: return p.keadaan == "luar")
+	# Dua orang disisakan untuk penumpang yang turun dari bus berikutnya.
+	if luar.size() > 2:
+		_antre(luar[_acak.randi() % luar.size()])
+		_jeda_datang = _acak.randf_range(0.8, 2.2)
+
+func suasana(p: Penumpang) -> String:
+	if p.tunggu > float(_data["marah_detik"]):
+		return "marah"
+	return "senang" if p.tunggu < float(_data["senang_detik"]) else "biasa"
+
+func _pasang_muka(p: Penumpang) -> void:
+	var s := suasana(p)
+	p.muka.visible = true
+	if s != p.suasana:
+		p.suasana = s
+		p.muka.texture = load("res://aset/gambar/muka_%s.png" % s)
+
+## Banyaknya orang antre tiap suasana, untuk HUD.
+func hitung_suasana() -> Dictionary:
+	var h := {"senang": 0, "biasa": 0, "marah": 0}
+	for p in orang:
+		if p.keadaan == "antre":
+			h[suasana(p)] += 1
+	return h
+
+## Berjalan keluar lewat ramp.
+func _pulang(p: Penumpang) -> void:
+	p.keadaan = "pulang"
+	p.muka.visible = false
+	p.jalur = jalan_masuk(p.sisi)
+	p.jalur.reverse()
+	p.jalur.append(MASUK)
 
 ## Melangkah ke titik jalur berikutnya, lalu ke `akhir`. Mengembalikan true kalau sudah sampai.
 func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool:
@@ -173,7 +237,7 @@ func _gerak(p: Penumpang, akhir: Vector2, delta: float, pemain: Vector3) -> bool
 	var kini := dulu.move_toward(tuju, LAJU * (1.35 if p.keadaan == "naik" else 1.0) * delta)
 	if kini == tuju and not p.jalur.is_empty() and p.jalur.size() > (0 if p.keadaan == "antre" else 1):
 		p.jalur.pop_front()
-	var y := _titik(kini).y
+	var y := titik(kini).y
 	if p.keadaan == "naik" and absf(kini.y - Halte.ZT) > 2.6:  # melangkah ke lantai bus
 		y = minf(y, 0.6)
 	g.position = Vector3(kini.x, lerpf(g.position.y, maxf(y, 0.17), minf(delta * 12, 1)), kini.y)
@@ -253,7 +317,7 @@ func ucap(p: Penumpang, isi: String, warna: Color) -> void:
 	if is_instance_valid(p.ucapan):
 		p.ucapan.queue_free()
 	p.ucapan = Perakit.ucapan(isi, warna)
-	p.ucapan.position.y = 2.0
+	p.ucapan.position.y = 2.18
 	p.ucapan.visibility_range_end = DENGAR + 2
 	p.gambar.add_child(p.ucapan)
 	p.ucapan.create_tween().tween_callback(p.ucapan.queue_free).set_delay(2.6 + isi.length() * 0.035)

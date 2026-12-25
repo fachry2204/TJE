@@ -16,6 +16,10 @@
       ["pegawai/maksimal", "Pegawai paling banyak per jabatan", 1, 2, 1],
       ["armada/maksimal", "Bus paling banyak", 1, 12, 1],
       ["masalah/batas_menit", "Batas waktu masalah (menit game)", 10, 300, 5]]},
+    {"judul": "Preman", "berkas": "preman", "isi": [
+      ["minta_min", "Uang diminta paling sedikit (Rp)", 25000, 500000, 5000],
+      ["minta_max", "Uang diminta paling banyak (Rp)", 25000, 500000, 5000],
+      ["kosong_menit", "Lama sampai halte kosong (menit game)", 30, 600, 10]]},
     {"judul": "Energi", "berkas": "makanan", "isi": [
       ["energi/per_detik_lari", "Energi per detik lari", 0, 20, 0.1],
       ["energi/batas_duduk", "Batas pulih dengan duduk", 0, 100, 5]]},

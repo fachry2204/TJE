@@ -169,7 +169,9 @@ const papanRambu = (jenis) => {
 };
 const seng = (w, h) => { let o = kotak(0, 4, w, h - 4, '#2f7f9e') + ulang(Math.floor(w / 8), i => kotak(i * 8, 4, 3, h - 4, '#54a5c1') + kotak(i * 8 + 5, 4, 2, h - 4, '#1d5a73'));
   return o + kotak(0, 24, w, 13, '#f3efe3') + ulang(Math.ceil(w / 22), i => isi(`M${i * 22} 24h11l-8 13h-11z`, '#e2521f')) + kotak(0, 4, w, h - 4, '#3a2a18', 0, 'filter="url(#noda)" opacity=".4"') + kotak(0, 2, w, 5, '#8c6239', 1) + kotak(0, h - 5, w, 5, '#1b3b49', 0, 'opacity=".6"') + kotak(-1, 0, 7, h, '#8c6239', 1) + kotak(w - 6, 0, 7, h, '#6f4b2a', 1); };
+const muka = (warna, mulut, alis = '') => bulat(48, 48, 43, warna, 'stroke="#1b1b1d" stroke-width="6"') + lonjong(33, 41, 6, 8, '#1b1b1d') + lonjong(63, 41, 6, 8, '#1b1b1d') + garis(mulut, '#1b1b1d', 7) + alis;
 const HASIL = [
+  ['muka_senang', 96, 96, 1, muka('#4fd16b', 'M28 59Q48 80 68 59')], ['muka_biasa', 96, 96, 1, muka('#ffcb3d', 'M32 66H64')], ['muka_marah', 96, 96, 1, muka('#f2503b', 'M30 72Q48 54 66 72', garis('M22 25L41 33M74 25L55 33', '#1b1b1d', 6))],
   ...Object.keys(BUS).map(j => [`bus_${j}`, 480, 340, 3, busLembar(j)]),
   ['bus_kecil', 480, 340, 3, busKecilLembar()],
   ['rambu_lambat', 80, 112, 2, papanRambu('lambat')], ['rambu_seberang', 80, 112, 2, papanRambu('seberang')], ['rambu_proyek', 80, 112, 2, papanRambu('proyek')],

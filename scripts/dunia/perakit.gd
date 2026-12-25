@@ -163,7 +163,8 @@ static func ucapan(isi: String, warna: Color) -> Label3D:
 	t.font = Gaya.TEBAL
 	t.font_size = 44
 	t.outline_size = 14
-	t.pixel_size = 0.0032
+	t.fixed_size = true  # besarnya di layar sama, dekat ataupun jauh
+	t.pixel_size = 0.00055
 	t.modulate = warna
 	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	t.no_depth_test = true

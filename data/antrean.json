@@ -1,9 +1,9 @@
 {
+  "senang_detik": 14,
   "kesal_detik": 26,
   "marah_detik": 46,
   "puas_marah": -0.3,
   "puas_cepat": 0.2,
-  "muat": {"mikro": 4, "kecil": 6, "lain": 10},
   "ucapan": {
     "tunggu": [
       "Bentar lagi kayaknya.",

@@ -140,6 +140,15 @@ func _main() -> void:
 	await ke(Vector2(1570, 412)); await ke(Vector2(2060, 412)); await ke(Vector2(2060, 740)); await ke_peron()
 	if Lahan.tinggi(d.posisi) != Halte.LANTAI or absf(d.raka.position.y - Halte.LANTAI) > 0.1: await _salah("tidak di atas peron")
 	await foto("09_dalam_halte")
+	d.keadaan.preman_nanti = 0.0
+	for n in 200:
+		if d.preman.sudah_sampai(): break
+		await jeda(0.3)
+	await ke(Preman.titik() + Vector2(30, 0)); await ketuk(KEY_F); await foto("09_preman"); await klik("Tolak")
+	if not d.keadaan.preman.get("ditolak", false): await _salah("preman tidak bisa ditolak")
+	var kas_preman: int = d.keadaan.kas
+	await ketuk(KEY_F); await klik("Bayar Rp")
+	if not d.keadaan.preman.is_empty() or d.keadaan.kas >= kas_preman: await _salah("preman tidak bisa dibayar")
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.5); await foto("10_" + w[1])

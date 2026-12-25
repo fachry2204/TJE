@@ -11,8 +11,11 @@ const RATNA := Vector2(1530, 862)
 static var tingkat := 1
 const ZEBRA := Rect2(2010, 440, 110, 775)
 
-## Jalan layang khusus busway, sekitar 60 m di timur deret ruko: median habis di MEDIAN_HABIS, tanjakan mulai di LAYANG.
-const MEDIAN_HABIS := 5560.0
+## Median melebar di halte, lalu meruncing seperti segitiga di x RUNCING menjadi separator beton sampai kaki jalan layang.
+const TENGAH_JALAN := 827.5
+const RUNCING := Vector2(2300, 3400)
+const PEMISAH := 15.0  ## setengah lebar separator
+## Jalan layang khusus busway di timur deret ruko: tanjakan mulai di LAYANG.
 const LAYANG := 6000.0
 const LAYANG_Y := Vector2(690, 965)
 
@@ -34,7 +37,10 @@ const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 880, 112, 
 static func tinggi(p: Vector2) -> float:
 	if tingkat >= 2 and p.y > 736 and p.y < 920 and p.x > Halte.X0 * METER and p.x < Halte.RAMP * METER and (p.x < Halte.X1 * METER or p.y < 809):
 		return lerpf(Halte.LANTAI, 0.17, clampf((p.x / METER - Halte.X1 - 1.4) / (Halte.RAMP - Halte.X1 - 1.4), 0, 1))
-	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) or (p.x > MEDIAN_HABIS and p.y > 450 and p.y < 1205) else 0.15
+	return 0.0 if p.y > 450 and p.y < 1205 and absf(p.y - TENGAH_JALAN) > setengah_median(p.x) else 0.15
+
+static func setengah_median(x: float) -> float:
+	return 0.0 if x > LAYANG else lerpf(97.5, PEMISAH, clampf(inverse_lerp(RUNCING.x, RUNCING.y, x), 0, 1))
 
 ## Tinggi jalan layang dalam meter: melengkung halus 20 m, lalu menanjak tetap 8 persen.
 static func tinggi_layang(x: float) -> float:

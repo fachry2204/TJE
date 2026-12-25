@@ -9,6 +9,7 @@ var keadaan: Keadaan
 var tamu := Tamu.new()
 var pejalan := Pejalan.new()
 var antrean := Antrean.new()
+var preman := Preman.new()
 var _tamu_tampil: Array[Orang] = []
 var _tamu_kini := ""  ## tamu yang sedang tampil; yang sama tidak dipasang ulang
 var _acak := RandomNumberGenerator.new()
@@ -55,6 +56,7 @@ func _ready() -> void:
 	lalin.marah.connect(_dimarahi)
 	lalin.menabrak.connect(_tertabrak)
 	benda.add_child(antrean)
+	benda.add_child(preman)
 	benda.add_child(pejalan)
 	pejalan.siapkan(keadaan.posisi.x)
 	jalanan = SuaraKota.new(lalin)
@@ -148,12 +150,14 @@ func _process(delta: float) -> void:
 	antrean.puas = 0.0
 	_urus_tamu(delta)
 	_urus_masalah()
+	_urus_preman(delta)
 	_jalan(hud.arah_jalan().rotated(-putar), delta)
 	_atur_kamera(delta)
 	var dekat := _yang_dekat()
 	var target := _target()
 	hud.atur_target(target[0])
 	hud.perbarui(keadaan, _petunjuk(dekat), target[1], kamera)
+	hud.atur_antrean(keadaan.menunggu, antrean.hitung_suasana())
 	hud.atur_tombol(dekat != "")
 	if dekat != "" and hud.interaksi_ditekan():
 		_interaksi(dekat)
@@ -284,6 +288,8 @@ func _yang_dekat() -> String:
 		calon["kursi%d" % i] = Lahan.MEJA[i] + Lahan.KURSI
 	if not _masalah.is_empty():
 		calon["masalah"] = _masalah["titik"]
+	if preman.sudah_sampai():
+		calon["preman"] = Preman.titik()
 	var hasil := ""
 	var jarak := 74.0
 	for nama: String in calon:
@@ -305,6 +311,7 @@ func _petunjuk(dekat: String) -> String:
 		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Masuk kontrakan"
 		"masalah": return "Urus: " + str(_masalah["judul"])
 		"penumpang": return "Tanya penumpang"
+		"preman": return "Hadapi preman"
 	return "Duduk" if dekat.begins_with("kursi") else ""
 
 ## Satu hal yang paling perlu dikerjakan sekarang: [tulisan, titik panah].
@@ -312,6 +319,8 @@ func _target() -> Array:
 	var ke := func(p: Vector2) -> Vector3: return Kota.di(p.x, p.y, Lahan.tinggi(p) + 2.1)
 	if not keadaan.sudah_mulai:
 		return ["Temui Bu Ratna di halte", ke.call(Lahan.RATNA)]
+	if not keadaan.preman.is_empty():
+		return ["Preman nongkrong. Halte makin sepi!" if keadaan.preman["ditolak"] else "Preman minta %s di halte" % DataGame.rupiah(int(keadaan.preman["minta"])), ke.call(Preman.titik())]
 	if not _masalah.is_empty():
 		return ["Di halte: " + str(_masalah["judul"]), ke.call(_masalah["titik"])]
 	if keadaan.nunggak():
@@ -334,7 +343,7 @@ func _target() -> Array:
 ## Menyamakan halte, pegawai, dan papan proyek dengan keadaan sekarang.
 func _segarkan() -> void:
 	kota.halte.bangun(keadaan.level_halte, keadaan.dekor.filter(func(id: String) -> bool: return keadaan.level_halte >= int(keadaan.info_dekor(id)["tingkat"])))
-	kota.halte.atur_pegawai(keadaan.pegawai)
+	kota.halte.atur_pegawai(keadaan.pegawai_bertahan())
 	lalin.atur_bus(keadaan.armada)
 	kota.halte.tandai_proyek("" if keadaan.proyek.is_empty() else "SEDANG DIBANGUN\n%s\nJadi %s" % [keadaan.nama_proyek(), keadaan.kapan_jadi()])
 	_tampilkan_tamu()
@@ -382,6 +391,7 @@ func _interaksi(siapa: String) -> void:
 				suara.main("uang")
 		"kontrakan": await _kontrakan()
 		"masalah": await _urus()
+		"preman": await _hadapi_preman()
 		"penumpang":
 			var kurang := keadaan.kekurangan().slice(0, 4)
 			var p := antrean.terdekat(raka.position)
@@ -519,6 +529,53 @@ func _urus() -> void:
 	_masalah = {}
 	_jadwalkan_masalah()
 
+# ---------- Preman ----------
+
+func _urus_preman(delta: float) -> void:
+	if keadaan.cek_preman(_acak):
+		suara.main("jelek", -8)
+		hud.toast("Ada preman masuk halte. Minta %s!" % DataGame.rupiah(int(keadaan.preman["minta"])))
+	if keadaan.preman_bosan(_acak):
+		preman.ucap("bosan_teks")
+		hud.toast("Halte kosong. Preman bosan lalu pergi. Pegawai dan penumpang mulai balik.")
+	kota.halte.atur_pegawai(keadaan.pegawai_bertahan())
+	preman.maju(delta, keadaan, raka.position)
+
+func _hadapi_preman() -> void:
+	var minta := int(keadaan.preman["minta"])
+	var ditolak: bool = keadaan.preman["ditolak"]
+	var cerita := "\"Gue masih di sini, Bang. %s, baru gue cabut.\" Pegawai mulai kabur, penumpang nggak berani antre." if ditolak else "\"Uang keamanan, Bang. %s aja. Kalau nggak, gue tungguin nih halte.\""
+	var opsi := ["bayar"]
+	var teks := ["Bayar %s" % DataGame.rupiah(minta)]
+	if keadaan.bintang("security") > 0:
+		opsi.append("usir")
+		teks.append("Suruh security mengusir  (peluang %d%%)" % roundi(keadaan.peluang_usir() * 100))
+	if not ditolak:
+		opsi.append("tolak")
+		teks.append("Tolak")
+	var i := await hud.pilih("Preman", cerita % DataGame.rupiah(minta), teks + ["Nanti dulu"])
+	match opsi[i] if i < opsi.size() else "":
+		"bayar":
+			if keadaan.bayar_preman(_acak):
+				suara.main("uang")
+				preman.ucap("pergi_teks")
+				hud.toast("Preman pergi bawa %s." % DataGame.rupiah(minta))
+			else:
+				hud.toast("Uangnya kurang.")
+		"usir":
+			if keadaan.usir_preman(_acak):
+				suara.main("bagus", -8)
+				preman.ucap("usir_teks")
+				hud.toast("Security berhasil mengusir preman. Penumpang tepuk tangan!")
+			else:
+				suara.main("jelek", -8)
+				preman.ucap("nongkrong_teks")
+				hud.toast("Security kalah gertak. Premannya malah nongkrong.")
+		"tolak":
+			keadaan.tolak_preman()
+			preman.ucap("nongkrong_teks")
+			hud.toast("Preman nongkrong di halte. Pegawai dan penumpang satu-satu pergi.")
+
 # ---------- Tamu Istimewa ----------
 
 ## shortcut: jadwal tidak ikut disimpan, jadi memuat ulang di hari yang sama mengundi ulang; simpan kalau tamu mulai memberi uang.
@@ -531,7 +588,7 @@ func _susun_tamu() -> void:
 func _tampilkan_tamu() -> void:
 	var dasar := int(keadaan.tingkat()["penumpang"])
 	keadaan.pengali_tamu = tamu.pengali()
-	antrean.atur_jumlah(tamu.penumpang(dasar), dasar)
+	antrean.atur_jumlah(tamu.penumpang(dasar), dasar, int(keadaan.menunggu))
 	var kini := str(keadaan.level_halte, tamu.hadir)
 	if kini == _tamu_kini:
 		return
@@ -581,6 +638,7 @@ func _perintah_cp(apa: String) -> void:
 		"satu": tamu.panggil([_acak.randi() % tamu.semua().size()], keadaan.menit)
 		"semua": tamu.panggil(tamu.semua(), keadaan.menit)
 		"jam": keadaan.jalankan(60)
+		"preman": keadaan.preman_nanti = 0
 		"hujan":
 			_hujan_tuju = 0.0 if _hujan_tuju > 0 else 1.0
 			_hujan_ganti = 120.0

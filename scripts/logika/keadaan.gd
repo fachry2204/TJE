@@ -25,6 +25,7 @@ var kepuasan := 25.0
 var kebersihan := 80.0
 var sewa_sampai := 7  ## hari terakhir yang sudah dibayar
 var penumpang_hari := 0.0
+var menunggu := 5.0  ## sudah di halte, belum naik bus
 var masuk_hari := 0.0
 var keluar_hari := 0
 var pengali_tamu := 1
@@ -32,6 +33,11 @@ var pengali_tamu := 1
 var _eko: Dictionary = DataGame.ambil("ekonomi")
 var _halte: Dictionary = DataGame.ambil("halte")
 var _receh := 0.0
+## Preman yang sedang di halte: {"minta": rupiah, "mulai": menit sejak hari 0, "ditolak": bool}. Kosong = tidak ada.
+var preman: Dictionary = {}
+var preman_nanti := -1.0  ## menit sejak hari 0; -1 = belum dijadwalkan
+var kacau := 0.0  ## 0 normal; 1 = semua pegawai kabur dan penumpang habis
+var _preman: Dictionary = DataGame.ambil("preman")
 
 func _init() -> void:
 	menit = _eko["waktu"]["mulai_hari_pertama_menit"]
@@ -44,18 +50,31 @@ func sekarang() -> float:
 
 ## Mengembalikan true kalau sudah jam tutup.
 func maju_waktu(detik: float) -> bool:
-	jalankan(detik * 60.0 / float(_eko["waktu"]["detik_per_jam"]))
+	jalankan(detik * 60.0 / float(_eko["waktu"]["detik_per_jam"]), true)
 	return menit >= _tutup()
 
 func _tutup() -> float:
 	return float(_eko["waktu"]["jam_tutup"]) * 60.0
 
-## Halte tetap jalan walau managernya ngopi: penumpang, uang, kebersihan, dan kepuasan dihitung dari waktu.
-func jalankan(lama: float) -> void:
+## Halte tetap jalan walau managernya ngopi. Saat waktu berjalan biasa (`bus_tampil`), penumpang baru terhitung
+## ketika naik bus di layar, lewat naik(). Saat waktu dilompati, yang terangkut dihitung dari kapasitas bus.
+func jalankan(lama: float, bus_tampil := false) -> void:
 	menit += lama
 	if not sudah_mulai:
 		return
-	var n := per_jam() * lama / 60.0
+	# Yang menunggu lebih dari dua jam menyerah dan cari ojek.
+	menunggu = minf(menunggu + permintaan() * lama / 60.0, maxf(permintaan() * 2.0 + 5.0, menunggu))
+	_urus_preman(lama)
+	if not bus_tampil:
+		naik(minf(menunggu, kapasitas() * lama / 60.0))
+	kebersihan = clampf(kebersihan + (bintang("cleaning") * 1.5 - (3.0 if "sampah" in dekor else 4.0)) * lama / 60.0, 0, 100)
+	kepuasan = move_toward(kepuasan, sasaran_puas(), 6.0 * lama / 60.0)
+
+## `n` orang naik bus: baru di sini penumpang dan pemasukan bertambah.
+func naik(n: float) -> void:
+	if not sudah_mulai:
+		return
+	menunggu = maxf(menunggu - n, 0.0)
 	penumpang_hari += n
 	var hasil := n * float(_halte["per_penumpang"])
 	for d in dekor:
@@ -64,8 +83,73 @@ func jalankan(lama: float) -> void:
 	_receh += hasil
 	kas += int(_receh)
 	_receh -= int(_receh)
-	kebersihan = clampf(kebersihan + (bintang("cleaning") * 1.5 - (3.0 if "sampah" in dekor else 4.0)) * lama / 60.0, 0, 100)
-	kepuasan = move_toward(kepuasan, sasaran_puas(), 6.0 * lama / 60.0)
+
+# ---------- Preman ----------
+
+func _urus_preman(lama: float) -> void:
+	if preman.is_empty():
+		kacau = move_toward(kacau, 0.0, lama / float(_preman["pulih_menit"]))
+		return
+	if not preman["ditolak"]:
+		if sekarang() - float(preman["mulai"]) > float(_preman["sabar_menit"]):
+			tolak_preman()
+		return
+	kacau = move_toward(kacau, 1.0, lama / float(_preman["kosong_menit"]))
+	menunggu = minf(menunggu, 16.0 * (1.0 - kacau))
+
+func jadwalkan_preman(r: RandomNumberGenerator) -> void:
+	var j: Array = _preman["jeda_jam"]
+	preman_nanti = sekarang() + r.randf_range(j[0], j[1]) * 60.0
+
+## Mengembalikan true tepat saat preman baru datang.
+func cek_preman(r: RandomNumberGenerator) -> bool:
+	if not sudah_mulai or not preman.is_empty():
+		return false
+	if preman_nanti < 0:
+		jadwalkan_preman(r)
+	if sekarang() < preman_nanti or menit < float(_preman["jam"][0]) * 60 or menit > float(_preman["jam"][1]) * 60:
+		return false
+	var u := int(_preman["kelipatan"])
+	var paling := maxi(int(_preman["minta_min"]), int(_preman["minta_max"]))  # Game CP bisa membalik batasnya
+	preman = {"minta": r.randi_range(int(_preman["minta_min"]) / u, paling / u) * u, "mulai": sekarang(), "ditolak": false}
+	return true
+
+func _preman_pergi(r: RandomNumberGenerator, alasan: String) -> void:
+	preman = {}
+	jadwalkan_preman(r)
+	ubah_puas(float(_preman["puas"][alasan]))
+
+func bayar_preman(r: RandomNumberGenerator) -> bool:
+	if preman.is_empty() or kas < int(preman["minta"]):
+		return false
+	bayar(int(preman["minta"]))
+	_preman_pergi(r, "bayar")
+	return true
+
+func tolak_preman() -> void:
+	preman["ditolak"] = true
+
+func peluang_usir() -> float:
+	return clampf(bintang("security") * float(_preman["usir_per_bintang"]), 0, 0.95)
+
+func usir_preman(r: RandomNumberGenerator) -> bool:
+	if r.randf() < peluang_usir():
+		_preman_pergi(r, "usir")
+		return true
+	tolak_preman()
+	ubah_puas(float(_preman["puas"]["gagal"]))
+	return false
+
+## Halte sudah kosong, jadi tidak ada lagi yang bisa dipalak.
+func preman_bosan(r: RandomNumberGenerator) -> bool:
+	if preman.is_empty() or kacau < 1.0:
+		return false
+	_preman_pergi(r, "kosong")
+	return true
+
+## Pegawai yang masih bertahan; yang direkrut terakhir kabur duluan.
+func pegawai_bertahan() -> Array:
+	return pegawai.slice(0, ceili(pegawai.size() * (1.0 - kacau)))
 
 func ramai(jam: float) -> float:
 	var r: Array = _halte["jam_ramai"]
@@ -80,7 +164,7 @@ func per_jam() -> float:
 ## Yang mau naik per jam. Kalau lebih dari kapasitas bus, sisanya tidak terangkut.
 func permintaan() -> float:
 	var loket := minf(float(_halte["pegawai"]["tanpa_loket"]) + bintang("loket") * 0.08, 1.2)
-	return float(tingkat()["per_jam"]) * ramai(menit / 60.0) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu
+	return float(tingkat()["per_jam"]) * ramai(menit / 60.0) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu * (1.0 - kacau)
 
 ## Kepuasan pelan-pelan bergerak ke angka ini.
 func sasaran_puas() -> float:
@@ -174,6 +258,10 @@ func info_bus(id: String) -> Dictionary:
 func kapasitas() -> float:
 	return armada.reduce(func(a: float, id: String) -> float: return a + float(info_bus(id)["kapasitas"]), 0.0) * pengali_tamu
 
+## Tempat kosong satu bus tiap singgah.
+func muat(id: String) -> int:
+	return maxi(1, roundi(float(info_bus(id).get("kapasitas", 0)) * float(_halte["jam_per_putaran"]) * pengali_tamu))
+
 func beli_bus(id: String) -> bool:
 	var b := info_bus(id)
 	if b.is_empty() or level_halte < int(b["tingkat"]) or kas < int(b["biaya"]) or armada.size() >= int(_halte["armada"]["maksimal"]):
@@ -197,7 +285,7 @@ func jual_bus(id: String) -> bool:
 
 func bintang(jabatan: String) -> int:
 	var n := 0
-	for p: Dictionary in pegawai:
+	for p: Dictionary in pegawai_bertahan():
 		n += int(p["bintang"]) if p["jabatan"] == jabatan else 0
 	return n
 
@@ -275,11 +363,16 @@ func _lewati(sampai: float) -> void:
 ## Halte jalan sampai tutup, gaji dibayar, lalu pagi berikutnya. Yang nunggak sewa tidur di tenda dan bangun masih capek.
 func tidur() -> Dictionary:
 	_lewati(_tutup())
+	if not preman.is_empty():  # halte tutup, dia ikut pulang; jadwal berikutnya diundi besok
+		preman = {}
+		preman_nanti = -1
+	kacau = 0
 	var gaji := gaji_harian()
 	bayar(gaji)
 	var laporan := {"hari": hari, "penumpang": int(penumpang_hari), "masuk": int(masuk_hari), "gaji": gaji, "keluar": keluar_hari - gaji, "kas": kas, "puas": roundi(kepuasan)}
 	energi = 60.0 if nunggak() else 100.0
 	penumpang_hari = 0
+	menunggu = 5
 	masuk_hari = 0
 	keluar_hari = 0
 	hari += 1
@@ -289,7 +382,7 @@ func tidur() -> Dictionary:
 # ---------- Simpanan ----------
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari}
+	return {"hari": hari, "menit": menit, "kas": kas, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "dekor": dekor.duplicate(), "proyek": proyek.duplicate(), "pegawai": pegawai.duplicate(true), "armada": armada.duplicate(), "kepuasan": kepuasan, "kebersihan": kebersihan, "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "menunggu": menunggu, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -317,6 +410,11 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.kepuasan = clampf(float(d.get("kepuasan", k.kepuasan)), 0, 100)
 	k.kebersihan = clampf(float(d.get("kebersihan", k.kebersihan)), 0, 100)
 	k.penumpang_hari = float(d.get("penumpang_hari", 0))
+	k.menunggu = maxf(float(d.get("menunggu", 5)), 0)
+	var pm: Variant = d.get("preman", {})
+	k.preman = pm if pm is Dictionary and pm.has_all(["minta", "mulai", "ditolak"]) else {}
+	k.preman_nanti = float(d.get("preman_nanti", -1))
+	k.kacau = clampf(float(d.get("kacau", 0)), 0, 1)
 	k.masuk_hari = float(d.get("masuk_hari", 0))
 	k.keluar_hari = int(d.get("keluar_hari", 0))
 	return k

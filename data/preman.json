@@ -1,0 +1,17 @@
+{
+  "minta_min": 25000,
+  "minta_max": 500000,
+  "kelipatan": 5000,
+  "jeda_jam": [8, 30],
+  "jam": [7, 19],
+  "sabar_menit": 60,
+  "kosong_menit": 150,
+  "pulih_menit": 60,
+  "usir_per_bintang": 0.11,
+  "puas": {"bayar": -2, "usir": 5, "gagal": -4, "kosong": -8},
+  "minta_teks": ["Bang, uang keamanan mana?", "Woi, manager! Sini bentar.", "Halte rame begini, bagi dong.", "Buat ngopi doang, Bang."],
+  "nongkrong_teks": ["Gue tungguin. Gue mah nggak ada kerjaan.", "Ngapain liat-liat? Naik ojek sono!", "Nggak ada yang boleh antre di sini!", "Mbak, haltenya tutup. Pulang aja!", "Panggil dong managernya, pelit amat."],
+  "pergi_teks": ["Nah, gitu kan enak. Lancar, Bos!", "Sampai ketemu lagi, Bang!"],
+  "usir_teks": ["Iya, iya, gue cabut!", "Awas lu ya! Eh, ampun, Pak!"],
+  "bosan_teks": ["Udah sepi, nggak seru. Cabut ah."]
+}

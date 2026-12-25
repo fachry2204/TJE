@@ -21,8 +21,9 @@ const HALTE_X := 760.0
 const LAMA_BERHENTI := 7.5  ## cukup untuk dua orang turun dan antrean naik satu-satu
 const PINTU := {"kecil": 126.0}  ## pintu depan bus kecil di muka titik tengahnya; bus lain memakai pintu tengah
 
-## Di timur ruko, bus masuk ke jalan layang di tengah dan mobil di lajur yang sama menepi ke jalan biasa.
-const TENGAH := 827.5
+## Setelah median meruncing, bus merapat ke separator untuk naik jalan layang; mobil dan angkot di lajur yang sama menepi ke jalan biasa.
+const TENGAH := Lahan.TENGAH_JALAN
+const PINDAH := Vector2(3450, 4800)
 const GESER := {"bus": 70.5, "mobil": 191.5}  ## jarak dari TENGAH setelah pindah
 
 signal marah(k: Kendaraan)
@@ -31,6 +32,7 @@ signal menabrak(k: Kendaraan)
 class Kendaraan:
 	var jenis: String
 	var model := ""  ## bus: id di data/halte.json
+	var lewat := ""  ## seperti jenis, tapi angkot milik halte lewat jalur mobil: tidak naik jalan layang
 	var panjang := 0.0
 	var s: float  ## jarak titik tengah dari ujung masuk
 	var laju := 0.0
@@ -91,6 +93,7 @@ func _kendaraan(jenis: String, l: Dictionary) -> Kendaraan:
 	var k := Kendaraan.new()
 	k.jenis = jenis.get_slice(":", 0)
 	k.model = jenis.get_slice(":", 1)
+	k.lewat = "mobil" if k.model == "mikro" else k.jenis
 	k.panjang = PANJANG_BUS.get(k.model, PANJANG[k.jenis])
 	k.laju = l["laju"]
 	if _induk:
@@ -114,14 +117,14 @@ func _gambar(k: Kendaraan, l: Dictionary) -> Armada:
 ## Roda depan dan belakang sama-sama mengikuti lajur, jadi badan ikut berbelok dan menanjak.
 func _letakkan(k: Kendaraan, i: int, x: float) -> void:
 	var g := k.gambar
-	if (i != 2 and i != 3) or x < Lahan.MEDIAN_HABIS - 300:
+	if (i != 2 and i != 3) or x < PINDAH.x - 300:
 		# Semua disetel ulang: kendaraan daur ulang masih membawa tinggi dan arah dari jalan layang.
 		g.position = Vector3(x, 0, LAJUR[i]["y"]) / Lahan.METER
 		g.rotation = Vector3(0, 0.0 if LAJUR[i]["arah"] > 0 else PI, 0)
 		return
 	var p: float = k.panjang * 0.35
 	var titik := func(px: float) -> Vector3:
-		return Vector3(px / Lahan.METER, Lahan.tinggi_layang(px) if k.jenis == "bus" else 0.0, y_di(k.jenis, i, px) / Lahan.METER)
+		return Vector3(px / Lahan.METER, Lahan.tinggi_layang(px) if k.lewat == "bus" else 0.0, y_di(k.lewat, i, px) / Lahan.METER)
 	var a: Vector3 = titik.call(x - p)
 	var b: Vector3 = titik.call(x + p)
 	var arah := (b - a).normalized()
@@ -160,7 +163,7 @@ func buka_pandangan(kamera: Vector3) -> void:
 			k.gambar.visible = not _kotak(k).grow(0.1).has_point(kamera)
 
 static func _kotak(k: Kendaraan) -> AABB:
-	var u := Vector3(k.panjang / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.jenis] / Lahan.METER)
+	var u := Vector3(k.panjang / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.lewat] / Lahan.METER)
 	return AABB(k.gambar.position - Vector3(u.x / 2, 0, u.z / 2), u)
 
 ## Badan kendaraan yang menempati titik ini.
@@ -172,13 +175,13 @@ func di_titik(p: Vector2) -> Kendaraan:
 	return null
 
 func _kena(k: Kendaraan, i: int, p: Vector2) -> bool:
-	return absf(p.y - y_di(k.jenis, i, p.x)) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < k.panjang / 2 + BADAN
+	return absf(p.y - y_di(k.lewat, i, p.x)) < LEBAR[k.lewat] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < k.panjang / 2 + BADAN
 
 static func y_di(jenis: String, i: int, x: float) -> float:
 	var y: float = LAJUR[i]["y"]
 	if i != 2 and i != 3:
 		return y
-	return lerpf(y, TENGAH + GESER[jenis] * (-1 if i == 2 else 1), smoothstep(Lahan.MEDIAN_HABIS, Lahan.LAYANG - 20, x))
+	return lerpf(y, TENGAH + GESER[jenis] * (-1 if i == 2 else 1), smoothstep(PINDAH.x, PINDAH.y, x))
 
 static func x_dari(s: float, arah: int) -> float:
 	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
@@ -213,7 +216,7 @@ func maju(delta: float, raka: Vector2) -> void:
 				if liar and ke_raka > 0 and ke_raka < 420 and (raka.y < 800) == (arah > 0) and k.jeda_marah <= 0:
 					k.jeda_marah = randf_range(3.0, 5.0)
 					marah.emit(k)
-				if ke_raka < 420 and absf(raka.y - y_di(k.jenis, i, raka.x)) < LEBAR[k.jenis] / 2 + BADAN:
+				if ke_raka < 420 and absf(raka.y - y_di(k.lewat, i, raka.x)) < LEBAR[k.lewat] / 2 + BADAN:
 					if not liar or k.laju <= PELAN:
 						ruang = minf(ruang, ke_raka - 14)
 					else:

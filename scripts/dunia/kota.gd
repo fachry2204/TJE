@@ -262,8 +262,8 @@ func _tanah() -> void:
 			datar.call(aspal, x, x + _acak.randf_range(50, 260), yy, yy + _acak.randf_range(24, 56), 0.003 + i * 0.0001, Color(g, g, g))
 		for x in range(-1200, 7200, 100):
 			datar.call(cat, x, x + 50, (y[0] + y[1]) / 2.0 - 2, (y[0] + y[1]) / 2.0 + 2, 0.008, Color("dcdad0"))
-		for g: float in [y[0] + 8, y[1] - 11]:
-			datar.call(cat, -1200, Lahan.MEDIAN_HABIS if g > 700 and g < 940 else 7200.0, g, g + 3, 0.008, Color("d8d6cc"))
+		var tepi: float = y[0] + 8 if y[0] < 700 else y[1] - 11
+		datar.call(cat, -1200, 7200, tepi, tepi + 3, 0.008, Color("d8d6cc"))
 		for i in 12:
 			var yy: float = y[0] + 12 + i * 21.8
 			datar.call(cat, 2010, 2120, yy, yy + 12, 0.009, Color("e6e4da"))
@@ -280,9 +280,18 @@ func _tanah() -> void:
 	datar.call(rumput, 370, 660, -900, 372, 0.15)
 	datar.call(rumput, A, 200, 730, 925, 0.15)
 	datar.call(beton, 200, 1650, 730, 925, 0.15)
-	datar.call(tanah, 1650, Lahan.MEDIAN_HABIS, 730, 925, 0.15)
+	const T := Lahan.TENGAH_JALAN
+	var r := Lahan.RUNCING
+	datar.call(tanah, 1650, r.x, 730, 925, 0.15)
+	tanah.segi4(di(r.x, T - 97.5, 0.15), di(r.y, T - Lahan.PEMISAH, 0.15), di(r.y, T + Lahan.PEMISAH, 0.15), di(r.x, T + 97.5, 0.15))
+	datar.call(beton, r.y, Lahan.LAYANG, T - Lahan.PEMISAH, T + Lahan.PEMISAH, 0.15, Color("b9b4a8"))
+	for s: float in [-1.0, 1.0]:  # garis putih mengikuti tepi median
+		for a: Array in [[-1200.0, r.x], [r.x, r.y], [r.y, Lahan.LAYANG]]:
+			var g0 := T + s * (Lahan.setengah_median(a[0]) + 9.5) - 1.5
+			var g1 := T + s * (Lahan.setengah_median(a[1]) + 9.5) - 1.5
+			cat.segi4(di(a[0], g0, 0.008), di(a[1], g1, 0.008), di(a[1], g1 + 3, 0.008), di(a[0], g0 + 3, 0.008), Color("d8d6cc"))
 	datar.call(paving, 1990, 2140, 730, 925, 0.156)
-	datar.call(aspal, Lahan.MEDIAN_HABIS, B, 730, 925, 0.0)
+	datar.call(aspal, r.x, B, 730, 925, 0.0)
 	datar.call(cat, 1650, 2010, 772, 784, 0.158, Color("e0ac2c"))
 	datar.call(cat, 2059, 2071, 730, 925, 0.162, Color("e0ac2c"))
 	datar.call(paving, A, B, 1205, 1290, 0.15)
@@ -293,16 +302,23 @@ func _tanah() -> void:
 	for i in 28:
 		datar.call(cat, 1560 + i * 88, 1564 + i * 88, 1420, 1600, 0.158, Color("dcdad0"))
 	# kanstin beton bercat hitam putih, tiap potong satu meter
-	for y: float in [447, 733, 928, 1202]:
-		var tengah := y > 700 and y < 1000
-		for i in (189 if tengah else 200):
+	for y: float in [447, 1202]:
+		for i in 200:
 			cat.kotak(di(i * 40 - 1980, y, -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
 		cat.kotak(di(-3000, y, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
-		if tengah:
-			continue
 		cat.kotak(di(7800, y, -0.02), Vector3(90, 0.19, 0.16), Color("a9a69c"))
-	for i in 5:
-		cat.kotak(di(Lahan.MEDIAN_HABIS, 749.5 + i * 39, -0.02), Vector3(0.16, 0.2, 0.96), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
+	for s: float in [-1.0, 1.0]:
+		cat.kotak(di(-3000, T + s * 95, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
+		for i in 200:
+			var x := i * 40.0 - 1980
+			var serong := atan2(97.5 - Lahan.PEMISAH, r.y - r.x) if x > r.x and x < r.y else 0.0
+			cat.kotak(di(x, T + s * (Lahan.setengah_median(x) - 3), -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"), Basis(Vector3.UP, s * serong))
+	cat.kotak(di(Lahan.LAYANG - 3, T, -0.02), Vector3(0.16, 0.2, 0.75), Color("d9d7cd"))
+	# pot semen di atas separator
+	for x in range(int(r.y) + 60, int(Lahan.LAYANG) - 60, 260):
+		beton.silinder(di(x, T, 0.15), di(x, T, 0.62), 0.19, 0.28, Color("b98f7c"), 14)
+		beton.silinder(di(x, T, 0.62), di(x, T, 0.7), 0.31, 0.31, Color("a9836f"), 14)
+		beton.silinder(di(x, T, 0.7), di(x, T, 0.705), 0.27, 0.27, Color("3b2c22"), 14)
 	# tutup gorong-gorong dan genangan sisa hujan
 	for x: float in [560, 1240, 1880, 2700, 3300]:
 		cat.silinder(di(x, 620, -0.05), di(x, 620, 0.006), 0.36, 0.36, Color("4a4b4c"), 20)
@@ -701,10 +717,11 @@ func _jalanan() -> void:
 	_tanam("semak", semak)
 	var rumput: Array[Transform3D] = []
 	for i in (250 if ringan() else 700):
-		var petak: Array = [[-400, 200, 740, 915], [1660, Lahan.MEDIAN_HABIS, 738, 760], [1660, Lahan.MEDIAN_HABIS, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.MEDIAN_HABIS, 740, 920]][i % 7]
+		var petak: Array = [[-400, 200, 740, 915], [1660, Lahan.RUNCING.x, 738, 760], [1660, Lahan.RUNCING.x, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.RUNCING.y, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
-		if x < 1990 or x > 2140:
-			rumput.append(_letak(x, _acak.randf_range(petak[2], petak[3]), _acak.randf_range(0.35, 0.9), 0.14))
+		var y := _acak.randf_range(petak[2], petak[3])
+		if (x < 1990 or x > 2140) and (petak[2] < 730 or petak[2] > 925 or absf(y - Lahan.TENGAH_JALAN) < Lahan.setengah_median(x) - 5):
+			rumput.append(_letak(x, y, _acak.randf_range(0.35, 0.9), 0.14))
 	_tanam("rumput", rumput)
 	for d: Array in [[2480, 392], [2520, 330], [1500, 380]]:
 		_perabot("trashbag", di(d[0], d[1], 0.15), d[0], 1.0)

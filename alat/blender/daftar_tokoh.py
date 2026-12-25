@@ -5,6 +5,7 @@ from pahat import *
 
 HITAM, PUTIH, KREM, NAVY, MARUN, ABU = (.13, .13, .15), (.90, .89, .93), (.72, .64, .54), (.15, .19, .33), (.60, .10, .13), (.50, .54, .61)
 SAWO, KUNING, TERANG = (.74, .50, .36), (.82, .59, .45), (.88, .66, .53)
+BIRU, BIRU_MUDA, HIJAU, HIJAU_TUA = (.10, .25, .62), (.45, .66, .90), (.16, .58, .50), (.08, .27, .25)
 SMA = dict(lengan="pendek", atas=PUTIH, kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=1)
 TOKOH = {
     # 14 NPC dasar
@@ -13,7 +14,15 @@ TOKOH = {
     "kantor1": dict(g=1, u=.44, t=.58, w=.45, rambut="quiff", kulit=TERANG, atas=PUTIH, lengan="gulung", kerah="kemeja", masuk=1, sabuk=HITAM, bawahan=(.17, .17, .21), sepatu="pantofel", sepatu_w=(.09, .09, .10), sol=(.1, .1, .1), kacamata=(.13, .12, .13), kartu=1, tas_samping=HITAM, jam=HITAM, benih=13),
     "kantor2": dict(g=0, u=.40, t=.54, w=.44, rambut="gelombang", kulit=TERANG, atas=(.78, .70, .61), lengan="gulung", kerah="kemeja", masuk=1, bawahan=(.29, .42, .60), cutbray=1, sepatu_w=(.92, .90, .87), tas_samping=(.42, .24, .16), jam=(.35, .22, .16), benih=14),
     "dirman": dict(g=1, u=.70, t=.47, w=.54, rambut="cepak", warna_rambut=(.27, .26, .26), kulit=SAWO, atas=(.56, .48, .39), lengan="gulung", kerah="kemeja", rompi=(.93, .36, .06), helm=(.95, .70, .05), kumis=(.24, .23, .22), bawahan=(.34, .28, .24), kargo=1, sepatu="lars", sepatu_w=(.42, .30, .20), sol=(.2, .16, .13), hidung=1.15, benih=15),
-    "satpam": dict(g=1, u=.42, t=.56, w=.50, m=.62, rambut="cepak", kulit=KUNING, atas=(.15, .17, .28), kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=2, lencana=1, bawahan=(.15, .17, .27), kargo=1, sepatu="lars", sepatu_w=(.10, .10, .11), sol=(.08, .08, .09), topi=(.14, .16, .27), rahang=1.08, benih=16),
+    "satpam": dict(g=1, u=.42, t=.56, w=.50, m=.62, rambut="cepak", kulit=KUNING, atas=(.80, .72, .56), kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=2, lencana=1, bawahan=(.27, .17, .11), kargo=1, sepatu="lars", sepatu_w=(.10, .10, .11), sol=(.08, .08, .09), topi=(.25, .15, .10), rahang=1.08, benih=16),
+    # Seragam petugas halte, rancangan sendiri
+    "pramusapa1": dict(g=0, u=.40, t=.50, w=.46, rambut=None, hijab=BIRU, kulit=TERANG, atas=BIRU_MUDA, lengan="panjang", kerah="kemeja", buka=.02, bawahan=NAVY, kartu=1, sepatu="pantofel", sepatu_w=HITAM, sol=HITAM, senyum=1.4, benih=41),
+    "pramusapa2": dict(g=1, u=.40, t=.56, w=.46, rambut="pendek", kulit=KUNING, atas=BIRU_MUDA, warna_kerah=BIRU, kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, saku=1, bawahan=NAVY, kartu=1, sepatu="pantofel", sepatu_w=HITAM, sol=HITAM, senyum=1.4, benih=42),
+    "loket1": dict(g=0, u=.40, t=.50, w=.45, rambut="gelombang", kulit=TERANG, atas=PUTIH, lengan="panjang", kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, dasi=BIRU, bawahan=NAVY, sepatu="pantofel", sepatu_w=HITAM, sol=HITAM, jam=HITAM, benih=43),
+    "loket2": dict(g=1, u=.42, t=.54, w=.48, rambut="quiff", kulit=SAWO, atas=PUTIH, lengan="panjang", kerah="kemeja", buka=.02, masuk=1, sabuk=HITAM, dasi=BIRU, bawahan=NAVY, sepatu="pantofel", sepatu_w=HITAM, sol=HITAM, jam=HITAM, benih=44),
+    "cleaning1": dict(g=0, u=.52, t=.44, w=.54, rambut=None, hijab=HIJAU_TUA, kulit=SAWO, atas=HIJAU, lengan="panjang", kerah="kemeja", buka=.02, saku=1, bawahan=HIJAU_TUA, sepatu="lars", sepatu_w=(.12, .12, .13), sol=HITAM, benih=45),
+    "cleaning2": dict(g=1, u=.48, t=.52, w=.48, rambut="cepak", kulit=SAWO, atas=HIJAU, lengan="gulung", kerah="kemeja", buka=.02, saku=1, bawahan=HIJAU_TUA, kargo=1, topi=HIJAU_TUA, sepatu="lars", sepatu_w=(.12, .12, .13), sol=HITAM, benih=46),
+    "preman": dict(g=1, u=.50, t=.60, w=.60, m=.70, rambut="ikal", kulit=SAWO, atas=(.10, .10, .11), jaket=1, lengan="gulung", kerah="jaket", buka=.18, dalam=(.55, .10, .10), kumis=(.06, .05, .05), bawahan=(.20, .24, .32), sepatu="lars", sepatu_w=(.12, .10, .09), sol=HITAM, jam=(.6, .5, .25), rahang=1.12, hidung=1.1, senyum=.3, benih=51),
     "bocah1": dict(g=1, u=.10, t=.5, w=.55, rambut="quiff", kulit=KUNING, atas=(.90, .87, .80), warna_lengan=(.17, .42, .20), bawah="pendek", bawahan=(.36, .34, .25), kargo=1, topi=(.92, .66, .12), topi_balik=1, ransel=(.16, .27, .48), kaus_kaki=1, sepatu_w=(.88, .68, .14), gambar_dada=1, senyum=1.5, benih=17),
     "bocah2": dict(g=0, u=.10, t=.48, w=.52, rambut="bob", warna_rambut=(.13, .08, .07), kulit=TERANG, atas=(.85, .45, .55), lengan="panjang", gaun=1, bawahan=(.74, .33, .43), kaus_kaki=1, sepatu_w=(.92, .55, .63), bunga=1, benih=18),
     "sd1": dict(SMA, g=1, u=.18, t=.5, w=.47, rambut="quiff", kulit=KUNING, bawah="pendek", bawahan=MARUN, dasi=MARUN, ransel=HITAM, kaus_kaki=1, sepatu_w=(.20, .20, .22), benih=19),

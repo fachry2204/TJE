@@ -65,7 +65,7 @@ func _init() -> void:
 
 	print("Bus")
 	k = Keadaan.new(); k.sudah_mulai = true; k.kas = 200000000
-	cek(not k.beli_bus("diesel") and k.beli_bus("kecil") and k.kapasitas() == 180, "halte belum tinggi: hanya bus kecil")
+	cek(not k.beli_bus("diesel") and k.beli_bus("kecil") and k.kapasitas() == 60, "halte belum tinggi: hanya bus kecil")
 	k.level_halte = 6; k.menit = 7 * 60
 	cek(k.permintaan() > k.kapasitas() and k.per_jam() == k.kapasitas(), "penumpang yang terangkut dibatasi bus")
 	var kering := k.sasaran_puas()
@@ -260,28 +260,84 @@ func _init() -> void:
 		an._acak.seed = 3
 		an.atur_jumlah(12, 12)
 		var ka := Keadaan.new()
+		ka.sudah_mulai = true
+		ka.menunggu = 12
 		var naik := {}
+		var curang := false
 		var turun := false
 		var melayang := false
 		for n in 60 * 130:
 			var w := n / 60.0
 			# Bus tiap 40 detik, pintu terbuka 7,5 detik, hanya ke timur; sisi barat dibiarkan menunggu.
 			var buka := fmod(w, 40.0)
+			var dulu_hari := ka.penumpang_hari
+			ka.menit = 9 * 60
+			ka.maju_waktu(1 / 60.0)
+			curang = curang or ka.penumpang_hari != dulu_hari
 			an.maju(1 / 60.0, {1: ["kecil", 7.5 - buka] if buka < 7.5 else [], -1: []}, Vector3(19, 0, 20), ka, 0.0)
 			for p in an.orang:
 				if p.keadaan == "naik":
 					naik[p] = true
+			curang = curang or (ka.penumpang_hari > dulu_hari and not an.orang.any(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "naik"))
+			for p in an.orang:
 				turun = turun or p.keadaan == "pulang"
-				melayang = melayang or p.gambar.position.y > 1.1 or p.gambar.position.y < 0.1
+				melayang = melayang or p.gambar.visible and (p.gambar.position.y > 1.1 or p.gambar.position.y < 0.1)
 		cek(naik.size() >= 5 and turun, "tingkat %d: penumpang antre, naik satu-satu, dan ada yang turun" % t)
 		cek(an.baris[-1].size() > 0 and an.baris[-1].all(func(p: Antrean.Penumpang) -> bool: return p.keadaan == "antre") and an.baris[-1].any(func(p: Antrean.Penumpang) -> bool: return p.marah), "tingkat %d: yang kelamaan menunggu jadi marah" % t)
+		cek(not curang and ka.penumpang_hari >= 5 and ka.masuk_hari == ka.penumpang_hari * 15000, "tingkat %d: penumpang dan uang bertambah hanya saat ada yang naik" % t)
+		cek(absi(an.jumlah_antre() - int(ka.menunggu)) <= 2 or an.jumlah_antre() >= 9, "tingkat %d: antrean di layar sama dengan angka Menunggu" % t)
 		cek(not melayang and an.orang.size() == 12, "tingkat %d: kaki penumpang di lantai, jumlahnya tetap" % t)
 		an.atur_jumlah(40, 12)
 		an.atur_jumlah(3, 12)
 		cek(an.orang.size() == 3 and an.baris[1].size() + an.baris[-1].size() <= 3, "tingkat %d: jumlah penumpang bisa naik turun" % t)
+		var wajah := an.orang[0]
+		wajah.tunggu = 2; var w1 := an.suasana(wajah); wajah.tunggu = 30; var w2 := an.suasana(wajah); wajah.tunggu = 60
+		cek([w1, w2, an.suasana(wajah)] == ["senang", "biasa", "marah"], "tingkat %d: wajah senang, biasa, lalu marah" % t)
 		cek(an.tema(99, ka, 0) == "marah" and an.tema(30, ka, 0) == "kesal", "tingkat %d: ucapan ikut lama menunggu" % t)
 		an.queue_free()
 	Lahan.tingkat = 1
+
+	print("Preman")
+	var ap := RandomNumberGenerator.new()
+	ap.seed = 5
+	var kp := Keadaan.new()
+	kp.menit = 9 * 60
+	cek(not kp.cek_preman(ap) and kp.preman_nanti < 0, "sebelum halte jalan preman tidak datang")
+	kp.sudah_mulai = true
+	cek(not kp.cek_preman(ap) and kp.preman_nanti >= kp.sekarang() + 8 * 60 and kp.preman_nanti <= kp.sekarang() + 30 * 60, "jadwal datangnya acak")
+	var minta := []
+	for i in 300:
+		kp.preman_nanti = 0
+		kp.preman = {}
+		kp.cek_preman(ap)
+		minta.append(int(kp.preman["minta"]))
+	cek(minta.min() >= 25000 and minta.max() <= 500000 and minta.min() < 60000 and minta.max() > 460000, "minta Rp25 ribu sampai Rp500 ribu, acak")
+	kp.kas = 1000
+	cek(not kp.bayar_preman(ap) and kp.kas == 1000 and not kp.preman.is_empty(), "uang kurang: dia belum pergi")
+	kp.kas = 1000000
+	var harga := int(kp.preman["minta"])
+	cek(kp.bayar_preman(ap) and kp.kas == 1000000 - harga and kp.preman.is_empty() and kp.kacau == 0, "dibayar: langsung pergi")
+	cek(kp.peluang_usir() == 0, "tanpa security tidak bisa mengusir")
+	for i in 4:
+		kp.pegawai.append({"nama": "P%d" % i, "jabatan": "security", "bintang": 5, "gaji": 1})
+	cek(kp.peluang_usir() > 0.9, "security bagus: hampir pasti terusir")
+	kp.preman_nanti = 0; kp.menunggu = 40
+	cek(kp.cek_preman(ap) and not kp.cek_preman(ap), "preman datang satu kali")
+	kp.jalankan(61, true)
+	cek(kp.preman["ditolak"], "didiamkan sejam = ditolak")
+	kp.jalankan(75, true)
+	cek(kp.pegawai_bertahan().size() in [1, 2, 3] and kp.menunggu > 0 and not kp.preman_bosan(ap), "pegawai dan penumpang pergi sedikit-sedikit")
+	var ulang := Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(kp.ke_kamus())))
+	cek(ulang.kacau == kp.kacau and ulang.preman["ditolak"] and ulang.menunggu == kp.menunggu, "preman ikut tersimpan")
+	kp.jalankan(80, true)
+	cek(kp.pegawai_bertahan().is_empty() and kp.menunggu == 0 and kp.permintaan() == 0 and kp.pegawai.size() == 4, "akhirnya halte kosong, pegawai tidak dipecat")
+	cek(kp.preman_bosan(ap) and kp.preman.is_empty(), "halte kosong: preman pergi")
+	kp.jalankan(61, true); kp.jalankan(10, true)
+	cek(kp.kacau == 0 and kp.pegawai_bertahan().size() == 4 and kp.menunggu > 0, "sejam kemudian halte pulih")
+
+	print("Seragam")
+	for j: Dictionary in DataGame.ambil("halte")["pegawai"]["jabatan"]:
+		cek(j["model"].all(func(m: String) -> bool: return ResourceLoader.exists("res://aset/model/%s.glb" % m)) and j["perempuan"].all(func(n: String) -> bool: return n in j["calon"]) and j["calon"].all(func(n: String) -> bool: return not n.begins_with("Bu ") or n in j["perempuan"]), "seragam dan jenis kelamin " + j["nama"])
 
 	print("Suara jalanan")
 	var ojek := range(Armada.MOTOR.size()).map(func(n: int) -> Armada: return Armada.motor(n))
@@ -295,13 +351,14 @@ func _init() -> void:
 	print("Jalan layang")
 	var rapat := false
 	var nyangkut := false
-	for x in range(int(Lahan.MEDIAN_HABIS) - 260, int(Lahan.LAYANG) + 1200, 20):
+	for x in range(int(Lahan.RUNCING.x), int(Lahan.LAYANG) + 1200, 20):
 		var bus_y := Lalin.y_di("bus", 2, x)
 		rapat = rapat or Lalin.y_di("mobil", 2, x) - 36 < 582 + 17 or Lalin.y_di("mobil", 3, x) + 36 > 1072 - 17 or Lalin.y_di("bus", 3, x) - bus_y < 100
-		nyangkut = nyangkut or (x >= Lahan.LAYANG and (bus_y - 50 < Lahan.LAYANG_Y.x + 12 or Lalin.y_di("mobil", 2, x) + 36 > Lahan.LAYANG_Y.x))
+		nyangkut = nyangkut or Lahan.TENGAH_JALAN - Lahan.setengah_median(x) < bus_y + 50 or (x >= Lahan.LAYANG and (bus_y - 50 < Lahan.LAYANG_Y.x + 12 or Lalin.y_di("mobil", 2, x) + 36 > Lahan.LAYANG_Y.x))
 	cek(not rapat and not nyangkut, "bus masuk jalan layang, mobil menepi, tidak saling serempet")
 	var bus := Lalin.Kendaraan.new()
 	bus.jenis = "bus"
+	bus.lewat = "bus"
 	bus.panjang = 480
 	bus.gambar = Armada.bus("byd")
 	lalin._letakkan(bus, 2, Lahan.LAYANG + 1500)
@@ -314,10 +371,14 @@ func _init() -> void:
 	var lb := Lalin.new()
 	lb.siapkan(induk, ["kecil", "kecil"])
 	lb.atur_bus(["kecil", "byd", "diesel"])
+	var angkot := lb._kendaraan("bus:mikro", Lalin.LAJUR[2])
+	lb._letakkan(angkot, 2, Lahan.LAYANG + 1500)
+	cek(angkot.gambar.position.y == 0 and angkot.gambar.position.z * Lahan.METER + 36 < Lahan.LAYANG_Y.x, "angkot tidak naik jalan layang")
+	cek(Lahan.tinggi(Vector2(2250, 740)) > 0 and Lahan.tinggi(Vector2(3300, 740)) == 0 and Lahan.tinggi(Vector2(3300, 827)) > 0 and Lahan.tinggi(Vector2(5000, 827)) > 0 and Lahan.tinggi(Vector2(5000, 850)) == 0, "median meruncing jadi separator")
 	cek(lb.lajur[2].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["kecil", "diesel"] and lb.lajur[3].filter(func(v: Lalin.Kendaraan) -> bool: return v.jenis == "bus").map(func(v: Lalin.Kendaraan) -> String: return v.model) == ["byd"], "bus di jalan sama dengan armada")
 	lb.free(); induk.free()
 	lalin.free()
-	cek(Lahan.tinggi_layang(Lahan.LAYANG - 100) == 0 and Lahan.tinggi_layang(Lahan.LAYANG + 1200) > 1.5 and Lahan.tinggi(Vector2(Lahan.LAYANG - 200, 830)) == 0, "jalan layang menanjak setelah ruko")
+	cek(Lahan.tinggi_layang(Lahan.LAYANG - 100) == 0 and Lahan.tinggi_layang(Lahan.LAYANG + 1200) > 1.5, "jalan layang menanjak setelah ruko")
 
 	print("Pejalan kaki")
 	var pj := Pejalan.new()
