@@ -33,3 +33,15 @@ Dari depan warteg, awning dan isi toko memberi kedalaman di lantai dasar. Tepian
 Pada revisi 5513a99 belum ada skill lokal Codex, laporan visual, atau gambar bukti audit di direktori tersebut. Pada eef8419 sudah tersedia 82 skill dan satu router, satu laporan, dan tiga gambar bukti. Angka dihitung dari daftar berkas Git pada kedua revisi.
 
 Gambar wajah, potret dialog, dan jalan di atas merekam **kondisi awal visual game**. Pasangan sesudah untuk masing-masing objek akan ditambahkan ketika perubahan visualnya sudah diterapkan dan dirender.
+
+## Perbaikan warna NPC di warteg
+
+Pada Godot 4.7.2 Compatibility, impor model Dirman mempertahankan warna per titik (`COLOR_0`), tetapi material `tokoh_kain`, `tokoh_kilap`, dan `tokoh_rambut` memiliki `vertex_color_use_as_albedo = false`. Akibatnya, bagian model dengan warna dasar putih tampil putih. Model seperti warga1 menggunakan tekstur gambar untuk pakaian dan tetap berwarna.
+
+Saat memasang model, game kini memeriksa setiap permukaan mesh dan mengaktifkan warna titik jika kanal tersebut tersedia. Pada kamera potret yang sama, helm Dirman kembali kuning, rompinya oranye, dan hijab Leha kembali berwarna. Potret kontrol pemain bawaan identik sebelum dan sesudah.
+
+![Dirman dan Leha sebelum dan sesudah perbaikan](docs/audit-visual/warna-npc.jpg)
+
+![Warteg sebelum dan sesudah perbaikan](docs/audit-visual/warna-warteg.jpg)
+
+Kamera jalan menggunakan posisi, jam awal, resolusi 640 × 360, dan renderer yang sama. Posisi pejalan dapat berbeda antar-run.

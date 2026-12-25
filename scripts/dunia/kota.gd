@@ -75,7 +75,13 @@ static func warna_titik(n: Node) -> void:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		for i in m.mesh.get_surface_count():
 			var b := m.mesh.surface_get_material(i) as StandardMaterial3D
-			if b and b.vertex_color_use_as_albedo:
+			if not b:
+				continue
+			# Sebagian impor GLB mempertahankan COLOR_0 tanpa mengaktifkannya pada bahan.
+			var mesh := m.mesh as ArrayMesh
+			if mesh and (mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_COLOR) != 0:
+				b.vertex_color_use_as_albedo = true
+			if b.vertex_color_use_as_albedo:
 				b.vertex_color_is_srgb = true
 
 static func batasi_jarak(n: Node, jarak: float) -> void:
