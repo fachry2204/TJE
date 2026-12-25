@@ -12,6 +12,7 @@ var _potret: PanggungTokoh
 var _jam := Gaya.tulisan("", 34, Gaya.KREM, true)
 var _hari := Gaya.tulisan("", 15, Color("cfc3ae"))
 var _kas := Gaya.tulisan("", 20, Gaya.KREM, true)
+var _energi := ProgressBar.new()
 var _puas := Gaya.tulisan("", 20, Gaya.KREM, true)
 var _target := Gaya.tulisan("", 20, Gaya.HITAM, true)
 var _petunjuk := Gaya.tulisan("", 19)
@@ -52,17 +53,23 @@ func _ready() -> void:
 	_buat_dialog()
 
 func _buat_atas() -> void:
+	_energi.show_percentage = false
+	_energi.custom_minimum_size = Vector2(120, 14)
+	_energi.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	_energi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_energi.add_theme_stylebox_override("background", Gaya.kotak(Color("4a443f"), 5, 0))
+	_energi.add_theme_stylebox_override("fill", Gaya.kotak(Color.WHITE, 5, 0))
 	var kiri := PanelContainer.new()
 	kiri.position = Vector2(20, 18)
 	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 10, 12))
 	kiri.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var baris := HBoxContainer.new()
 	baris.add_theme_constant_override("separation", 22)
-	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Kas", 15, Color("cfc3ae")), _kas], [Gaya.tulisan("Kepuasan", 15, Color("cfc3ae")), _puas]]:
+	for isi: Array in [[_jam, _hari], [Gaya.tulisan("Kas", 15, Color("cfc3ae")), _kas], [Gaya.tulisan("Kepuasan", 15, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 15, Color("cfc3ae")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
-		for l: Label in isi:
+		for l: Control in isi:
 			k.add_child(l)
 		baris.add_child(k)
 	kiri.add_child(baris)
@@ -134,7 +141,7 @@ func _buat_dialog() -> void:
 	_isi.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	kolom.add_child(_nama)
 	kolom.add_child(_isi)
-	var lanjut := Gaya.tulisan("Lanjut: E atau ketuk layar", 15, Color("a89c88"))
+	var lanjut := Gaya.tulisan("Lanjut: F atau ketuk layar", 15, Color("a89c88"))
 	lanjut.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	kolom.add_child(lanjut)
 	baris.add_child(kolom)
@@ -226,6 +233,8 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_hari.text = "Hari %d" % k.hari
 	_kas.text = DataGame.rupiah(k.kas)
 	_puas.text = "Belum buka"
+	_energi.value = k.energi
+	(_energi.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = Pekerjaan.HIJAU if k.energi > 50 else (Color("ffc93c") if k.energi > DataGame.nilai("makanan", "energi/peringatan") else Pekerjaan.MERAH)
 	var teks := ""
 	if petunjuk != "":
 		teks = petunjuk if _sentuh.visible else "[F]  " + petunjuk
@@ -350,6 +359,26 @@ func pilih(judul: String, opsi: Dictionary) -> String:
 	var hasil: String = await _dipilih
 	_tutup()
 	return hasil
+
+## Daftar jajanan. Mengembalikan nomor pilihan, atau -1 kalau selesai.
+func jajan(judul: String, menu: Array, k: Keadaan) -> int:
+	var kolom := _buka(judul, 560)
+	kolom.add_theme_constant_override("separation", 8)
+	kolom.add_child(Gaya.tulisan("Energi %d/100     Kas %s" % [roundi(k.energi), DataGame.rupiah(k.kas)], 20, Color("cfc3ae")))
+	for i in menu.size():
+		var m: Array = menu[i]
+		var b := Gaya.tombol("%s   +%d energi   %s" % [m[0], int(m[2]), DataGame.rupiah(int(m[1]))], false)
+		b.custom_minimum_size.y = 46
+		b.disabled = k.kas < int(m[1]) or k.energi >= 100
+		b.pressed.connect(func() -> void: _dipilih.emit(str(i)))
+		kolom.add_child(b)
+	var selesai := Gaya.tombol("Udah, cukup")
+	selesai.pressed.connect(func() -> void: _dipilih.emit("-1"))
+	kolom.add_child(selesai)
+	selesai.grab_focus.call_deferred()
+	var hasil: String = await _dipilih
+	_tutup()
+	return int(hasil)
 
 func jeda() -> void:
 	if sibuk():

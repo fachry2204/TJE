@@ -99,6 +99,53 @@ static func mobil(ke: int) -> Armada:
 			n._badan.add_child(t)
 	return n
 
+## Mobil bak penjual tahu bulat: wajan, tenda, pengeras suara, dan penjualnya di bak.
+static func tahu_bulat() -> Armada:
+	var n := Armada.new("pikap", "eeeeea")
+	var p := Perakit.new()
+	var merah := Color("d42a1e")
+	var kuning := Color("ffc81f")
+	for x: float in [-1.98, -0.2]:
+		for z: float in [-0.74, 0.74]:
+			p.batang(Vector3(x, 1.1, z), Vector3(x, 2.72, z), 0.04, Color("c9ced1"), 8)
+	p.kotak(Vector3(-1.09, 2.72, 0), Vector3(2.0, 0.05, 1.66), kuning)
+	for z: float in [-0.83, 0.83]:
+		p.kotak(Vector3(-1.09, 2.42, z), Vector3(2.0, 0.34, 0.02), merah)
+		p.kotak(Vector3(-1.09, 0.74, z), Vector3(1.8, 0.34, 0.02), kuning)
+	p.kotak(Vector3(-2.08, 2.42, 0), Vector3(0.02, 0.34, 1.66), merah)
+	# kompor, wajan, dan tahu yang sedang digoreng
+	p.kotak(Vector3(-0.62, 0.8, 0), Vector3(0.7, 0.42, 1.0), Color("9aa1a5"))
+	p.silinder(Vector3(-0.62, 1.22, 0), Vector3(-0.62, 1.4, 0), 0.2, 0.4, Color("2a2a2c"), 24)
+	p.silinder(Vector3(-0.62, 1.36, 0), Vector3(-0.62, 1.365, 0), 0.37, 0.37, Color("c98a1c"), 24)
+	for i in 26:
+		var a := i * 2.4
+		p.bola(Vector3(-0.62 + cos(a) * 0.063 * sqrt(i), 1.39, sin(a) * 0.063 * sqrt(i)), Vector3(0.042, 0.042, 0.042), Color("e8a93a"), 6, 8)
+	# pengeras suara di atap kabin
+	p.silinder(Vector3(0.45, 1.93, 0), Vector3(0.8, 1.97, 0), 0.05, 0.17, Color("e9e9e4"), 18)
+	p.kotak(Vector3(0.4, 1.78, 0), Vector3(0.12, 0.15, 0.12), Color("5d666b"))
+	n._badan.add_child(p.jadi())
+	for s: float in [1.0, -1.0]:
+		for t: Array in [["TAHU BULAT", 1.7, 0.27, 2.59, Color.WHITE], ["DIGORENG DADAKAN", 1.6, 0.2, 0.91, merah]]:
+			var l := Perakit.tulis(t[0], t[1], t[2], t[4])
+			l.position = Vector3(-1.09, t[3], 0.85 * s)
+			l.rotation.y = 0.0 if s > 0 else PI
+			n._badan.add_child(l)
+	var belakang := Perakit.tulis("TAHU BULAT", 1.4, 0.27, Color.WHITE)
+	belakang.position = Vector3(-2.1, 2.59, 0)
+	belakang.rotation.y = -PI / 2
+	n._badan.add_child(belakang)
+	var seru := Perakit.tulis("\"Tahu bulat, digoreng dadakan! Anget-anget!\"", 3.4, 0.4, kuning)
+	seru.outline_size = 16
+	seru.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	seru.position.y = 3.15
+	seru.visibility_range_end = 22
+	n._badan.add_child(seru)
+	var o := Orang.new("warga1")
+	o.position = Vector3(-1.35, 0.78, 0)
+	o.rotation.y = PI / 2
+	n._badan.add_child(o)
+	return n
+
 static func motor(ke: int, penumpang := true) -> Armada:
 	var d: Array = MOTOR[ke]
 	var n := Armada.new(d[0], d[1])

@@ -11,11 +11,11 @@
   {"x": 2060, "w": 200, "muka": 320, "d": 320, "lantai": 2, "cat": "b08c78", "jendela": 2, "ac": 1, "isi": "rolling", "papan": {"teks": "KERAMIK & GRANIT", "latar": "24262b", "warna": "ff8c2e"}},
   {"x": 2260, "w": 240, "muka": 320, "d": 320, "lantai": 2, "cat": "f0ece6", "jendela": 3, "ac": 1, "isi": "etalase", "papan": {"teks": "SERBA ADA", "latar": "e07a1f", "warna": "ffffff"}},
   {"x": 2500, "w": 200, "muka": 220, "d": 320, "lantai": 3, "cat": "f1efe9", "jendela": 4, "rangka": "d98c96", "isi": "rolling"},
-  {"x": 2700, "w": 160, "muka": 220, "d": 320, "lantai": 3, "cat": "6c7074", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "TOKO ROTI", "latar": "f3e3c3", "warna": "7a4320"}},
-  {"x": 2860, "w": 170, "muka": 220, "d": 320, "lantai": 3, "cat": "37569c", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "ES CAMPUR SEGAR", "latar": "1f9aa0", "warna": "ffffff"}},
-  {"x": 3030, "w": 170, "muka": 220, "d": 320, "lantai": 3, "cat": "3d3e42", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "KOPI SUSU GANG", "latar": "3a2a20", "warna": "f3d9a8"}},
-  {"x": 3200, "w": 180, "muka": 220, "d": 320, "lantai": 3, "cat": "33549c", "jendela": 1, "kaca": true, "isi": "warkop", "papan": {"kunci": "warkop", "latar": "f2c21a", "warna": "b3261e"}},
-  {"x": 3426, "w": 224, "muka": 262, "d": 320, "lantai": 3, "cat": "b9543f", "jendela": 3, "isi": "etalase", "papan": {"teks": "JUS & BUAH", "latar": "2f6b34", "warna": "ffe45e"}},
+  {"x": 2700, "w": 160, "muka": 60, "d": 320, "lantai": 3, "cat": "6c7074", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "TOKO ROTI", "latar": "f3e3c3", "warna": "7a4320"}},
+  {"x": 2860, "w": 170, "muka": 60, "d": 320, "lantai": 3, "cat": "37569c", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "ES CAMPUR SEGAR", "latar": "1f9aa0", "warna": "ffffff"}},
+  {"x": 3030, "w": 170, "muka": 60, "d": 320, "lantai": 3, "cat": "3d3e42", "jendela": 1, "kaca": true, "isi": "etalase", "papan": {"teks": "KOPI SUSU GANG", "latar": "3a2a20", "warna": "f3d9a8"}},
+  {"x": 3200, "w": 180, "muka": 60, "d": 320, "lantai": 3, "cat": "33549c", "jendela": 1, "kaca": true, "isi": "warkop", "papan": {"kunci": "warkop", "latar": "f2c21a", "warna": "b3261e"}},
+  {"x": 3426, "w": 224, "muka": 60, "d": 320, "lantai": 3, "cat": "b9543f", "jendela": 3, "isi": "etalase", "papan": {"teks": "JUS & BUAH", "latar": "2f6b34", "warna": "ffe45e"}},
   {"x": 3650, "w": 140, "muka": 220, "d": 320, "lantai": 3, "cat": "a4abad", "jendela": 1, "kaca": true, "isi": "rolling"}
  ],
  "selatan": [

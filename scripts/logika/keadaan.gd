@@ -9,6 +9,7 @@ var hari := 1
 var menit := 0.0
 var kas := 0
 var reputasi := 0
+var energi := 100.0  ## 0 = tidak bisa lari dan kerja
 ## Naik satu tiap tahap lulus. Bisa diatur dari Game CP.
 var level_halte := 1
 var sudah_mulai := false
@@ -49,6 +50,18 @@ func maju_waktu(detik: float) -> bool:
 func ganti_hari() -> void:
 	hari += 1
 	menit = float(_eko["waktu"]["jam_buka"]) * 60.0
+	energi = 100.0
+
+func pakai_energi(banyak: float) -> void:
+	energi = clampf(energi - banyak, 0.0, 100.0)
+
+## `menu` = [nama, harga, energi]. Mengembalikan false kalau uangnya kurang.
+func beli(menu: Array) -> bool:
+	if kas < int(menu[1]):
+		return false
+	kas -= int(menu[1])
+	pakai_energi(-float(menu[2]))
+	return true
 
 func jam_teks() -> String:
 	return "%02d.%02d" % [int(menit) / 60, int(menit) % 60]
@@ -73,6 +86,7 @@ func catat(l: String, indeks: int, skor: float) -> bool:
 	if l != langkah() or nilai[l][indeks] != BELUM:
 		return false
 	nilai[l][indeks] = clampf(skor, 0.0, 100.0)
+	pakai_energi(DataGame.nilai("makanan", "energi/per_kerja"))
 	return not nilai[l].has(BELUM)
 
 func rata(l: String) -> float:
@@ -119,7 +133,7 @@ func inspeksi() -> Dictionary:
 	return h
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true), "tokoh": tokoh.duplicate()}
+	return {"hari": hari, "menit": menit, "kas": kas, "reputasi": reputasi, "energi": energi, "level_halte": level_halte, "sudah_mulai": sudah_mulai, "lulus": lulus, "kualitas": kualitas, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "nilai": nilai.duplicate(true), "tokoh": tokoh.duplicate()}
 
 ## Kunci yang tidak ada di simpanan lama memakai nilai awal.
 static func dari_kamus(d: Dictionary) -> Keadaan:
@@ -128,6 +142,7 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 	k.menit = float(d.get("menit", k.menit))
 	k.kas = int(d.get("kas", k.kas))
 	k.reputasi = int(d.get("reputasi", 0))
+	k.energi = clampf(float(d.get("energi", 100.0)), 0.0, 100.0)
 	k.sudah_mulai = bool(d.get("sudah_mulai", false))
 	k.lulus = bool(d.get("lulus", false))
 	k.level_halte = maxi(int(d.get("level_halte", 2 if k.lulus else 1)), 1)

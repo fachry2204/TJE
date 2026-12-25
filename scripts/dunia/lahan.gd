@@ -11,8 +11,14 @@ const BAHAN := Vector2(1732, 893)
 const ZEBRA := Rect2(2010, 440, 110, 775)
 
 const JALUR: Array[Rect2] = [
-	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
+	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
+	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
 	Rect2(1650, 742, 1910, 170), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
+const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
+const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]
+const KURSI := Vector2(0, 27)  ## dari meja; pemain duduk di sini, menghadap warkop
+const JAJAN := {"warkop": Vector2(3290, 82), "bubur": Vector2(960, 385), "esteh": Vector2(1290, 385), "gorengan": Vector2(1410, 385)}
 const HALANGAN: Array[Rect2] = [Rect2(1782, 803, 60, 22), Rect2(1677, 889, 112, 16)]
 
 static func ukuran() -> Vector2:
@@ -23,9 +29,19 @@ static func ukuran() -> Vector2:
 static func tinggi(p: Vector2) -> float:
 	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) else 0.15
 
+## Di aspal, di luar zebra cross.
+static func menyeberang_liar(p: Vector2) -> bool:
+	return tinggi(p) == 0.0 and not ZEBRA.has_point(p)
+
 static func bisa_diinjak(p: Vector2, tambahan: Array[Rect2]) -> bool:
 	for r in HALANGAN + tambahan:
 		if r.has_point(p):
+			return false
+	for m in PARKIR:
+		if absf(p.x - m.x) < 46 and absf(p.y - m.y) < 96:
+			return false
+	for m in MEJA:
+		if absf(p.x - m.x) < 18 and absf(p.y - m.y) < 14:
 			return false
 	for r in JALUR:
 		if r.has_point(p):

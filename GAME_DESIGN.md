@@ -85,7 +85,7 @@ Pakai data ini supaya terasa asli. Jangan menambah "fakta" lain tanpa sumber.
 |---|---|
 | Letak | Median Jalan Ciledug Raya, Petukangan Utara, Pesanggrahan, Jakarta Selatan |
 | Posisi | Sebidang jalan, bukan di jalan layang, dua bangunan terpisah masing-masing sekitar 31 × 5 m (denah OpenStreetMap) |
-| Akses | Menyeberang lewat zebra cross |
+| Akses | Menyeberang bebas. Di luar zebra cross diklakson, dimarahi, dan bisa tertabrak: rumah sakit Rp1.000.000 (mobil, bus) atau Rp500.000 (motor), lalu diomeli Pak Dirman |
 | Sekitar, sisi utara | Kampus Budi Luhur, deretan warung, Alfamart, FamilyMart, Mixue, Janji Jiwa, **ruko biru 3 lantai: Kantor D'MASIV + Soundfresh.ID**, Momoyo |
 | Sekitar, sisi selatan | Showroom Toyota, Apartemen Gateway (19 lantai), hotel |
 | Bentuk halte | Lis atap merah bata, huruf putih di atap, rangka abu-abu, jalusi, kaca kotak-kotak, panel biru, tenda oranye di atas pintu, ramp berpagar krem, lorong beratap ke zebra cross, toren biru di ujung barat |
@@ -211,6 +211,8 @@ Semua angka disimpan di `data/ekonomi.json`.
 
 Contoh: Tahap 2 bernilai kontrak Rp24 juta. Pemain menerima Rp12 juta, membeli bahan Rp20 juta, lalu menerima Rp12 juta setelah lulus.
 
+**Energi tokoh (0–100):** tiap pekerjaan dan lari mengurangi. Habis = tidak bisa lari dan kerja, masih bisa jalan pelan. Diisi dengan makan dan minum (Warkop 58, Mpok Leha, gerobak), duduk di kursi warkop (sampai 30), atau tidur. Angka di `data/makanan.json`.
+
 Kalau kas habis: Mpok Leha meminjamkan Rp5 juta (sekali), berikutnya proyek tertunda satu hari. **Tidak ada game over.**
 
 ### Peningkatan
@@ -254,7 +256,7 @@ Enam cabang. Harga masih **draf** dan akan diseimbangkan setelah pelayanan bisa 
 
 | Aksi | Android | Windows |
 |---|---|---|
-| Jalan | Joystik kiri | WASD, Shift lari |
+| Jalan | Joystik kiri | WASD, Shift lari (menguras energi) |
 | Interaksi | Tombol besar kanan | F |
 | Putar kamera | Geser sisi kanan layar | Q dan E, atau tahan klik kanan |
 | Pakai alat | Tahan tombol alat | Klik kiri |

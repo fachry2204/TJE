@@ -284,5 +284,59 @@
       "siapa": "leha",
       "teks": "Gue bilang juga gitu. Pada nggak percaya."
     }
+  ],
+  "dirman_tabrak_1": [
+    {
+      "siapa": "dirman",
+      "teks": "Mata dipake! Nyebrang pake zebra cross, makanya!"
+    },
+    {
+      "siapa": "raka",
+      "teks": "Buru-buru, Pak..."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Buru-buru ke mana? Ke rumah sakit? Tuh, udah nyampe!"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "{biaya} melayang. Bisa buat beli semen itu, bukan beli perban!"
+    }
+  ],
+  "dirman_tabrak_2": [
+    {
+      "siapa": "dirman",
+      "teks": "Lu kira jalanan punya nenek moyang lu? Itu cat putih gede-gede di aspal buat apa?!"
+    },
+    {
+      "siapa": "raka",
+      "teks": "Buat nyebrang, Pak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Nah, tau! Tau tapi nyelonong. Mata ditaro di dengkul apa gimana?!"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "{biaya} ke rumah sakit. Besok nyebrang lewat zebra cross. Titik!"
+    }
+  ],
+  "dirman_tabrak_3": [
+    {
+      "siapa": "dirman",
+      "teks": "Astaga, {pemain}! Ayam aja nengok dulu sebelum nyebrang!"
+    },
+    {
+      "siapa": "raka",
+      "teks": "Yang nabrak kenceng banget, Pak."
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Ya namanya jalan raya, bukan ruang tamu! Mata itu dipake, jangan buat pajangan doang!"
+    },
+    {
+      "siapa": "dirman",
+      "teks": "Rumah sakit minta {biaya}. Lu diseruduk {penabrak}, kantong kita yang bonyok!"
+    }
   ]
 }

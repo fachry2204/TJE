@@ -8,6 +8,7 @@ const JARAK_KAMERA := 4.8
 
 var keadaan: Keadaan
 var tamu := Tamu.new()
+var pejalan := Pejalan.new()
 var _tamu_tampil: Array[Orang] = []
 var _acak := RandomNumberGenerator.new()
 var halangan: Array[Rect2] = []
@@ -22,6 +23,8 @@ var _sejak_putar := 9.0
 var _guncang := 0.0
 var _tahan_lama := false
 var _toast_jeda := 0.0
+var _kursi := -1  ## kursi warkop yang diduduki, -1 = berdiri
+var _celaka := false  ## dari tertabrak sampai selesai diomeli Pak Dirman
 var _terpasang := Node3D.new()
 var _patok_kerja: MeshInstance3D
 var _pagar_kerja: MeshInstance3D
@@ -55,9 +58,14 @@ func _ready() -> void:
 	hud.potret_pemain(keadaan.tokoh)
 	kerja.keadaan = keadaan
 	lalin.siapkan(benda)
+	lalin.marah.connect(_dimarahi)
+	lalin.menabrak.connect(_tertabrak)
+	benda.add_child(pejalan)
+	pejalan.siapkan(keadaan.posisi.x)
 	jalanan = SuaraKota.new(lalin)
 	add_child(jalanan)
 	jalanan.ramai_di(Kota.di(Lahan.LEHA.x, Lahan.LEHA.y, 1.5), -14)
+	jalanan.ramai_di(Kota.di(3290, 150, 1.5), -15)
 	jalanan.ramai_di(Kota.di(Lalin.HALTE_X, 825, 2.0), -17)
 	hud.bicara.connect(suara.main.bind("tik", -20))
 	_taruh(Orang.new("leha", "ngobrol"), Lahan.LEHA)
@@ -122,9 +130,14 @@ func _process(delta: float) -> void:
 	kamera.v_offset = randf_range(-1, 1) * _guncang * 0.02
 	_urus_hujan(delta)
 	jalanan.perbarui(delta, raka.position + Vector3(0, 1.5, 0), fmod(keadaan.menit / 60.0, 24.0))
+	if _celaka:
+		if not hud.sibuk():
+			_atur_kamera(delta)
+		return
 	var tahan := hud.alat_ditahan() and not hud.sibuk()
 	if hud.sibuk():
-		raka.langkah(0.0, delta)
+		if _kursi < 0:
+			raka.langkah(0.0, delta)
 		kerja.batal()
 		_tahan_lama = hud.alat_ditahan()
 		_pratinjau()
@@ -134,10 +147,17 @@ func _process(delta: float) -> void:
 		return
 	kota.set_jam(keadaan.menit / 60.0)
 	lalin.maju(delta, posisi)
+	if _celaka:
+		return
+	pejalan.maju(delta, posisi, kamera.position)
 	_urus_tamu(delta)
 	_jalan(hud.arah_jalan().rotated(-putar), delta)
 	_atur_kamera(delta)
-	kerja.proses(delta, posisi, tahan, tahan and not _tahan_lama)
+	var baru := tahan and not _tahan_lama
+	if baru and keadaan.energi <= 0 and kerja.dekat >= 0 and not kerja.sedang:
+		baru = false
+		hud.toast("Lemes, nggak kuat kerja. Makan dulu di warung atau warkop.")
+	kerja.proses(delta, posisi, tahan, baru)
 	_tahan_lama = tahan
 	_pratinjau()
 	var dekat := _yang_dekat()
@@ -159,6 +179,15 @@ func _urus_hujan(delta: float) -> void:
 
 func _jalan(arah: Vector2, delta: float) -> void:
 	var laju := LAJU
+	if _kursi >= 0:
+		if arah == Vector2.ZERO:
+			if keadaan.energi < DataGame.nilai("makanan", "energi/batas_duduk"):
+				keadaan.pakai_energi(-DataGame.nilai("makanan", "energi/per_detik_duduk") * delta)
+			return
+		_kursi = -1
+		raka.berdiri()
+	if keadaan.energi <= 0:
+		arah = arah.limit_length(0.5)
 	if kerja.batas_laju > 0:
 		laju = kerja.batas_laju if kerja.arah_tarik != Vector2.ZERO else 0.0
 		if kerja.arah_tarik != Vector2.ZERO:
@@ -168,13 +197,22 @@ func _jalan(arah: Vector2, delta: float) -> void:
 	var terjepit := not Lahan.bisa_diinjak(awal, halangan)
 	for sumbu: Vector2 in [Vector2(gerak.x, 0), Vector2(0, gerak.y)]:
 		var tuju := posisi + sumbu
+		if lalin.di_titik(tuju) and not lalin.di_titik(posisi):
+			continue
 		if Lahan.bisa_diinjak(tuju, halangan) or (terjepit and Lahan.bisa_diinjak(tuju, [])):
 			posisi = tuju
-	if gerak.length() > 0.5 and posisi == awal and _toast_jeda < 0 and kerja.arah_tarik == Vector2.ZERO:
-		if _di_tepi_jalan(awal, arah):
-			hud.toast("Jangan motong jalan. Lewat zebra cross.")
-			_toast_jeda = 5.0
+	if _toast_jeda < 0 and Lahan.menyeberang_liar(posisi) and not Lahan.menyeberang_liar(awal):
+		hud.toast("Awas ketabrak! Yang aman lewat zebra cross.")
+		_toast_jeda = 20.0
 	var pindah := posisi - awal
+	if arah.length() > 0.6 and pindah != Vector2.ZERO and kerja.batas_laju <= 0:
+		var sebelum := keadaan.energi
+		keadaan.pakai_energi(DataGame.nilai("makanan", "energi/per_detik_lari") * delta)
+		var batas := DataGame.nilai("makanan", "energi/peringatan")
+		if sebelum > batas and keadaan.energi <= batas:
+			hud.toast("Energi tinggal dikit. Cari makan atau minum dulu.")
+		elif sebelum > 0 and keadaan.energi <= 0:
+			hud.toast("Ngos-ngosan, nggak kuat lari lagi. Makan dulu.")
 	var tuju := Kota.di(posisi.x, posisi.y, lerpf(raka.position.y, Lahan.tinggi(posisi), minf(delta * 14, 1)))
 	raka.position = tuju
 	if pindah.length() > 0.2:
@@ -203,9 +241,55 @@ func _atur_kamera(delta: float) -> void:
 	_jarak = bebas if bebas < _jarak else lerpf(_jarak, bebas, minf(delta * 4, 1))
 	kamera.look_at_from_position(_pandang + arah * _jarak + bahu, _pandang + bahu)
 
-func _di_tepi_jalan(p: Vector2, arah: Vector2) -> bool:
-	var q := p + arah.normalized() * 30
-	return (q.y > 435 and q.y < 742) or (q.y > 912 and q.y < 1214)
+# ---------- Menyeberang sembarangan ----------
+
+func _dimarahi(k: Lalin.Kendaraan) -> void:
+	jalanan.klakson(k)
+	var t := Label3D.new()
+	t.text = (DataGame.ambil("jalanan")["teriak"][k.jenis] as Array).pick_random()
+	t.font = Gaya.TEBAL
+	t.font_size = 44
+	t.outline_size = 14
+	t.pixel_size = 0.0045
+	t.modulate = Color("ffd23c")
+	t.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	t.no_depth_test = true
+	t.position.y = 3.6 if k.jenis == "bus" else 2.3
+	k.gambar.add_child(t)
+	if not kamera.is_position_in_frustum(t.global_position):  # sopirnya di luar layar
+		hud.toast("%s: \"%s\"" % [{"motor": "Pengendara motor", "mobil": "Sopir mobil", "bus": "Sopir bus"}[k.jenis], t.text])
+	get_tree().create_timer(2.2).timeout.connect(t.queue_free)
+
+func _tertabrak(k: Lalin.Kendaraan) -> void:
+	_celaka = true
+	kerja.batal()
+	var biaya := int(DataGame.nilai("jalanan", "biaya_rs/" + k.jenis))
+	# Dicatat dan disimpan sebelum adegan, supaya keluar dari game tidak menghapus tagihan.
+	keadaan.kas -= biaya
+	posisi = Lahan.DIRMAN + Vector2(44, 10)
+	_simpan()
+	jalanan.klakson(k)
+	suara.main("pukul", 0)
+	suara.main("jelek", -4)
+	_guncang = 14.0
+	var miring_lama := miring
+	miring = deg_to_rad(48)
+	var lempar := Vector3(Lalin.LAJUR[lalin.lajur.find_custom(func(l: Array) -> bool: return k in l)]["arah"] * 1.6, 0, 0)
+	var t := create_tween().set_parallel()
+	t.tween_property(raka, "position", Vector3(raka.position.x + lempar.x, 0.12, raka.position.z), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	t.tween_property(raka, "rotation:x", -PI / 2, 0.4)
+	await get_tree().create_timer(1.6).timeout
+	while hud.sibuk():
+		await get_tree().process_frame
+	await hud.laporan("Masuk rumah sakit", [["Ditabrak", k.jenis.capitalize()], ["Biaya berobat", DataGame.rupiah(-biaya)], ["Sisa kas", DataGame.rupiah(keadaan.kas)]], "Pulang")
+	raka.position = Kota.di(posisi.x, posisi.y, Lahan.tinggi(posisi))
+	raka.rotation = Vector3(0, -PI / 2, 0)
+	_pandang = raka.position
+	putar = deg_to_rad(125)
+	miring = miring_lama
+	_atur_kamera(1.0)
+	await _dialog("dirman_tabrak_%d" % randi_range(1, 3), {"biaya": DataGame.rupiah(biaya), "penabrak": k.jenis})
+	_celaka = false
 
 # ---------- Tokoh dan alur ----------
 
@@ -213,7 +297,12 @@ func _yang_dekat() -> String:
 	if kerja.sedang:
 		return ""
 	var l := keadaan.langkah()
+	if _kursi >= 0:
+		return "warkop"
 	var calon := {"dirman": Lahan.DIRMAN, "leha": Lahan.LEHA}
+	calon.merge(Lahan.JAJAN)
+	for i in Lahan.MEJA.size():
+		calon["kursi%d" % i] = Lahan.MEJA[i] + Lahan.KURSI
 	if ratna.visible:
 		calon["ratna"] = Lahan.RATNA
 	if l in Keadaan.LANGKAH and kerja.alat != l:
@@ -238,8 +327,10 @@ func _petunjuk(dekat: String) -> String:
 		"dirman": return "Ngobrol sama Pak Dirman"
 		"leha": return "Ngobrol sama Mpok Leha"
 		"ratna": return "Temui Bu Ratna"
+		"warkop": return "Pesan makan atau minum" + ("  (jalan untuk berdiri)" if _kursi >= 0 else "")
+		"bubur", "esteh", "gorengan": return "Beli " + str(DataGame.ambil("makanan")["penjual"][dekat]["judul"]).to_lower()
 		"bahan": return "Ambil " + str(_info(keadaan.langkah())["alat"]).to_lower()
-	return ""
+	return "Duduk" if dekat.begins_with("kursi") else ""
 
 func _petunjuk_alat() -> String:
 	match kerja.alat:
@@ -289,6 +380,23 @@ func _segarkan() -> void:
 func _dialog(id: String, tambahan: Dictionary = {}) -> void:
 	await hud.dialog(DataGame.ambil("dialog/bab1")[id], tambahan)
 
+func _jajan(penjual: String) -> void:
+	var d: Dictionary = DataGame.ambil("makanan")["penjual"][penjual]
+	while true:
+		var i := await hud.jajan(DataGame.teks(d["judul"]), d["menu"], keadaan)
+		if i < 0:
+			return
+		if keadaan.beli(d["menu"][i]):
+			suara.main("uang", -12)
+			hud.toast("%s. Energi %d/100" % [d["menu"][i][0], roundi(keadaan.energi)])
+
+func _duduk_di(i: int) -> void:
+	_kursi = i
+	posisi = Lahan.MEJA[i] + Lahan.KURSI
+	raka.position = Kota.di(posisi.x, posisi.y, 0.15)
+	raka.rotation.y = PI
+	raka.duduk(0.5)
+
 func _interaksi(siapa: String) -> void:
 	var l := keadaan.langkah()
 	suara.main("ambil", -12)
@@ -299,6 +407,9 @@ func _interaksi(siapa: String) -> void:
 		"leha":
 			await _dialog("leha_selesai" if l == "selesai" else ("leha_lagi" if keadaan.pernah_ngopi else "leha_awal"))
 			keadaan.pernah_ngopi = true
+			await _jajan("leha")
+		"warkop", "bubur", "esteh", "gorengan": await _jajan(siapa)
+		"kursi0", "kursi1", "kursi2": _duduk_di(int(siapa[-1]))
 		"dirman":
 			if l == "temui":
 				await _dialog("dirman_awal")
@@ -429,7 +540,7 @@ func _dinilai(l: String, indeks: int, skor: float, teks: String) -> void:
 	if usai:
 		await get_tree().create_timer(0.9).timeout
 		# Pemain bisa saja sudah membuka jendela lain selama jeda ini.
-		while hud.sibuk():
+		while hud.sibuk() or _celaka:
 			await get_tree().process_frame
 		await _dialog("usai_%s_%s" % [l, "bagus" if keadaan.rata(l) >= 80 else "jelek"])
 

@@ -12,8 +12,14 @@ const LAJUR := [
 	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
 const LUAR := 1200.0  ## kendaraan muncul dan hilang sejauh ini di luar batas main
 const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
+const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
+const BADAN := 10.0  ## setengah lebar orang
+const PELAN := 60.0  ## di bawah laju ini kendaraan masih sempat berhenti, di atasnya bisa menabrak
 const HALTE_X := 760.0
 const LAMA_BERHENTI := 5.0
+
+signal marah(k: Kendaraan)
+signal menabrak(k: Kendaraan)
 
 class Kendaraan:
 	var jenis: String
@@ -21,6 +27,9 @@ class Kendaraan:
 	var laju := 0.0
 	var henti := -1.0  ## bus: sisa waktu di halte; -1 = belum berhenti
 	var gambar: Armada
+	var jeda_marah := 0.0
+
+var _tahu_bulat := true  ## satu mobil Tahu Bulat selalu ada di jalan
 
 ## Tiap lajur terurut dari yang paling depan.
 var lajur: Array[Array] = []
@@ -47,6 +56,9 @@ func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Armada:
 	var g: Armada
 	match k.jenis:
 		"bus": g = Armada.bus(Armada.BUS[bus_ke % Armada.BUS.size()])
+		"mobil" when _tahu_bulat:
+			g = Armada.tahu_bulat()
+			_tahu_bulat = false
 		"mobil": g = Armada.mobil(randi() % Armada.MOBIL.size())
 		_: g = Armada.motor(randi() % Armada.MOTOR.size())
 	g.position.z = l["y"] / Lahan.METER
@@ -61,10 +73,24 @@ func bus_di_halte() -> int:
 				return LAJUR[i]["arah"]
 	return 0
 
+## Badan kendaraan yang menempati titik ini.
+func di_titik(p: Vector2) -> Kendaraan:
+	for i in LAJUR.size():
+		for k: Kendaraan in lajur[i]:
+			if _kena(k, i, p):
+				return k
+	return null
+
+func _kena(k: Kendaraan, i: int, p: Vector2) -> bool:
+	return absf(p.y - LAJUR[i]["y"]) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < PANJANG[k.jenis] / 2 + BADAN
+
 static func x_dari(s: float, arah: int) -> float:
 	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
 
 func maju(delta: float, raka: Vector2) -> void:
+	var liar := Lahan.menyeberang_liar(raka)
+	var di_aspal := Lahan.tinggi(raka) == 0.0
+	var korban_dari: Kendaraan = null
 	for i in LAJUR.size():
 		var arah: int = LAJUR[i]["arah"]
 		var isi := lajur[i]
@@ -84,11 +110,25 @@ func maju(delta: float, raka: Vector2) -> void:
 				ruang = minf(ruang, halte - k.s)
 				if halte - k.s < 6:
 					k.henti = LAMA_BERHENTI if k.henti < 0 else maxf(k.henti - delta, 0.0)
+			var tuju: float = LAJUR[i]["laju"]
+			var ke_raka := x_dari(raka.x, arah) - BADAN - depan
+			k.jeda_marah -= delta
+			if di_aspal and ke_raka > -PANJANG[k.jenis] - BADAN * 2:
+				if liar and ke_raka > 0 and ke_raka < 420 and (raka.y < 800) == (arah > 0) and k.jeda_marah <= 0:
+					k.jeda_marah = randf_range(3.0, 5.0)
+					marah.emit(k)
+				if ke_raka < 420 and absf(raka.y - LAJUR[i]["y"]) < LEBAR[k.jenis] / 2 + BADAN:
+					if not liar or k.laju <= PELAN:
+						ruang = minf(ruang, ke_raka - 14)
+					else:
+						tuju *= 0.6
 			# Kecepatan yang masih bisa direm sebelum ruang habis.
 			var aman := sqrt(2.0 * 260.0 * maxf(ruang, 0.0))
-			k.laju = minf(move_toward(k.laju, LAJUR[i]["laju"], 110 * delta), aman)
+			k.laju = minf(move_toward(k.laju, tuju, 110 * delta), aman)
 			var maju_s := minf(k.laju * delta, maxf(ruang, 0.0))
 			k.s += maju_s
+			if liar and k.laju > PELAN and _kena(k, i, raka):
+				korban_dari = k
 			if k.gambar:
 				k.gambar.jalan(maju_s / Lahan.METER, k.laju / Lahan.METER, delta)
 		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR:
@@ -99,3 +139,5 @@ func maju(delta: float, raka: Vector2) -> void:
 		for k: Kendaraan in isi:
 			if k.gambar:
 				k.gambar.position.x = x_dari(k.s, arah) / Lahan.METER
+	if korban_dari:
+		menabrak.emit(korban_dari)

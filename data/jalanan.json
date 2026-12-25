@@ -1,0 +1,8 @@
+{
+  "biaya_rs": {"mobil": 1000000, "bus": 1000000, "motor": 500000},
+  "teriak": {
+    "motor": ["Woi! Nyebrang liat-liat!", "Mata dipake, Bang!", "Buset, nyelonong aja!", "Minggir woi, rem gue blong nih!", "Zebra cross noh di sono!"],
+    "mobil": ["Woi, mau mati lu?!", "Jalanan bapak lu apa?!", "Nyebrang di zebra cross dong!", "Punya mata nggak sih?!", "Cat mobil gue baru nih!"],
+    "bus": ["Awas! Ini bus, bukan odong-odong!", "Minggir! Penumpang gue pada jatoh!", "Zebra cross dibikin buat apa, woi!"]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "energi": {"per_kerja": 3, "per_detik_lari": 1.0, "per_detik_duduk": 1.5, "batas_duduk": 30, "peringatan": 20},
+  "penjual": {
+    "warkop": {"judul": "{warkop}", "menu": [["Kopi hitam", 5000, 10], ["Es teh manis", 5000, 12], ["Gorengan", 2000, 6], ["Roti bakar", 15000, 25], ["Mi goreng telor", 15000, 35], ["Nasi goreng", 20000, 50]]},
+    "leha": {"judul": "Warung Mpok Leha", "menu": [["Kopi susu", 6000, 12], ["Es jeruk", 7000, 15], ["Gorengan", 2000, 6], ["Nasi uduk", 12000, 40]]},
+    "bubur": {"judul": "Bubur Ayam", "menu": [["Bubur ayam", 12000, 35], ["Teh tawar", 2000, 5]]},
+    "esteh": {"judul": "Es Teh", "menu": [["Es teh manis", 5000, 12], ["Es teh jumbo", 8000, 20]]},
+    "gorengan": {"judul": "Gorengan", "menu": [["Bakwan", 2000, 6], ["Tempe mendoan", 2500, 8], ["Pisang goreng", 3000, 9]]}
+  }
+}

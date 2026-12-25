@@ -16,6 +16,10 @@
       ["batas_lulus", "Nilai lulus inspeksi", 0, 100, 1],
       ["batas_bonus", "Nilai dapat bonus", 0, 100, 1],
       ["bonus_reputasi", "Bonus reputasi", 0, 100, 1]]},
+    {"judul": "Energi", "berkas": "makanan", "isi": [
+      ["energi/per_kerja", "Energi per pekerjaan", 0, 50, 1],
+      ["energi/per_detik_lari", "Energi per detik lari", 0, 20, 0.1],
+      ["energi/batas_duduk", "Batas pulih dengan duduk", 0, 100, 5]]},
     {"judul": "Waktu", "berkas": "ekonomi", "isi": [
       ["waktu/detik_per_jam", "Detik nyata per jam game", 5, 300, 5],
       ["waktu/jam_buka", "Jam buka", 0, 12, 1],

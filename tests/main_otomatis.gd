@@ -53,6 +53,7 @@ func ke(p: Vector2, dekat := 7.0) -> void:
 	var mulai := Time.get_ticks_msec()
 	d.ikut_belok = false
 	d.putar = 0.0
+	d.keadaan.energi = 100.0  # robot tidak jajan; energi diuji di jalankan.gd
 	while d.posisi.distance_to(p) > dekat:
 		var s: Vector2 = p - d.posisi
 		tombol(KEY_SHIFT, s.length() > 40)

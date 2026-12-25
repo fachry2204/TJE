@@ -60,6 +60,19 @@ func _init() -> void:
 	cek(h["hasil"] == "bagus" and k.kas == 16000000 and k.reputasi == 5, "lulus bagus: sisa dana cair dan reputasi naik")
 	cek(k.inspeksi().is_empty() and k.kas == 16000000, "dana tidak cair dua kali")
 
+	print("Energi")
+	k = Keadaan.new(); k.mulai_proyek(); k.catat("meteran", 0, 90)
+	cek(k.energi == 97, "tiap pekerjaan mengurangi energi")
+	k.pakai_energi(500)
+	cek(k.energi == 0, "energi tidak minus")
+	var kas_awal := k.kas
+	cek(k.beli(["Nasi goreng", 20000.0, 50.0]) and k.energi == 50 and k.kas == kas_awal - 20000, "beli makan: energi naik, kas turun")
+	k.kas = 1000
+	cek(not k.beli(["Nasi goreng", 20000.0, 50.0]) and k.kas == 1000, "uang kurang tidak bisa beli")
+	cek(Keadaan.dari_kamus(k.ke_kamus()).energi == 50 and Keadaan.dari_kamus({}).energi == 100, "energi tersimpan, simpanan lama penuh")
+	k.ganti_hari()
+	cek(k.energi == 100, "tidur mengisi energi")
+
 	print("Gagal inspeksi")
 	k = Keadaan.new(); k.mulai_proyek()
 	isi_semua(k, {"meteran": 50.0, "patok": 10.0, "pagar": 40.0, "rambu": 25.0})
@@ -133,8 +146,10 @@ func _init() -> void:
 
 	print("Jalan kaki")
 	cek(Lahan.bisa_diinjak(Vector2(2060, 520), []), "zebra cross bisa dilewati")
-	cek(not Lahan.bisa_diinjak(Vector2(2600, 520), []), "aspal di luar zebra tidak bisa")
+	cek(Lahan.bisa_diinjak(Vector2(2600, 520), []) and Lahan.menyeberang_liar(Vector2(2600, 520)) and not Lahan.menyeberang_liar(Vector2(2060, 520)), "aspal di luar zebra bisa, tapi dihitung liar")
 	cek(not Lahan.bisa_diinjak(Vector2(1735, 380), []), "warung tidak bisa ditembus")
+	cek(Lahan.JAJAN.values().all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p, [])) and Lahan.MEJA.all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p + Lahan.KURSI, [])), "semua penjual dan kursi warkop bisa didatangi")
+	cek(not Lahan.bisa_diinjak(Lahan.PARKIR[0], []), "mobil parkir tidak bisa ditembus")
 
 	print("Lalu lintas")
 	seed(7)
@@ -162,7 +177,37 @@ func _init() -> void:
 	cek(not tabrak, "kendaraan tidak saling tembus")
 	cek(not lewat, "kendaraan menunggu saat Raka di zebra cross")
 	cek(berhenti > 0, "bus berhenti di halte")
+	var kejadian := {"marah": 0, "motor": 0, "mobil": 0, "bus": 0}
+	lalin.marah.connect(func(_v: Lalin.Kendaraan) -> void: kejadian["marah"] += 1)
+	lalin.menabrak.connect(func(v: Lalin.Kendaraan) -> void: kejadian[v.jenis] += 1)
+	for n in 60 * 30:
+		lalin.maju(1 / 60.0, Vector2(2060, [510, 582, 665, 990, 1072, 1145][n / 300]))
+	cek(kejadian.values().max() == 0, "di zebra cross tidak dimarahi dan tidak tertabrak")
+	for y: float in [510.0, 582.0, 665.0]:
+		for n in 60 * 20:
+			var dulu_tabrak: int = kejadian["motor"] + kejadian["mobil"] + kejadian["bus"]
+			lalin.maju(1 / 60.0, Vector2(2900, y))
+			if kejadian["motor"] + kejadian["mobil"] + kejadian["bus"] > dulu_tabrak:
+				break
+	cek(kejadian["marah"] >= 3 and kejadian["motor"] == 1 and kejadian["mobil"] + kejadian["bus"] == 2, "diam di aspal: diklakson, lalu tertabrak motor dan mobil")
+	cek(DataGame.nilai("jalanan", "biaya_rs/mobil") == 1000000 and DataGame.nilai("jalanan", "biaya_rs/motor") == 500000, "biaya rumah sakit: mobil 1 juta, motor 500 ribu")
 	lalin.free()
+
+	print("Pejalan kaki")
+	var pj := Pejalan.new()
+	pj.siapkan(1570)
+	var di_trotoar := true
+	var terdekat := INF
+	for n in 60 * 90:
+		pj.maju(1 / 60.0, Vector2(1570, 410), Vector3(1e6, 0, 0))
+		for o in pj.orang:
+			di_trotoar = di_trotoar and o.p.y >= Pejalan.TROTOAR[o.sisi][0] and o.p.y <= Pejalan.TROTOAR[o.sisi][1] and o.p.x > -200 and o.p.x < 4200
+			terdekat = minf(terdekat, o.p.distance_to(Vector2(1570, 410)))
+	cek(di_trotoar, "pejalan kaki tetap di trotoar")
+	cek(terdekat > 15, "pejalan kaki minggir dari pemain (%.0f px)" % terdekat)
+	for jenis: String in ["sekolah", "mahasiswa", "kantor", "fans"]:
+		cek(Pejalan.KELOMPOK.any(func(g: Array) -> bool: return str(g[0]).begins_with(jenis)), "ada " + jenis)
+	pj.free()
 
 	print("Merek dan dialog")
 	var semua := ""
@@ -171,7 +216,7 @@ func _init() -> void:
 		if id == "tokoh":
 			continue
 		for b: Dictionary in bab[id]:
-			semua += DataGame.teks(b["teks"], {"ulang": "x"})
+			semua += DataGame.teks(b["teks"], {"ulang": "x", "biaya": "x", "penabrak": "x"})
 			cek(bab["tokoh"].has(b["siapa"]), "tokoh dikenal di " + id) if not bab["tokoh"].has(b["siapa"]) else null
 	cek(not semua.contains("{"), "tidak ada penanda yang belum terisi")
 	var profil: Dictionary = DataGame.ambil("merek")["profil"]

@@ -118,6 +118,16 @@ func _bunyikan_klakson() -> void:
 		_klakson.pitch_scale = randf_range(0.92, 1.1)
 		_klakson.play()
 
+## Klakson sekali bunyi dari kendaraan yang marah.
+func klakson(k: Lalin.Kendaraan) -> void:
+	var p := _pemutar(14.0)
+	p.stream = ambil("klakson_" + k.jenis)
+	p.volume_db = -5
+	p.pitch_scale = randf_range(0.9, 1.12)
+	p.finished.connect(p.queue_free)
+	k.gambar.add_child(p)
+	p.play()
+
 func _buat_tirai() -> GPUParticles3D:
 	var g := GPUParticles3D.new()
 	g.amount = 900 if Kota.ringan() else 1800

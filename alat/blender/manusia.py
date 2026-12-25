@@ -31,6 +31,13 @@ TOKOH = {
     "warga3": dict(g=0, u=.42, w=.45, m=.5, t=.5, kulit="young_asian_female", tan=(.88, .78, .68), rambut="long01", baju="female_casualsuit01", kaus=(.86, .62, .2), sepatu="shoes06"),
     "warga4": dict(g=1, u=.45, w=.5, m=.55, t=.56, kulit="young_asian_male", tan=(.86, .76, .66), rambut="short04", baju="male_elegantsuit01", sepatu="shoes03"),
     "warga5": dict(g=0, u=.6, w=.55, m=.5, t=.45, kulit="middleage_asian_female", tan=(.84, .74, .63), rambut="bob01", baju="female_casualsuit01", kaus=(.1, .42, .42), celana=(.3, .27, .24), sepatu="shoes03"),
+    # pejalan kaki
+    "sekolah1": dict(g=1, u=.32, w=.42, m=.45, t=.42, kulit="young_asian_male", tan=(.8, .7, .6), rambut="short04", hitam=1, baju="male_casualsuit06", kaus=(.93, .93, .92), celana=(.42, .44, .48), sepatu="shoes04", tas=(.08, .14, .32)),
+    "sekolah2": dict(g=0, u=.32, w=.42, m=.45, t=.42, kulit="young_asian_female", tan=(.88, .78, .69), rambut="ponytail01", hitam=1, baju="female_casualsuit01", kaus=(.93, .93, .92), celana=(.42, .44, .48), sepatu="shoes04", tas=(.6, .12, .2)),
+    "mahasiswa1": dict(g=1, u=.4, w=.45, m=.52, t=.54, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short03", baju="male_casualsuit04", sepatu="shoes05", tas=(.1, .1, .11)),
+    "mahasiswa2": dict(g=0, u=.4, w=.46, m=.5, t=.5, kulit="young_asian_female", tan=(.88, .78, .68), rambut="long01", baju="female_casualsuit01", kaus=(.42, .55, .4), sepatu="shoes06", tas=(.32, .24, .16)),
+    "kantor1": dict(g=1, u=.5, w=.52, m=.5, t=.52, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short02", baju="male_casualsuit03", sepatu="shoes03"),
+    "kantor2": dict(g=0, u=.48, w=.48, m=.5, t=.5, kulit="young_asian_female", tan=(.9, .8, .71), rambut="bob01", baju="female_elegantsuit01", sepatu="shoes03"),
     "ojol": dict(g=1, u=.48, w=.55, m=.55, t=.48, kulit="young_asian_male", tan=(.78, .67, .56), rambut=None, baju="male_casualsuit05", jaket=(.03, .5, .16), sepatu="shoes04"),
     # fans: gambar kaus dipasang saat game jalan lewat data/merek.json
     "fans1": dict(g=1, u=.38, w=.5, m=.5, t=.5, kulit="young_asian_male", tan=(.82, .72, .62), rambut="short04", baju="male_casualsuit06", kaus=(.05, .05, .055), celana=(.62, .56, .46), sepatu="shoes05", sablon=1),
@@ -306,6 +313,12 @@ def pelengkap(h, rig, t, pakai):
         bpy.ops.mesh.primitive_cube_add(size=1, location=(0, ym - .014, zm + .006), scale=(.026, .004, .005)); tempel(rig, "Head", "jembatan", (.03, .03, .03), .3)
     if "topi" in t:
         o = pakai("clothes", "fedora01", "Clothes"); c, k = tekstur("clothes", "fedora01"); bahan(o, olah(c, lambda a: a * .45, 512), .8, k)
+    if "tas" in t:  # ransel: badan tas dan kantong depan
+        dada = rig.data.bones["Spine1"].head_local; y = max(v.co.y for v in h.data.vertices if abs(v.co.z - dada.z) < .08 and abs(v.co.x) < .1) + .07
+        for dy, z, s in ((0, .02, (.145, .075, .2)), (.085, -.05, (.11, .03, .1))):
+            bpy.ops.mesh.primitive_cube_add(size=2, location=(0, y + dy, dada.z + z), scale=s)
+            o = bpy.context.object; bpy.ops.object.transform_apply(location=False, rotation=False); o.modifiers.new("b", "BEVEL").width = .045 if dy == 0 else .025; o.modifiers["b"].segments = 4
+            bpy.ops.object.modifier_apply(modifier="b"); tempel(rig, "Spine1", "tas", t["tas"], .8)
     if "gitar" in t:
         dada = rig.data.bones["Spine1"].head_local; y = max(v.co.y for v in h.data.vertices if abs(v.co.z - dada.z) < .08 and abs(v.co.x) < .1) + .085
         for z, sx, sz in ((-.2, .17, .2), (.06, .13, .15), (.34, .05, .28)):

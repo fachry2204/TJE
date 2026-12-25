@@ -22,6 +22,8 @@ var _main := AnimationPlayer.new()
 var _santai := "diam"
 var _diam := 1.0
 var _lama := 0.0
+var _model: Node3D
+var _berdiri_y := 0.0
 
 static func sembarang(r: RandomNumberGenerator, fans := false) -> String:
 	return "fans%d" % r.randi_range(1, 5) if fans else str(WARGA[r.randi() % WARGA.size()])
@@ -73,6 +75,7 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 	var model: Node3D = (load("res://aset/model/%s.glb" % nama) as PackedScene).instantiate()
 	model.scale = Vector3.ONE * SKALA
 	add_child(model)
+	_model = model
 	_tulang = model.find_children("*", "Skeleton3D")[0]
 	_santai = santai
 	if model.has_node("AnimationPlayer"):
@@ -203,6 +206,20 @@ func pakai_helm(cat: Material) -> void:
 	var r := _tulang.get_bone_global_rest(_tulang.find_bone("Head"))
 	benda.transform = r.affine_inverse() * Transform3D(Basis.IDENTITY, r.origin)
 	b.add_child(benda)
+
+## Duduk di kursi memakai pose yang sama dengan tokoh yang duduk terus.
+func duduk(tinggi: float) -> void:
+	_berdiri_y = _model.position.y
+	_main.play("diam", 0)
+	_main.seek(0, true)
+	_main.pause()
+	var y := tinggi - _tulang.get_bone_global_pose(_tulang.find_bone("Hips")).origin.y * SKALA
+	_model.position.y = y
+	_duduk(DUDUK_KURSI, y)
+
+func berdiri() -> void:
+	_model.position.y = _berdiri_y
+	_main.play(_santai, 0.2)
 
 func ayun_palu() -> void:
 	_main.play("palu", 0.08, 3.2)
