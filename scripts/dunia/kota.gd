@@ -120,6 +120,7 @@ func _siapkan_bahan() -> void:
 	bahan["rolling"] = naik.call(Perakit.foto("worn_shutter", 2.0, 1.2), 3.4)
 	bahan["genteng"] = Perakit.foto("clay_roof_tiles_02", 3.0)
 	bahan["ubin"] = naik.call(Perakit.foto("concrete_floor_worn_001", 2.5, 0.5), 2.2)
+	bahan["kayu"] = naik.call(Perakit.foto("brown_planks_05", 1.6), 1.6)
 	bahan["polos"] = Perakit.polos
 	bahan["bingkai"] = Perakit.kilap
 	bahan["papan"] = Perakit.bahan(0.4)
@@ -719,16 +720,6 @@ func _lencana(p: Vector3, r: float, putar: float, induk: Node3D = self) -> void:
 
 # ---------- Warung, tenda, jalanan ----------
 
-func _garis_atap(p: Perakit, x: float, z: float, w: float, d: float, depan: float, belakang: float, warna: Array) -> void:
-	var n := 8
-	for i in n:
-		var a := x - w / 2 + w * i / n
-		var c := a + w / n
-		var k: Color = warna[i % warna.size()]
-		p.segi4(Vector3(a, belakang, z - d), Vector3(c, belakang, z - d), Vector3(c, depan, z), Vector3(a, depan, z), k)
-		p.segi4(Vector3(c, belakang, z - d), Vector3(a, belakang, z - d), Vector3(a, depan, z), Vector3(c, depan, z), k.darkened(0.3))
-		p.segi4(Vector3(a, depan, z), Vector3(c, depan, z), Vector3(c, depan - 0.22, z), Vector3(a, depan - 0.22, z), k)
-
 ## Tenda, kursi, dan tumpukan bahan Pak Dirman. Dunia memindahkannya mengikuti Lahan.dirman().
 func _bengkel() -> void:
 	var p := Perakit.new()
@@ -753,22 +744,8 @@ func _bengkel() -> void:
 	add_child(bengkel)
 
 func _warung() -> void:
+	Jajanan.new(self)
 	var p := Perakit.new()
-	var c := di(1735, 270, 0.15)
-	p.kotak(c, Vector3(4.2, 0.95, 0.9), Color("8f5a30"))
-	p.kotak(c + Vector3(0, 0.95, 0), Vector3(4.4, 0.06, 1.05), Color("d9b98a"))
-	p.kotak(c + Vector3(0, 0, -0.75), Vector3(4.4, 2.3, 0.08), Color("4a3426"))
-	for r in 3:
-		p.kotak(c + Vector3(0, 1.2 + r * 0.38, -0.6), Vector3(4.2, 0.04, 0.3), Color("93765a"))
-		for i in 20:
-			p.kotak(c + Vector3(-1.95 + i * 0.205, 1.24 + r * 0.38, -0.58), Vector3(0.13, _acak.randf_range(0.14, 0.28), 0.1), Color(["d9482b", "e6b533", "3d8fb8", "f0ece1", "5ba363", "e87f34"][(i * 7 + r) % 6]))
-	for s: float in [-2.15, 2.15]:
-		p.kotak(c + Vector3(s, 0, 0.6), Vector3(0.09, 2.35, 0.09), Color("6f4b2a"))
-	for i in 5:
-		p.silinder(c + Vector3(-1.7 + i * 0.36, 1.01, 0.2), c + Vector3(-1.7 + i * 0.36, 1.3, 0.2), 0.13, 0.13, Color(["e7d3a1", "8a4b2a", "f0f0ec", "d9882a", "c43d2a"][i]), 10)
-		p.silinder(c + Vector3(-1.7 + i * 0.36, 1.3, 0.2), c + Vector3(-1.7 + i * 0.36, 1.35, 0.2), 0.14, 0.14, Color("b3261e"), 10)
-	p.silinder(c + Vector3(1.2, 1.0, 0), c + Vector3(1.2, 1.35, 0), 0.24, 0.24, Color("b9bdc0"), 14)
-	_garis_atap(p, c.x, c.z + 1.25, 4.9, 2.1, 2.4, 3.0, [Color("d43d2a"), Color("f6eedc")])
 	# kontrakan di ujung gang
 	var rumah := di(Lahan.KONTRAKAN.x, Lahan.KONTRAKAN.y - 90, 0.13)
 	p.kotak(rumah, Vector3(4.6, 3.0, 3.6), Color("9fc4b7"))
@@ -786,22 +763,7 @@ func _warung() -> void:
 	_tulis("KONTRAKAN MPOK LEHA", muka + Vector3(0, 2.51, 0.07), 1.75, 0.26, Color("9a1b22"))
 	lampu_di(muka + Vector3(0, 2.85, 0.5), 5, 1.4)
 	_padat.append(PackedFloat32Array([rumah.x - 2.4, rumah.x + 2.4, rumah.z - 2, rumah.z + 1.9, 3.4]))
-	# gerobak kaki lima
-	for d: Array in [[960, "d8322a", "BUBUR AYAM"], [1290, "e8b21c", "ES TEH"], [1410, "2f6fb5", "GORENGAN"]]:
-		var g := di(d[0], 272, 0.15)
-		var k := Color(str(d[1]))
-		p.kotak(g + Vector3(0, 0.45, 0), Vector3(1.6, 0.55, 0.75), Color("b8332a"))
-		p.kotak(g + Vector3(0, 1.0, 0), Vector3(1.7, 0.05, 0.85), Color("e8e2d2"))
-		p.kotak(g + Vector3(-0.3, 1.05, 0), Vector3(0.9, 0.5, 0.6), Color("a9c4c8"))
-		p.batang(g + Vector3(0.4, 1.0, 0), g + Vector3(0.4, 2.5, 0), 0.05, Color("9aa0a4"))
-		p.silinder(g + Vector3(0.4, 2.2, 0), g + Vector3(0.4, 2.7, 0), 1.35, 0.03, k, 10)
-		for s: float in [-0.5, 0.5]:
-			p.silinder(g + Vector3(s, 0.3, 0.36), g + Vector3(s, 0.3, 0.42), 0.3, 0.3, Color("222222"), 14)
-		var l := Perakit.tulis(d[2], 1.4, 0.3, Color("ffe9a6"))
-		l.position = g + Vector3(0, 0.73, 0.385)
-		add_child(l)
 	pasang(p)
-	lampu_di(di(1735, 292, 2.2), 8)
 
 ## Satu model tanaman digambar sekaligus di banyak tempat.
 func _tanam(nama: String, letak: Array[Transform3D]) -> void:
@@ -865,7 +827,7 @@ func _jalanan() -> void:
 	_tanam("rumput", rumput)
 	for d: Array in [[2480, 312], [2520, 250], [1500, 300]]:
 		_perabot("trashbag", di(d[0], d[1], 0.15), d[0], 1.0)
-	for x: float in [2710, 2850, 3040, 3390, 1060, 2270]:
+	for x: float in [2710, 2850, 3040, 3390, 1035, 2062]:
 		_perabot("potted_plant_04", di(x, 22 if x > 2500 else 270, 0.15), x, 1.3)
 
 	var p := Perakit.new()
@@ -942,7 +904,5 @@ func _jalanan() -> void:
 			p.kotak(a + Vector3(0, 7.72, 2.4 * s), Vector3(0.28, 0.1, 0.8), Color("e8e4cf"))
 		lampu_di(a + Vector3(0, 7.2, 0), 17, 2.2)
 	pasang(p)
-	for d: Array in [[720, 352, 0], [775, 350, 4], [1110, 352, 1], [1165, 350, 3], [1220, 352, 5], [2110, 352, 2], [2165, 350, 0], [2320, 352, 3], [2375, 350, 4], [2590, 300, 1], [2640, 302, 0], [2690, 300, 5], [3150, 130, 0], [3162, 180, 2], [3418, 250, 4], [3444, 250, 3]]:
-		_kendaraan(Armada.motor(d[2], false), d[0], d[1] - 80, PI / 2 + _acak.randf_range(-0.2, 0.2))
 	_kendaraan(Armada.mobil(3), 3560, 270, 3.1)
 	_kendaraan(Armada.mobil(6), 3740, 240, PI / 2)

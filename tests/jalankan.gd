@@ -244,6 +244,10 @@ func _init() -> void:
 	cek(Lahan.bisa_diinjak(Vector2(2600, 520), []) and Lahan.menyeberang_liar(Vector2(2600, 520)) and not Lahan.menyeberang_liar(Vector2(2060, 520)), "aspal di luar zebra bisa, tapi dihitung liar")
 	cek(range(700, 960, 4).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(2900, y), [])), "dari median bisa turun ke kedua sisi jalan")
 	cek(not Lahan.bisa_diinjak(Vector2(1735, 300), []), "warung tidak bisa ditembus")
+	var geser := Perakit.new()
+	geser.ubah = Transform3D(Basis.IDENTITY, Vector3(5, 0, 0))
+	geser.bola(Vector3.ZERO, Vector3.ONE, Color.WHITE)
+	cek(geser.mesh().get_aabb().get_center().is_equal_approx(Vector3(5, 0, 0)), "bola ikut bergeser bersama bendanya")
 	cek(Lahan.JAJAN.values().all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p, [])) and Lahan.MEJA.all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p + Lahan.KURSI, [])), "semua penjual dan kursi warkop bisa didatangi")
 	cek(not Lahan.bisa_diinjak(Lahan.PARKIR[0], []), "mobil parkir tidak bisa ditembus")
 

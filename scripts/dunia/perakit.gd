@@ -126,8 +126,8 @@ func bola(pusat: Vector3, r: Vector3, warna: Color, cincin := 5, sisi := 8) -> v
 		for j in sisi:
 			for k: Array in [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]:
 				var n: Vector3 = arah.call(k[0], k[1])
-				_st.set_normal((n / r).normalized())
-				_st.add_vertex(pusat + n * r)
+				_st.set_normal(ubah.basis * (n / r).normalized())
+				_st.add_vertex(ubah * (pusat + n * r))
 
 ## Profil samping (x, y) yang ditebalkan ke arah z. `lebar` = setengah lebar per titik; `tepi` = warna per ruas.
 func prisma(titik: PackedVector2Array, lebar: Array, warna: Color, tepi: Array = []) -> void:
