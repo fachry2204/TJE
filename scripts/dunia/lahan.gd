@@ -10,8 +10,13 @@ const RATNA := Vector2(2085, 825)
 const BAHAN := Vector2(1732, 893)
 const ZEBRA := Rect2(2010, 440, 110, 775)
 
+## Jalan layang khusus busway di timur deret ruko: median habis di MEDIAN_HABIS, tanjakan mulai di LAYANG.
+const MEDIAN_HABIS := 3560.0
+const LAYANG := 4000.0
+const LAYANG_Y := Vector2(690, 965)
+
 const JALUR: Array[Rect2] = [
-	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
+	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290), Rect2(3570, 725, 410, 205),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
 	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
 	Rect2(1650, 742, 1910, 170), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
@@ -27,7 +32,12 @@ static func ukuran() -> Vector2:
 
 ## Trotoar dan median 15 cm di atas aspal.
 static func tinggi(p: Vector2) -> float:
-	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) else 0.15
+	return 0.0 if (p.y > 450 and p.y < 730) or (p.y > 925 and p.y < 1205) or (p.x > MEDIAN_HABIS and p.y > 450 and p.y < 1205) else 0.15
+
+## Tinggi jalan layang dalam meter: melengkung halus 20 m, lalu menanjak tetap 8 persen.
+static func tinggi_layang(x: float) -> float:
+	var d := maxf(x - LAYANG, 0.0) / METER
+	return 0.002 * d * d if d < 20.0 else 0.8 + 0.08 * (d - 20.0)
 
 ## Di aspal, di luar zebra cross.
 static func menyeberang_liar(p: Vector2) -> bool:

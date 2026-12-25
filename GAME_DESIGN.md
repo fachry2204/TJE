@@ -236,7 +236,7 @@ Enam cabang. Harga masih **draf** dan akan diseimbangkan setelah pelayanan bisa 
 
 ## 7. Dunia dan suasana
 
-**Area main:** halte di median, dua arah jalan, zebra cross, deretan ruko, warung Mpok Leha, gerbang kampus, gang rumah Raka.
+**Area main:** halte di median, dua arah jalan, zebra cross, deretan ruko, warung Mpok Leha, gerbang kampus, gang rumah Raka. Di timur ruko, busway naik ke jalan layang khusus bus (tidak bisa dimasuki pemain).
 
 **Supaya terasa nyata:**
 - Pagi keemasan, siang terik, sore jingga, malam dengan lampu toko dan pantulan aspal basah.

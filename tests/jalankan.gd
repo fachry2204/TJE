@@ -193,6 +193,16 @@ func _init() -> void:
 	cek(DataGame.nilai("jalanan", "biaya_rs/mobil") == 1000000 and DataGame.nilai("jalanan", "biaya_rs/motor") == 500000, "biaya rumah sakit: mobil 1 juta, motor 500 ribu")
 	lalin.free()
 
+	print("Jalan layang")
+	var rapat := false
+	var nyangkut := false
+	for x in range(3300, 5200, 20):
+		var bus_y := Lalin.y_di("bus", 2, x)
+		rapat = rapat or Lalin.y_di("mobil", 2, x) - 36 < 582 + 17 or Lalin.y_di("mobil", 3, x) + 36 > 1072 - 17 or Lalin.y_di("bus", 3, x) - bus_y < 100
+		nyangkut = nyangkut or (x >= Lahan.LAYANG and (bus_y - 50 < Lahan.LAYANG_Y.x + 12 or Lalin.y_di("mobil", 2, x) + 36 > Lahan.LAYANG_Y.x))
+	cek(not rapat and not nyangkut, "bus masuk jalan layang, mobil menepi, tidak saling serempet")
+	cek(Lahan.tinggi_layang(3900) == 0 and Lahan.tinggi_layang(5200) > 1.5 and Lahan.tinggi(Vector2(3800, 830)) == 0, "jalan layang menanjak setelah ruko")
+
 	print("Pejalan kaki")
 	var pj := Pejalan.new()
 	pj.siapkan(1570)

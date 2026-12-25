@@ -10,13 +10,17 @@ const LAJUR := [
 	{"y": 990.0, "arah": -1, "isi": ["bus", "mobil", "bus", "mobil", "mobil", "bus", "mobil"], "laju": 140.0},
 	{"y": 1072.0, "arah": -1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
 	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
-const LUAR := 1200.0  ## kendaraan muncul dan hilang sejauh ini di luar batas main
+const LUAR := 2000.0  ## kendaraan muncul dan hilang sejauh ini di luar batas main
 const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
 const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
 const BADAN := 10.0  ## setengah lebar orang
 const PELAN := 60.0  ## di bawah laju ini kendaraan masih sempat berhenti, di atasnya bisa menabrak
 const HALTE_X := 760.0
 const LAMA_BERHENTI := 5.0
+
+## Di timur ruko, bus masuk ke jalan layang di tengah dan mobil di lajur yang sama menepi ke jalan biasa.
+const TENGAH := 827.5
+const GESER := {"bus": 70.5, "mobil": 191.5}  ## jarak dari TENGAH setelah pindah
 
 signal marah(k: Kendaraan)
 signal menabrak(k: Kendaraan)
@@ -65,6 +69,23 @@ func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Armada:
 	g.rotation.y = 0.0 if l["arah"] > 0 else PI
 	return g
 
+## Roda depan dan belakang sama-sama mengikuti lajur, jadi badan ikut berbelok dan menanjak.
+func _letakkan(k: Kendaraan, i: int, x: float) -> void:
+	var g := k.gambar
+	g.position.x = x / Lahan.METER
+	if (i != 2 and i != 3) or x < Lahan.MEDIAN_HABIS - 300:
+		g.rotation.z = 0.0
+		return
+	var p: float = PANJANG[k.jenis] * 0.35
+	var titik := func(px: float) -> Vector3:
+		return Vector3(px / Lahan.METER, Lahan.tinggi_layang(px) if k.jenis == "bus" else 0.0, y_di(k.jenis, i, px) / Lahan.METER)
+	var a: Vector3 = titik.call(x - p)
+	var b: Vector3 = titik.call(x + p)
+	var arah := (b - a).normalized()
+	var timur: bool = LAJUR[i]["arah"] > 0
+	g.position = (a + b) / 2
+	g.rotation = Vector3(0, atan2(-arah.z, arah.x) + (0.0 if timur else PI), asin(arah.y) * (1 if timur else -1))
+
 ## 1 = bus sisi utara sedang berhenti di halte, -1 = sisi selatan, 0 = tidak ada.
 func bus_di_halte() -> int:
 	for i in LAJUR.size():
@@ -82,7 +103,13 @@ func di_titik(p: Vector2) -> Kendaraan:
 	return null
 
 func _kena(k: Kendaraan, i: int, p: Vector2) -> bool:
-	return absf(p.y - LAJUR[i]["y"]) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < PANJANG[k.jenis] / 2 + BADAN
+	return absf(p.y - y_di(k.jenis, i, p.x)) < LEBAR[k.jenis] / 2 + BADAN and absf(p.x - x_dari(k.s, LAJUR[i]["arah"])) < PANJANG[k.jenis] / 2 + BADAN
+
+static func y_di(jenis: String, i: int, x: float) -> float:
+	var y: float = LAJUR[i]["y"]
+	if i != 2 and i != 3:
+		return y
+	return lerpf(y, TENGAH + GESER[jenis] * (-1 if i == 2 else 1), smoothstep(Lahan.MEDIAN_HABIS, Lahan.LAYANG - 20, x))
 
 static func x_dari(s: float, arah: int) -> float:
 	return s if arah > 0 else Lahan.LEBAR_DUNIA - s
@@ -117,7 +144,7 @@ func maju(delta: float, raka: Vector2) -> void:
 				if liar and ke_raka > 0 and ke_raka < 420 and (raka.y < 800) == (arah > 0) and k.jeda_marah <= 0:
 					k.jeda_marah = randf_range(3.0, 5.0)
 					marah.emit(k)
-				if ke_raka < 420 and absf(raka.y - LAJUR[i]["y"]) < LEBAR[k.jenis] / 2 + BADAN:
+				if ke_raka < 420 and absf(raka.y - y_di(k.jenis, i, raka.x)) < LEBAR[k.jenis] / 2 + BADAN:
 					if not liar or k.laju <= PELAN:
 						ruang = minf(ruang, ke_raka - 14)
 					else:
@@ -138,6 +165,6 @@ func maju(delta: float, raka: Vector2) -> void:
 			isi.append(k)
 		for k: Kendaraan in isi:
 			if k.gambar:
-				k.gambar.position.x = x_dari(k.s, arah) / Lahan.METER
+				_letakkan(k, i, x_dari(k.s, arah))
 	if korban_dari:
 		menabrak.emit(korban_dari)
