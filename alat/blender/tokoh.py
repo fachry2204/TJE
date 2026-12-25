@@ -384,7 +384,7 @@ class Pembuat:
             o.parent = s.rig; o.modifiers.new("Armature", "ARMATURE").object = s.rig
             for nama, geser in s.morf.get(o.name, {}).items():
                 if not o.data.shape_keys: o.shape_key_add(name="Basis")
-                o.shape_key_add(name=nama).data.foreach_set("co", (p + geser).ravel())
+                q = o.shape_key_add(name=nama); q.data.foreach_set("co", (p + geser).ravel()); q.value = 0  # bawaan 1 membuat semua ekspresi aktif
         s.rig.name = "Human.rig"; bpy.data.objects.remove(s.h)
         if s.nama == "raka":
             for k in M.KLIP: M.gerak(s.rig, k)
