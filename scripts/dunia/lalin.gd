@@ -4,13 +4,14 @@ extends Node
 ## Jalur kiri: sisi utara ke timur, sisi selatan ke barat. Bus memakai lajur di samping median.
 
 const LAJUR := [
-	{"y": 510.0, "arah": 1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0},
-	{"y": 582.0, "arah": 1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
-	{"y": 665.0, "arah": 1, "isi": ["bus", "mobil", "mobil", "bus", "mobil", "bus", "mobil"], "laju": 140.0},
-	{"y": 990.0, "arah": -1, "isi": ["bus", "mobil", "bus", "mobil", "mobil", "bus", "mobil"], "laju": 140.0},
-	{"y": 1072.0, "arah": -1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
-	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
-const LUAR := 2000.0  ## kendaraan muncul dan hilang sejauh ini di luar batas main
+	{"y": 510.0, "arah": 1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0},
+	{"y": 582.0, "arah": 1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
+	{"y": 665.0, "arah": 1, "isi": ["bus", "mobil", "mobil", "bus", "mobil", "bus", "mobil", "mobil"], "laju": 140.0},
+	{"y": 990.0, "arah": -1, "isi": ["bus", "mobil", "bus", "mobil", "mobil", "bus", "mobil", "mobil"], "laju": 140.0},
+	{"y": 1072.0, "arah": -1, "isi": ["motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor", "motor"], "laju": 205.0},
+	{"y": 1145.0, "arah": -1, "isi": ["mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil", "mobil"], "laju": 150.0}]
+## Kendaraan muncul dan hilang sejauh ini di luar batas main; di timur lebih jauh supaya bus sempat naik jalan layang.
+const LUAR := {-1: 2000.0, 1: 3500.0}
 const PANJANG := {"bus": 480.0, "mobil": 176.0, "motor": 84.0}
 const LEBAR := {"bus": 100.0, "mobil": 72.0, "motor": 34.0}
 const BADAN := 10.0  ## setengah lebar orang
@@ -42,13 +43,14 @@ func siapkan(induk: Node3D = null) -> void:
 	var bus_ke := 0
 	for l: Dictionary in LAJUR:
 		var isi: Array[Kendaraan] = []
-		var s := Lahan.LEBAR_DUNIA + LUAR - randf_range(100, 500)
+		var s: float = Lahan.LEBAR_DUNIA + LUAR[l["arah"]] - randf_range(100, 500)
+		var jarak: float = (Lahan.LEBAR_DUNIA + LUAR[1] + LUAR[-1]) / l["isi"].size()  # merata, supaya jalan tidak kosong lama
 		for jenis: String in l["isi"]:
 			var k := Kendaraan.new()
 			k.jenis = jenis
 			k.s = s
 			k.laju = l["laju"]
-			s -= PANJANG[jenis] + randf_range(330, 640)
+			s -= jarak * randf_range(0.7, 1.3)
 			if induk:
 				k.gambar = _gambar(k, bus_ke, l)
 				induk.add_child(k.gambar)
@@ -72,9 +74,10 @@ func _gambar(k: Kendaraan, bus_ke: int, l: Dictionary) -> Armada:
 ## Roda depan dan belakang sama-sama mengikuti lajur, jadi badan ikut berbelok dan menanjak.
 func _letakkan(k: Kendaraan, i: int, x: float) -> void:
 	var g := k.gambar
-	g.position.x = x / Lahan.METER
 	if (i != 2 and i != 3) or x < Lahan.MEDIAN_HABIS - 300:
-		g.rotation.z = 0.0
+		# Semua disetel ulang: kendaraan daur ulang masih membawa tinggi dan arah dari jalan layang.
+		g.position = Vector3(x, 0, LAJUR[i]["y"]) / Lahan.METER
+		g.rotation = Vector3(0, 0.0 if LAJUR[i]["arah"] > 0 else PI, 0)
 		return
 	var p: float = PANJANG[k.jenis] * 0.35
 	var titik := func(px: float) -> Vector3:
@@ -93,6 +96,25 @@ func bus_di_halte() -> int:
 			if k.jenis == "bus" and k.henti > 0:
 				return LAJUR[i]["arah"]
 	return 0
+
+## Kotak badan bus dan mobil di sekitar titik ini, untuk dihindari kamera.
+func badan_dekat(p: Vector3) -> Array[AABB]:
+	var hasil: Array[AABB] = []
+	for l in lajur:
+		for k: Kendaraan in l:
+			if k.jenis != "motor" and k.gambar.position.distance_squared_to(p) < 170:
+				hasil.append(_kotak(k).grow(0.3))
+	return hasil
+
+## Kendaraan yang tetap mengenai kamera disembunyikan sebentar, supaya bagian dalamnya tidak terlihat.
+func buka_pandangan(kamera: Vector3) -> void:
+	for l in lajur:
+		for k: Kendaraan in l:
+			k.gambar.visible = not _kotak(k).grow(0.1).has_point(kamera)
+
+static func _kotak(k: Kendaraan) -> AABB:
+	var u := Vector3(PANJANG[k.jenis] / Lahan.METER, 3.4 if k.jenis == "bus" else 1.9, LEBAR[k.jenis] / Lahan.METER)
+	return AABB(k.gambar.position - Vector3(u.x / 2, 0, u.z / 2), u)
 
 ## Badan kendaraan yang menempati titik ini.
 func di_titik(p: Vector2) -> Kendaraan:
@@ -158,9 +180,9 @@ func maju(delta: float, raka: Vector2) -> void:
 				korban_dari = k
 			if k.gambar:
 				k.gambar.jalan(maju_s / Lahan.METER, k.laju / Lahan.METER, delta)
-		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR:
+		if isi[0].s > Lahan.LEBAR_DUNIA + LUAR[arah]:
 			var k: Kendaraan = isi.pop_front()
-			k.s = minf(-LUAR, isi[-1].s - PANJANG[isi[-1].jenis] / 2 - PANJANG[k.jenis] / 2 - randf_range(120, 420))
+			k.s = minf(-LUAR[-arah], isi[-1].s - PANJANG[isi[-1].jenis] / 2 - PANJANG[k.jenis] / 2 - randf_range(120, 420))
 			k.henti = -1.0
 			isi.append(k)
 		for k: Kendaraan in isi:

@@ -10,15 +10,15 @@ const RATNA := Vector2(2085, 825)
 const BAHAN := Vector2(1732, 893)
 const ZEBRA := Rect2(2010, 440, 110, 775)
 
-## Jalan layang khusus busway di timur deret ruko: median habis di MEDIAN_HABIS, tanjakan mulai di LAYANG.
-const MEDIAN_HABIS := 3560.0
-const LAYANG := 4000.0
+## Jalan layang khusus busway, sekitar 60 m di timur deret ruko: median habis di MEDIAN_HABIS, tanjakan mulai di LAYANG.
+const MEDIAN_HABIS := 5560.0
+const LAYANG := 6000.0
 const LAYANG_Y := Vector2(690, 965)
 
 const JALUR: Array[Rect2] = [
-	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290), Rect2(3570, 725, 410, 205),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
+	Rect2(20, 435, 3960, 295), Rect2(20, 925, 3960, 290),  # aspal: boleh diseberangi di mana saja, risikonya di Lalin
 	Rect2(20, 385, 3960, 50), Rect2(2500, 330, 1480, 60), Rect2(2712, 72, 926, 260), Rect2(1522, 215, 96, 175), Rect2(2010, 420, 110, 330),
-	Rect2(1650, 742, 1910, 170), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
+	Rect2(1650, 725, 2330, 205), Rect2(2010, 900, 110, 320), Rect2(20, 1214, 3960, 66), Rect2(2210, 1270, 180, 120)]
 ## Halaman ruko yang mundur, dari toko roti sampai jus buah: [x, y] mobil parkir dan meja warkop.
 const PARKIR: Array[Vector2] = [Vector2(2765, 195), Vector2(2865, 195), Vector2(2965, 195), Vector2(3065, 195), Vector2(3520, 195), Vector2(3605, 195)]
 const MEJA: Array[Vector2] = [Vector2(3226, 170), Vector2(3290, 170), Vector2(3354, 170)]

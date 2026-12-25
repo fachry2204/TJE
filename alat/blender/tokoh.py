@@ -392,7 +392,7 @@ class Pembuat:
             bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in isi]; bpy.context.view_layer.objects.active = isi[0]
             if len(isi) > 1: bpy.ops.object.join()
             isi[0].name = k; isi[0].data.name = k
-            if k in JATAH: ringankan(isi[0], JATAH[k])
+            if k in JATAH: ringankan(isi[0], 16000 if k == "kain" and "hijab" in s.t else JATAH[k])  # kerudung dan celemek tipis berlapis, mudah pecah
 
     def selesai(s, berkas):
         semua_v, semua_f, n0 = [], [], 0

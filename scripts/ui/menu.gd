@@ -2,15 +2,8 @@ extends Control
 ## Menu awal dan keterangan bahwa ceritanya fiktif.
 
 var _yakin := false
-var _lalin := Lalin.new()
-var _waktu := 0.0
-var _suara: SuaraKota
 
 func _ready() -> void:
-	_lalin.siapkan($Kota)
-	($Kota as Kota).set_jam(9.0)
-	_suara = SuaraKota.new(_lalin)
-	add_child(_suara)
 	var kolom := VBoxContainer.new()
 	kolom.add_theme_constant_override("separation", 12)
 	kolom.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
@@ -47,17 +40,6 @@ func _ready() -> void:
 	ket.offset_top = -46
 	add_child(ket)
 
-## Kamera menyusuri jalan pelan-pelan, dari halte ke deretan ruko lalu balik lagi.
-func _process(delta: float) -> void:
-	_waktu += delta
-	_lalin.maju(minf(delta, 0.05), Vector2.ZERO)
-	var x := lerpf(17.0, 76.0, (1.0 - cos(_waktu * 0.035)) / 2)
-	($Kamera as Camera3D).look_at_from_position(Vector3(x - 3, 6.2, 37), Vector3(x + 1, 3.0, 18))
-	_suara.perbarui(delta, ($Kamera as Camera3D).position + Vector3(0, -3, -8), 9.0)
-
-func _exit_tree() -> void:
-	_lalin.free()
-
 func _notification(apa: int) -> void:
 	if apa == NOTIFICATION_WM_GO_BACK_REQUEST:
 		get_tree().quit()
@@ -72,4 +54,8 @@ func _buat_tokoh() -> void:
 
 func _mulai(baru: bool) -> void:
 	Simpanan.mulai_baru = baru
+	# Tulisan harus sempat tampil sebelum kota dibangun; sesudah itu TiraiMuat di Dunia yang meneruskan.
+	add_child(TiraiMuat.layar(0.05))
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().change_scene_to_file("res://scenes/dunia/dunia.tscn")

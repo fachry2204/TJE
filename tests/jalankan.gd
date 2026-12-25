@@ -147,6 +147,7 @@ func _init() -> void:
 	print("Jalan kaki")
 	cek(Lahan.bisa_diinjak(Vector2(2060, 520), []), "zebra cross bisa dilewati")
 	cek(Lahan.bisa_diinjak(Vector2(2600, 520), []) and Lahan.menyeberang_liar(Vector2(2600, 520)) and not Lahan.menyeberang_liar(Vector2(2060, 520)), "aspal di luar zebra bisa, tapi dihitung liar")
+	cek(range(700, 960, 4).all(func(y: int) -> bool: return Lahan.bisa_diinjak(Vector2(2900, y), [])), "dari median bisa turun ke kedua sisi jalan")
 	cek(not Lahan.bisa_diinjak(Vector2(1735, 380), []), "warung tidak bisa ditembus")
 	cek(Lahan.JAJAN.values().all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p, [])) and Lahan.MEJA.all(func(p: Vector2) -> bool: return Lahan.bisa_diinjak(p + Lahan.KURSI, [])), "semua penjual dan kursi warkop bisa didatangi")
 	cek(not Lahan.bisa_diinjak(Lahan.PARKIR[0], []), "mobil parkir tidak bisa ditembus")
@@ -191,17 +192,26 @@ func _init() -> void:
 				break
 	cek(kejadian["marah"] >= 3 and kejadian["motor"] == 1 and kejadian["mobil"] + kejadian["bus"] == 2, "diam di aspal: diklakson, lalu tertabrak motor dan mobil")
 	cek(DataGame.nilai("jalanan", "biaya_rs/mobil") == 1000000 and DataGame.nilai("jalanan", "biaya_rs/motor") == 500000, "biaya rumah sakit: mobil 1 juta, motor 500 ribu")
-	lalin.free()
 
 	print("Jalan layang")
 	var rapat := false
 	var nyangkut := false
-	for x in range(3300, 5200, 20):
+	for x in range(int(Lahan.MEDIAN_HABIS) - 260, int(Lahan.LAYANG) + 1200, 20):
 		var bus_y := Lalin.y_di("bus", 2, x)
 		rapat = rapat or Lalin.y_di("mobil", 2, x) - 36 < 582 + 17 or Lalin.y_di("mobil", 3, x) + 36 > 1072 - 17 or Lalin.y_di("bus", 3, x) - bus_y < 100
 		nyangkut = nyangkut or (x >= Lahan.LAYANG and (bus_y - 50 < Lahan.LAYANG_Y.x + 12 or Lalin.y_di("mobil", 2, x) + 36 > Lahan.LAYANG_Y.x))
 	cek(not rapat and not nyangkut, "bus masuk jalan layang, mobil menepi, tidak saling serempet")
-	cek(Lahan.tinggi_layang(3900) == 0 and Lahan.tinggi_layang(5200) > 1.5 and Lahan.tinggi(Vector2(3800, 830)) == 0, "jalan layang menanjak setelah ruko")
+	var bus := Lalin.Kendaraan.new()
+	bus.jenis = "bus"
+	bus.gambar = Armada.bus("byd")
+	lalin._letakkan(bus, 2, Lahan.LAYANG + 1500)
+	var di_atas := bus.gambar.position.y
+	lalin._letakkan(bus, 2, -2000)
+	cek(di_atas > 1.5 and bus.gambar.position.y == 0 and is_equal_approx(bus.gambar.position.z, 665 / Lahan.METER) and bus.gambar.rotation == Vector3.ZERO, "bus dari jalan layang turun lagi saat dipakai ulang")
+	cek(Lalin._kotak(bus).has_point(bus.gambar.position + Vector3(5, 2, 1)) and not Lalin._kotak(bus).has_point(bus.gambar.position + Vector3(0, 2, 2)), "kamera mengenali badan bus")
+	bus.gambar.free()
+	lalin.free()
+	cek(Lahan.tinggi_layang(Lahan.LAYANG - 100) == 0 and Lahan.tinggi_layang(Lahan.LAYANG + 1200) > 1.5 and Lahan.tinggi(Vector2(Lahan.LAYANG - 200, 830)) == 0, "jalan layang menanjak setelah ruko")
 
 	print("Pejalan kaki")
 	var pj := Pejalan.new()

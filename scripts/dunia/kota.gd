@@ -238,7 +238,7 @@ func set_jam(jam: float) -> void:
 
 func _tanah() -> void:
 	const A := -3600.0
-	const B := 7600.0
+	const B := 9600.0
 	var aspal := Perakit.new()
 	var paving := Perakit.new()
 	var beton := Perakit.new()
@@ -255,10 +255,10 @@ func _tanah() -> void:
 			var yy := _acak.randf_range(y[0] + 12, y[1] - 60)
 			var g := _acak.randf_range(0.55, 0.85)
 			datar.call(aspal, x, x + _acak.randf_range(50, 260), yy, yy + _acak.randf_range(24, 56), 0.003 + i * 0.0001, Color(g, g, g))
-		for x in range(-1200, 5200, 100):
+		for x in range(-1200, 7200, 100):
 			datar.call(cat, x, x + 50, (y[0] + y[1]) / 2.0 - 2, (y[0] + y[1]) / 2.0 + 2, 0.008, Color("dcdad0"))
 		for g: float in [y[0] + 8, y[1] - 11]:
-			datar.call(cat, -1200, Lahan.MEDIAN_HABIS if g > 700 and g < 940 else 5200.0, g, g + 3, 0.008, Color("d8d6cc"))
+			datar.call(cat, -1200, Lahan.MEDIAN_HABIS if g > 700 and g < 940 else 7200.0, g, g + 3, 0.008, Color("d8d6cc"))
 		for i in 12:
 			var yy: float = y[0] + 12 + i * 21.8
 			datar.call(cat, 2010, 2120, yy, yy + 12, 0.009, Color("e6e4da"))
@@ -268,14 +268,14 @@ func _tanah() -> void:
 	datar.call(paving, A, 2500, 372, 450, 0.15)
 	datar.call(paving, 3560, B, 372, 450, 0.15)
 	datar.call(beton, 2500, 3560, 340, 450, 0.15, Color("d8cdb8"))
-	datar.call(beton, 660, 7600, -900, 372, 0.13)
+	datar.call(beton, 660, B, -900, 372, 0.13)
 	datar.call(beton, 2700, 3650, 60, 341, 0.15, Color("c9c2b4"))
 	datar.call(rumput, A, 150, -900, 372, 0.15)
 	datar.call(beton, 150, 370, -900, 372, 0.15)
 	datar.call(rumput, 370, 660, -900, 372, 0.15)
 	datar.call(rumput, A, 200, 730, 925, 0.15)
 	datar.call(beton, 200, 1650, 730, 925, 0.15)
-	datar.call(tanah, 1650, 3560, 730, 925, 0.15)
+	datar.call(tanah, 1650, Lahan.MEDIAN_HABIS, 730, 925, 0.15)
 	datar.call(paving, 1990, 2140, 730, 925, 0.156)
 	datar.call(aspal, Lahan.MEDIAN_HABIS, B, 730, 925, 0.0)
 	datar.call(cat, 1650, 2010, 772, 784, 0.158, Color("e0ac2c"))
@@ -290,12 +290,12 @@ func _tanah() -> void:
 	# kanstin beton bercat hitam putih, tiap potong satu meter
 	for y: float in [447, 733, 928, 1202]:
 		var tengah := y > 700 and y < 1000
-		for i in (139 if tengah else 200):
+		for i in (189 if tengah else 200):
 			cat.kotak(di(i * 40 - 1980, y, -0.02), Vector3(0.985, 0.2, 0.16), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
 		cat.kotak(di(-3000, y, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
 		if tengah:
 			continue
-		cat.kotak(di(7000, y, -0.02), Vector3(50, 0.19, 0.16), Color("a9a69c"))
+		cat.kotak(di(7800, y, -0.02), Vector3(90, 0.19, 0.16), Color("a9a69c"))
 	for i in 5:
 		cat.kotak(di(Lahan.MEDIAN_HABIS, 749.5 + i * 39, -0.02), Vector3(0.16, 0.2, 0.96), Color("d9d7cd") if i % 2 else Color("2b2c2e"))
 	# tutup gorong-gorong dan genangan sisa hujan
@@ -380,7 +380,7 @@ func _kantor() -> void:
 func _layang() -> void:
 	const HIJAU := Color("1f8a5b")
 	const KUNING := Color("d9b32c")
-	const UJUNG := 7600.0
+	const UJUNG := 9600.0
 	var y0 := Lahan.LAYANG_Y.x
 	var y1 := Lahan.LAYANG_Y.y
 	var jalan := Perakit.new()
@@ -869,7 +869,7 @@ func _jalanan() -> void:
 	_tanam("semak", semak)
 	var rumput: Array[Transform3D] = []
 	for i in (250 if ringan() else 700):
-		var petak: Array = [[-400, 200, 740, 915], [1660, 3560, 738, 760], [1660, 3560, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, 3560, 740, 920]][i % 7]
+		var petak: Array = [[-400, 200, 740, 915], [1660, Lahan.MEDIAN_HABIS, 738, 760], [1660, Lahan.MEDIAN_HABIS, 900, 920], [0, 150, 40, 365], [380, 650, 40, 325], [0, 4000, 1294, 1312], [2160, Lahan.MEDIAN_HABIS, 740, 920]][i % 7]
 		var x := _acak.randf_range(petak[0], petak[1])
 		if x < 1990 or x > 2140:
 			rumput.append(_letak(x, _acak.randf_range(petak[2], petak[3]), _acak.randf_range(0.35, 0.9), 0.14))

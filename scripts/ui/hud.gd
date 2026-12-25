@@ -28,8 +28,8 @@ var _akar := Control.new()
 
 var _dialog := PanelContainer.new()
 var _wajah := TextureRect.new()
-var _nama := Gaya.tulisan("", 22, Gaya.ORANYE, true)
-var _isi := Gaya.tulisan("", 24)
+var _nama := Gaya.tulisan("", 18, Gaya.ORANYE, true)
+var _isi := Gaya.tulisan("", 18)
 var _lapis := ColorRect.new()
 
 var _dialog_aktif := false
@@ -117,20 +117,20 @@ func _buat_dialog() -> void:
 	_lapis.color = Color(0, 0, 0, 0.25)
 	_lapis.visible = false
 	add_child(_lapis)
-	_dialog.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.97), 14, 18))
+	_dialog.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 12, 10))
 	_dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_dialog.custom_minimum_size = Vector2(900, 180)
+	_dialog.custom_minimum_size = Vector2(560, 0)
 	_dialog.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_dialog.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_dialog.offset_bottom = -28
 	_dialog.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dialog.visible = false
 	var baris := HBoxContainer.new()
-	baris.add_theme_constant_override("separation", 22)
+	baris.add_theme_constant_override("separation", 14)
 	var bingkai := PanelContainer.new()
 	bingkai.add_theme_stylebox_override("panel", Gaya.kotak(Color("c9a26b"), 10, 0))
 	bingkai.clip_contents = true
-	_wajah.custom_minimum_size = Vector2(144, 144)
+	_wajah.custom_minimum_size = Vector2(76, 76)
 	_wajah.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_wajah.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bingkai.add_child(_wajah)
@@ -139,11 +139,13 @@ func _buat_dialog() -> void:
 	kolom.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_isi.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_isi.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	kolom.add_child(_nama)
+	kolom.add_theme_constant_override("separation", 2)
+	var atas := HBoxContainer.new()
+	_nama.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	atas.add_child(_nama)
+	atas.add_child(Gaya.tulisan("Lanjut: F atau ketuk layar", 13, Color("a89c88")))
+	kolom.add_child(atas)
 	kolom.add_child(_isi)
-	var lanjut := Gaya.tulisan("Lanjut: F atau ketuk layar", 15, Color("a89c88"))
-	lanjut.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	kolom.add_child(lanjut)
 	baris.add_child(kolom)
 	_dialog.add_child(baris)
 	add_child(_dialog)

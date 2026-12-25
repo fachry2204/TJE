@@ -36,6 +36,8 @@ static func _ambil_gerak() -> AnimationLibrary:
 			_turunkan_bahu(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0])
 		for n: String in ["diam", "tunggu", "ngobrol"]:
 			_tegakkan(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0])
+		for n in _gerak.get_animation_list():
+			_luruskan_tangan(_gerak.get_animation(n), asal.find_children("*", "Skeleton3D")[0], n)
 		asal.free()
 	return _gerak
 
@@ -59,6 +61,46 @@ static func _turunkan_bahu(a: Animation, t: Skeleton3D) -> void:
 			a.track_set_key_value(lengan, k, q.slerp(asli, 0.85).inverse() * q * a.track_get_key_value(lengan, k))
 		for k in a.track_get_key_count(bahu):
 			a.track_set_key_value(bahu, k, (a.track_get_key_value(bahu, k) as Quaternion).slerp(asli, 0.85))
+
+## Rekaman dan bentuk dasar tokoh menekuk siku, pergelangan, dan jari. Lengan dibuat menggantung dekat badan;
+## saat jalan dan lari berayun berlawanan dengan kaki di sisi yang sama.
+static func _luruskan_tangan(a: Animation, t: Skeleton3D, gerak: String) -> void:
+	var ayun: float = {"diam": 0.0, "jalan": 0.55, "lari": 0.75}.get(gerak, -1.0)
+	for i in a.get_track_count():
+		var nama := a.track_get_path(i).get_concatenated_subnames()
+		var sisi := "Left" if nama.begins_with("Left") else "Right"
+		var bagian := nama.trim_prefix(sisi)
+		var lengan: bool = ayun >= 0 and bagian in ["Arm", "ForeArm", "Hand"]
+		if a.track_get_type(i) != Animation.TYPE_ROTATION_3D or not (lengan or bagian in ["Hand", "FingerBase", "HandFinger1"]):
+			continue
+		var b := t.find_bone(nama)
+		var seberang := "RightUpLeg" if sisi == "Left" else "LeftUpLeg"
+		for k in a.track_get_key_count(i):
+			var tuju := t.get_bone_rest(b).basis.get_rotation_quaternion()
+			if lengan:
+				var maju := (_maju_paha(a, t, seberang, a.track_get_key_time(i, k)) - 0.15) * ayun if ayun > 0 else 0.0
+				tuju = _menggantung(t, t.get_bone_parent(b), maju, gerak == "lari").inverse() * _menggantung(t, b, maju, gerak == "lari")
+			a.track_set_key_value(i, k, (a.track_get_key_value(i, k) as Quaternion).slerp(tuju, 0.95 if lengan else 0.75))
+
+## Seberapa jauh paha terayun ke depan pada saat `w`.
+static func _maju_paha(a: Animation, t: Skeleton3D, paha: String, w: float) -> float:
+	for i in a.get_track_count():
+		if a.track_get_type(i) == Animation.TYPE_ROTATION_3D and a.track_get_path(i).get_concatenated_subnames() == paha:
+			var induk := t.get_bone_global_rest(t.get_bone_parent(t.find_bone(paha))).basis.get_rotation_quaternion()
+			return (induk * a.rotation_track_interpolate(i, w) * Vector3.UP).z
+	return 0.0
+
+## Arah tulang di ruang tokoh saat lengan menggantung dan terayun `maju`; tulang lain memakai bentuk dasarnya.
+static func _menggantung(t: Skeleton3D, b: int, maju: float, lari: bool) -> Quaternion:
+	var dasar := t.get_bone_global_rest(b).basis
+	var arah := Vector3.ZERO
+	match t.get_bone_name(b).trim_prefix("Left").trim_prefix("Right"):
+		"Arm": arah = Vector3(0.2, -1, maju - 0.04)
+		"ForeArm": arah = Vector3(0.06, -1, maju + 0.2 + maxf(maju, 0) * 0.5) if not lari else Vector3(-0.15, -0.3, 1)
+		"Hand": arah = Vector3(0.02, -1, maju + 0.16 + maxf(maju, 0) * 0.5) if not lari else Vector3(-0.15, -0.2, 1)
+		_: return dasar.get_rotation_quaternion()
+	arah.x *= signf(t.get_bone_global_rest(b).origin.x)
+	return Quaternion(dasar.y.normalized(), arah.normalized()) * dasar.get_rotation_quaternion()
 
 ## Rekaman orang berdiri aslinya miring dan menunduk. Badan diluruskan, dihadapkan ke depan, dan ditaruh di tengah.
 static func _tegakkan(a: Animation, t: Skeleton3D) -> void:

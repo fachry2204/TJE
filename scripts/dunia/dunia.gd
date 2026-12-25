@@ -93,6 +93,8 @@ func _ready() -> void:
 	kota.set_jam(keadaan.menit / 60.0)
 	_acak.randomize()
 	_susun_tamu()
+	if Kota.ringan():
+		add_child(TiraiMuat.new(self))
 	if not keadaan.sudah_mulai:
 		hud.toast("Jam %s. Pak Dirman nunggu di median, dekat zebra cross." % keadaan.jam_teks())
 
@@ -233,10 +235,15 @@ func _atur_kamera(delta: float) -> void:
 	var arah := Vector3(sin(putar) * cos(miring), sin(miring), cos(putar) * cos(miring))
 	var bebas := 0.9
 	var bahu := arah.cross(Vector3.UP).normalized() * -0.35
-	while bebas < JARAK_KAMERA and not Kota.tertutup(_pandang + bahu + arah * (bebas + 0.35)):
+	var badan := lalin.badan_dekat(_pandang)
+	while bebas < JARAK_KAMERA:
+		var titik := _pandang + bahu + arah * (bebas + 0.35)
+		if Kota.tertutup(titik) or badan.any(func(b: AABB) -> bool: return b.has_point(titik)):
+			break
 		bebas += 0.15
 	_jarak = bebas if bebas < _jarak else lerpf(_jarak, bebas, minf(delta * 4, 1))
 	kamera.look_at_from_position(_pandang + arah * _jarak + bahu, _pandang + bahu)
+	lalin.buka_pandangan(kamera.position)
 
 # ---------- Menyeberang sembarangan ----------
 
