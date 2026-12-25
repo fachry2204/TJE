@@ -11,6 +11,9 @@ var pejalan := Pejalan.new()
 var antrean := Antrean.new()
 var preman := Preman.new()
 var _tamu_tampil: Array[Orang] = []
+var _tamu_jalan: Array = []  ## keliling tiap tamu, bentuknya sama dengan Halte._patroli
+## Dua sisi peron saja, supaya selalu dekat pintu bus saat pulang.
+static var RUTE_TAMU: Array[Vector2] = Halte.KELILING.slice(1, 7)
 var _tamu_kini := ""  ## tamu yang sedang tampil; yang sama tidak dipasang ulang
 var _acak := RandomNumberGenerator.new()
 var posisi := Vector2.ZERO
@@ -618,6 +621,7 @@ func _susun_tamu() -> void:
 func _tampilkan_tamu() -> void:
 	var dasar := int(keadaan.tingkat()["penumpang"])
 	keadaan.pengali_tamu = tamu.pengali()
+	antrean.tamu = tamu.hadir.map(func(i: int) -> String: return tamu.nama([i]))
 	antrean.atur_jumlah(tamu.penumpang(dasar), dasar, int(keadaan.menunggu))
 	var kini := str(keadaan.level_halte, tamu.hadir)
 	if kini == _tamu_kini:
@@ -626,23 +630,35 @@ func _tampilkan_tamu() -> void:
 	for o in _tamu_tampil:
 		o.queue_free()
 	_tamu_tampil.clear()
+	_tamu_jalan.clear()
 	for i in tamu.hadir.size():
-		var o := Orang.new(DataGame.ambil("tamu")["tokoh"][tamu.hadir[i]]["model"], "tunggu")
+		var o := Orang.new(DataGame.ambil("tamu")["tokoh"][tamu.hadir[i]]["model"], "ngobrol")
 		o.position = Vector3(Lalin.HALTE_X / Lahan.METER + (i - 2) * 0.5, Halte.lantai(keadaan.level_halte) + 0.02, 18.75 if tamu.dari_utara else 22.6)
 		o.rotation.y = 0.0 if tamu.dari_utara else PI
 		benda.add_child(o)
 		_tamu_tampil.append(o)
+		_tamu_jalan.append([o, (i + (1 if tamu.dari_utara else 4)) % RUTE_TAMU.size(), 1.1, 0.0])
 
 func _urus_tamu(delta: float) -> void:
-	# Tamu masuk dari pintu bus ke tengah halte, lalu menyapa.
-	for i in _tamu_tampil.size():
-		var tuju := Vector3(Lalin.HALTE_X / Lahan.METER + (i - (_tamu_tampil.size() - 1) / 2.0) * 1.1, Halte.lantai(keadaan.level_halte) + 0.02, 20.7)
-		var o := _tamu_tampil[i]
-		var dulu := o.position
-		o.position = dulu.move_toward(tuju, 1.25 * delta)
-		if o.langkah(dulu.distance_to(o.position), delta) or o.position != dulu:
-			o.rotation.y = lerp_angle(o.rotation.y, atan2(tuju.x - dulu.x, tuju.z - dulu.z), minf(delta * 8, 1))
-	if tamu.waktunya_pulang(keadaan.menit) and lalin.bus_di_halte() != 0:
+	# Tamu berkeliling peron dan berhenti menyapa penumpang terdekat. Waktunya pulang: semua berjalan ke pintu dan menunggu bus.
+	var pulang := tamu.waktunya_pulang(keadaan.menit)
+	var pintu: Array[Vector2] = [Antrean.pintu(1 if tamu.dari_utara else -1) + Vector2(0.9, 0)]
+	var siap := true
+	for r: Array in _tamu_jalan:
+		var o: Orang = r[0]
+		if pulang:
+			r[1] = 0
+			r[3] = 0.0
+			Halte.keliling(r, delta, pintu)
+			siap = siap and Vector2(o.position.x, o.position.z).distance_to(pintu[0]) < 0.3
+			continue
+		Halte.keliling(r, delta, RUTE_TAMU)
+		if r[3] > 0:
+			var teman := antrean.terdekat(o.position, o.rotation.y, 4.0)
+			if teman:
+				teman.gambar.rotation.y = lerp_angle(teman.gambar.rotation.y, atan2(o.position.x - teman.gambar.position.x, o.position.z - teman.gambar.position.z), minf(delta * 14, 1))
+				o.rotation.y = lerp_angle(o.rotation.y, atan2(teman.gambar.position.x - o.position.x, teman.gambar.position.z - o.position.z), minf(delta * 9, 1))
+	if pulang and siap and lalin.bus_di_halte() == (1 if tamu.dari_utara else -1):
 		hud.toast("%s naik bus lagi. Halte kembali biasa." % tamu.nama(tamu.hadir))
 		tamu.hadir.clear()
 		_tampilkan_tamu()
@@ -652,7 +668,7 @@ func _urus_tamu(delta: float) -> void:
 		tamu.turun(keadaan.menit)
 		_tampilkan_tamu()
 		suara.main("uang")
-		hud.toast("%s turun dari bus di halte. Penumpang %dx lipat!" % [tamu.nama(siapa), tamu.pengali()])
+		hud.toast("%s turun dari bus di halte. Penumpang %dx lipat dan semuanya senang!" % [tamu.nama(siapa), tamu.pengali()])
 
 func _game_cp() -> void:
 	if hud.sibuk():

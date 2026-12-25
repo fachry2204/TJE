@@ -38,6 +38,7 @@ var keadaan: Keadaan
 var _jeda_datang := 0.0
 var _acak := RandomNumberGenerator.new()
 var _bicara := 2.0
+var tamu: Array = []  ## nama Tamu Istimewa yang sedang di halte; selama ada, semua penumpang senang dan membicarakannya
 var _terakhir: Array = []
 
 ## `jumlah` = orang yang disiapkan untuk ditampilkan; yang benar-benar terlihat mengikuti Keadaan.menunggu.
@@ -176,6 +177,9 @@ func maju(delta: float, bus: Dictionary, pemain: Vector3, k: Keadaan, hujan: flo
 		match p.keadaan:
 			"antre":
 				p.tunggu += delta
+				if not tamu.is_empty():
+					p.tunggu = minf(p.tunggu, float(_data["senang_detik"]) / 2)
+					p.marah = false
 				if not p.marah and p.tunggu > float(_data["marah_detik"]):
 					p.marah = true
 					puas += float(_data["puas_marah"])
@@ -329,6 +333,8 @@ func tema(tunggu: float, k: Keadaan, hujan: float) -> String:
 		return "marah"
 	if tunggu > float(_data["kesal_detik"]):
 		return "kesal"
+	if not tamu.is_empty() and _acak.randf() < 0.85:
+		return "tamu"
 	var jam := k.menit / 60.0
 	var t: Array[String] = ["tunggu", "tunggu"]
 	if hujan > 0.3:
@@ -358,7 +364,7 @@ func _ucap_acak(p: Penumpang, jenis: String) -> void:
 	_terakhir.append(u)
 	if _terakhir.size() > 14:
 		_terakhir.pop_front()
-	var warna: Color = {"marah": Color("ff7a5c"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "fasilitas": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
+	var warna: Color = {"marah": Color("ff7a5c"), "kesal": Color("ffc46b"), "penuh": Color("ffc46b"), "kotor": Color("ffc46b"), "puji": Color("9be58a"), "fasilitas": Color("9be58a"), "tamu": Color("9be58a"), "naik_cepat": Color("9be58a")}.get(jenis, Color.WHITE)
 	if u is String:
 		ucap(p, u, warna)
 		return
@@ -380,12 +386,17 @@ func ucap(p: Penumpang, isi: String, warna: Color) -> void:
 	p.ucapan = ucap_di(p.gambar, isi, warna)
 
 func ucap_di(siapa: Orang, isi: String, warna: Color) -> Label3D:
+	isi = _sebut_tamu(isi)
 	var l := Perakit.ucapan(isi, warna)
 	l.position.y = 2.18
 	l.visibility_range_end = DENGAR + 2
 	siapa.add_child(l)
 	l.create_tween().tween_callback(l.queue_free).set_delay(2.6 + isi.length() * 0.035)
 	return l
+
+## {tamu} diisi salah satu yang sedang hadir.
+func _sebut_tamu(isi: String) -> String:
+	return DataGame.teks(isi, {} if tamu.is_empty() else {"tamu": tamu.pick_random()})
 
 func _pilih(dari: Array) -> String:
 	return dari[_acak.randi() % dari.size()]
@@ -395,6 +406,8 @@ func pertanyaan(p: Penumpang) -> Dictionary:
 	var t: Dictionary = _data["obrolan"]["tanya"].duplicate()
 	if suasana(p) != "marah":
 		t.erase("maaf")
+	if tamu.is_empty():
+		t.erase("tamu")
 	return t
 
 func sapaan(p: Penumpang) -> Array:
@@ -415,6 +428,7 @@ func jawaban(p: Penumpang, tanya: String) -> Array:
 				b.append({"siapa": "raka", "teks": _pilih(o["dicatat"])})
 		"tujuan": b.append({"siapa": "penumpang", "teks": p.tujuan})
 		"lama": b.append({"siapa": "penumpang", "teks": _pilih(o["lama"][suasana(p)])})
+		"tamu": b.append({"siapa": "penumpang", "teks": _sebut_tamu(_pilih(o["tamu"]))})
 		"maaf":
 			b.append({"siapa": "penumpang", "teks": _pilih(o["maaf"])})
 			p.tunggu = float(_data["senang_detik"])
@@ -428,11 +442,11 @@ static func jarak_hadap(dari: Vector3, hadap: float, ke: Vector3) -> float:
 	return s.length() * (1.5 - 0.5 * s.normalized().dot(Vector2(sin(hadap), cos(hadap))))
 
 ## Penumpang yang sedang antre dan paling dekat dan dihadapi dari titik ini, atau null.
-func terdekat(dari: Vector3, hadap: float) -> Penumpang:
+func terdekat(dari: Vector3, hadap: float, jauh := 1.8) -> Penumpang:
 	var hasil: Penumpang = null
 	var jarak := INF
 	for p in orang:
-		if p.keadaan != "antre" or p.gambar.position.distance_to(dari) > 1.8:
+		if p.keadaan != "antre" or p.gambar.position.distance_to(dari) > jauh:
 			continue
 		var d := jarak_hadap(dari, hadap, p.gambar.position)
 		if d < jarak:

@@ -330,6 +330,14 @@ func _init() -> void:
 			pulang = pulang or not dilayani.is_empty() and pr.gambar.position.distance_to(rumah) < 0.1
 			jatuh = jatuh or pr.gambar.position.y < 0.1 or pr.gambar.position.y > 1.1
 		cek(dilayani.size() >= 2 and dilayani.values().max() < 1.5 and jauh > 3 and pulang and not jatuh, "tingkat %d: pramusapa keliling melayani lalu kembali ke pintu masuk" % t)
+		for p in an.orang: p.tunggu = 60
+		an.tamu = ["Uji"]
+		an.maju(1 / 60.0, {1: [], -1: []}, Vector3.ZERO, ka, 0.0)
+		cek(an.hitung_suasana()["marah"] == 0 and an.hitung_suasana()["senang"] >= 5 and an.pertanyaan(an.orang[0]).has("tamu"), "tingkat %d: ada tamu istimewa, semua penumpang langsung senang" % t)
+		for u: Variant in an._data["ucapan"]["tamu"] + an._data["obrolan"]["tamu"]:
+			for kal: String in (u if u is Array else [u]):
+				if an._sebut_tamu(kal).contains("{"): cek(false, "ucapan tamu bolong: " + kal)
+		an.tamu = []
 		# Semua marah: pramusapa lari dan menenangkan sampai tidak ada yang merah.
 		for p in an.orang:
 			if p.keadaan == "antre": p.tunggu = 60

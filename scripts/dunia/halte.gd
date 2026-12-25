@@ -62,10 +62,10 @@ func _process(delta: float) -> void:
 		if fmod(_waktu + i * 0.7, 1.4) < delta:
 			_tukang[i].ayun_palu()
 	for r: Array in _patroli:
-		_keliling(r, delta)
+		keliling(r, delta, KELILING)
 
 ## Berjalan ke titik berikutnya, lalu berhenti sebentar sambil menengok ke jalan.
-func _keliling(r: Array, delta: float) -> void:
+static func keliling(r: Array, delta: float, rute: Array[Vector2]) -> void:
 	var o: Orang = r[0]
 	r[3] -= delta
 	var dulu := Vector2(o.position.x, o.position.z)
@@ -73,14 +73,14 @@ func _keliling(r: Array, delta: float) -> void:
 		o.langkah(0.0, delta)
 		o.rotation.y = lerp_angle(o.rotation.y, 0.0 if dulu.y > ZT else PI, minf(delta * 4, 1))
 		return
-	var kini := dulu.move_toward(KELILING[r[1]], r[2] * delta)
+	var kini := dulu.move_toward(rute[r[1]], r[2] * delta)
 	var t := Antrean.titik(kini)
 	o.position = Vector3(t.x, lerpf(o.position.y, t.y, minf(delta * 12, 1)), t.z)
 	o.langkah(dulu.distance_to(kini), delta)
 	o.rotation.y = lerp_angle(o.rotation.y, atan2(kini.x - dulu.x, kini.y - dulu.y), minf(delta * 7, 1))
-	if kini == KELILING[r[1]]:
-		r[1] = (r[1] + 1) % KELILING.size()
-		r[3] = 0.0 if kini.x > 29.5 and kini.x < 41.5 and kini.y < 19.8 else _acak.randf_range(1.5, 4.0)  # tidak berhenti di ramp
+	if kini == rute[r[1]]:
+		r[1] = (r[1] + 1) % rute.size()
+		r[3] = 0.0 if kini.x > 29.5 and kini.x < 41.5 and kini.y < 19.8 else randf_range(1.5, 4.0)  # tidak berhenti di ramp
 
 static func lantai(t: int) -> float:
 	return LANTAI if t >= 2 else 0.15

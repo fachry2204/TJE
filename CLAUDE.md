@@ -43,7 +43,7 @@ ASET.md      sumber dan lisensi setiap aset
 ## Aturan isi
 
 - Data nyata hanya dari `GAME_DESIGN.md` bagian 2 dan folder `referensi/`. Jangan mengarang fakta. Tandai perkiraan dengan `PERLU FOTO`.
-- Tidak ada wajah, suara, dialog, lagu atau lirik personel D'MASIV.
+- Tidak ada wajah, suara, dialog, lagu atau lirik personel D'MASIV. Penumpang boleh menyebut nama band dan judul lagunya, lewat `merek.json`.
 - Tidak menyalin aset, teks, karakter atau tampilan dari Warung Life Simulator atau game lain.
 - Aset luar hanya CC0 atau berlisensi jelas, dan wajib dicatat di `ASET.md`.
 - Dialog: kalimat pendek, bahasa Jakarta sehari-hari, tidak kaku.

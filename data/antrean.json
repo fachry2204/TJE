@@ -24,8 +24,10 @@
       "kurang": "Menurut kamu, halte ini kurang apa?",
       "tujuan": "Mau ke mana hari ini?",
       "lama": "Udah lama nunggunya?",
-      "maaf": "Maaf ya, busnya saya usahakan lebih cepat."
+      "maaf": "Maaf ya, busnya saya usahakan lebih cepat.",
+      "tamu": "Kok senyum-senyum? Habis ketemu siapa?"
     },
+    "tamu": ["{tamu}, {sapa}! {band}! Di halte kita! Saya sampai lupa mau naik bus.", "Saya hafal {lagu_1} dari zaman warnet, {sapa}. Eh, sekarang orangnya lewat depan saya.", "Tadi disamperin {tamu}. Saya cuma bisa bilang 'hehe'. Dua kali.", "Lagu {lagu_2} nemenin saya waktu nganggur. Tadi mau bilang makasih, malah nanya jurusan bus."],
     "lengkap": ["Udah enak kok. Pertahankan aja.", "Nggak ada. Saya malah betah nunggu di sini."],
     "dicatat": ["Oke, saya catat. Makasih sudah jujur.", "Siap, saya masukkan daftar.", "Noted. Pelan-pelan saya beresin."],
     "tujuan": ["Ke Blok M, kerja. Kalau telat dipotong, kalau cepat nggak ditambah.", "Pulang ke Ciledug. Nasi di rumah udah manggil.", "Ke Tegal Mampang, mau interview. Doain ya.", "Ke kampus. Dosennya telat, saya nggak boleh.", "Ke rumah mertua. Makanya nggak buru-buru.", "Ke pasar. Cabai lagi turun, harus gerak cepat.", "Jemput anak. Dia pulang jam segini, saya juga baru inget."],
@@ -38,6 +40,16 @@
     "pamit": ["Sip. Hati-hati nyeberangnya, {sapa}.", "Makasih udah nanya, {sapa}.", "Oke. Salam buat supir busnya."]
   },
   "ucapan": {
+    "tamu": [
+      "Itu {tamu}, kan? {band}!", "Eh, {tamu} nyapa gue!", "Sumpah, ada {tamu} di halte!", "Nggak jadi kesel. Ada {band}!", "Tolong fotoin gue sama {tamu} dong.",
+      "{lagu_1} itu lagu galau gue sepanjang masa.", "Gue tiap karaoke pasti {lagu_3}.",
+      ["Lagu {band} favorit lo apa?", "{lagu_2}. Bikin kuat nunggu bus."],
+      ["{lagu_1} apa {lagu_4}?", "Dua-duanya. Jangan suruh milih."],
+      ["Itu beneran {tamu}?", "Beneran! Gue hafal, posternya di kamar."],
+      ["Mau minta {lagu_3} ah.", "Ini halte, Mbak, bukan kafe."],
+      ["Busnya udah dateng tuh.", "Biarin. Ada {tamu}!"],
+      ["Dulu gue jadian pas {lagu_4} diputer.", "Putusnya pas {lagu_1}, kan?"]
+    ],
     "tunggu": [
       "Bentar lagi kayaknya.",
       "Antre ya, jangan nyelak.",

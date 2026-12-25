@@ -185,6 +185,21 @@ func _main() -> void:
 		await ketuk(KEY_F); await klik("Suruh security")
 	if not d.raka.get_children().any(func(a: Node) -> bool: return a is AudioStreamPlayer3D and a.playing): await _salah("penumpang tidak bersorak waktu preman diusir")
 	d.keadaan.pegawai = asli
+	d._perintah_cp("semua")
+	for n in 300:
+		if not d.tamu.hadir.is_empty(): break
+		await jeda(0.3)
+	if d._tamu_jalan.size() != 5: await _salah("tamu tidak turun")
+	var mula: Array = d._tamu_jalan.map(func(r: Array) -> Vector3: return r[0].position)
+	await jeda(10.0); await foto("09_tamu")
+	for i in 5:
+		if d._tamu_jalan[i][0].position.distance_to(mula[i]) < 1.0: await _salah("tamu tidak keliling")
+	if d.antrean.hitung_suasana()["marah"] > 0: await _salah("masih ada yang marah waktu tamu datang")
+	d.tamu._pulang = 0.0
+	for n in 300:
+		if d.tamu.hadir.is_empty(): break
+		await jeda(0.3)
+	if not d._tamu_tampil.is_empty(): await _salah("tamu tidak pulang")
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.5); await foto("10_" + w[1])
