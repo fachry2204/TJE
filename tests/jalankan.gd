@@ -61,9 +61,18 @@ func _jalankan() -> void:
 	cek(tk["nama"] == "judulSari  pan" and tk["kelamin"] == 1 and tk["rambut"] == 0 and tk["baju"] == 2 and tk["kulit"] == 4, "nama dibersihkan, pilihan di luar daftar dipotong")
 	cek(Tokoh.rapikan({"nama": "?!"})["nama"] == "Raka", "nama kosong memakai Raka")
 	for g in 2:
+		var tinggi_kepala: Array[float] = []
 		for b in 3:
 			var p_tokoh := Tokoh.rapikan({"kelamin": g, "baju": b, "rambut": 5})
-			cek(ResourceLoader.exists("res://aset/model/%s.glb" % Tokoh.model(p_tokoh)), "model ada: " + Tokoh.model(p_tokoh))
+			var jalur := "res://aset/model/%s.glb" % Tokoh.model(p_tokoh)
+			cek(ResourceLoader.exists(jalur), "model ada: " + Tokoh.model(p_tokoh))
+			var model: Node3D = (load(jalur) as PackedScene).instantiate()
+			var kulit: MeshInstance3D = model.find_children("kulit", "MeshInstance3D", true, false)[0]
+			tinggi_kepala.append(kulit.get_aabb().end.y)
+			if b == 0:
+				cek(model.find_children("sablon", "MeshInstance3D", true, false).size() == 1, "kaus tokoh %d masih mendukung sablon" % g)
+			model.free()
+		cek(is_equal_approx(tinggi_kepala.min(), tinggi_kepala.max()), "tokoh %d: tinggi kepala sama di ketiga setelan" % g)
 	var k_tokoh := Keadaan.new()
 	k_tokoh.tokoh = tk
 	cek(Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(k_tokoh.ke_kamus()))).tokoh == tk, "dandanan ikut tersimpan")

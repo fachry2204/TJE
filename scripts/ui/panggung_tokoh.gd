@@ -36,10 +36,16 @@ func _init(d: Dictionary, wajah := false) -> void:
 		k.look_at_from_position(Vector3(0, 1.05, 3.9), Vector3(0, 0.86, 0))
 
 func ganti(d: Dictionary) -> void:
+	var waktu := 0.0
 	if _orang:
+		waktu = _orang._main.current_animation_position
 		_orang.free()
 	_orang = Orang.new(d["model"]) if d.has("model") else Orang.pemain(d)
 	add_child(_orang)
+	if not _wajah:
+		# Pilihan pakaian memakai pose pratinjau yang sama.
+		_orang._main.seek(waktu, true)
+		_orang.rotation.y = putar
 	if _wajah:
 		_orang._main.active = false
 		_orang._tulang.reset_bone_poses()

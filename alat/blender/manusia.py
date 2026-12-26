@@ -527,7 +527,7 @@ def genggam(h):
     buang(kepal, lambda d: not d); buang(terbuka, lambda d: not d); buang(h, lambda d: d)
 
 
-KEPALA = 1.32  # sama dengan Orang.KEPALA di game
+KEPALA = 1.32  # proporsi untuk NPC yang memakai gaya kartun
 
 
 def mata_kartun(rig, ma, muka, warna):
@@ -653,7 +653,18 @@ def buat(nama):
             for p in b.data.polygons:
                 x, y = np.mean([uv[l].uv for l in p.loop_indices], 0); y = 1 - y
                 p.material_index = 0 if y < .43 or (x > .725 and .55 < y < .88) else 1
-    kartun(h, rig)
+    if nama.startswith("pemain_"):
+        # Semua setelan pemain memakai proporsi kepala asli. Longgarkan pundak dan lengan atas.
+        coords = np.array([v.co for v in b.data.vertices])
+        atas = coords[:, 2].max()
+        def transisi(a, awal, akhir):
+            x = np.clip((a - awal) / (akhir - awal), 0, 1)
+            return x * x * (3 - 2 * x)
+        bobot = transisi(coords[:, 2], atas - .34, atas - .18) * transisi(np.abs(coords[:, 0]), .085, .15)
+        for v, jarak in zip(b.data.vertices, .009 * bobot):
+            v.co += v.normal * float(jarak)
+    else:
+        kartun(h, rig)
     for o in [x for x in bpy.data.objects if x.type == "MESH"]:
         for p in o.data.polygons: p.use_smooth = True
         for m in list(o.modifiers):
