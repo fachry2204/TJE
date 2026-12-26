@@ -73,6 +73,13 @@ func _jalankan() -> void:
 				cek(model.find_children("sablon", "MeshInstance3D", true, false).size() == 1, "kaus tokoh %d masih mendukung sablon" % g)
 			model.free()
 		cek(is_equal_approx(tinggi_kepala.min(), tinggi_kepala.max()), "tokoh %d: tinggi kepala sama di ketiga setelan" % g)
+	for id: String in ["kantor1", "kantor2", "sd1", "ratna", "leha"]:
+		var npc: Node3D = (load("res://aset/model/%s.glb" % id) as PackedScene).instantiate()
+		var mata := npc.find_child("mata", true, false) as MeshInstance3D
+		var kepala := npc.find_child("kepala", true, false) as MeshInstance3D
+		cek(mata != null and mata.get_aabb().size.y < 0.052, "NPC %s: proporsi mata hasil revisi" % id)
+		cek(kepala != null and kepala.find_blend_shape_by_name("senyum") >= 0 and kepala.find_blend_shape_by_name("buka") >= 0, "NPC %s: ekspresi tetap tersedia" % id)
+		npc.free()
 	var k_tokoh := Keadaan.new()
 	k_tokoh.tokoh = tk
 	cek(Keadaan.dari_kamus(JSON.parse_string(JSON.stringify(k_tokoh.ke_kamus()))).tokoh == tk, "dandanan ikut tersimpan")

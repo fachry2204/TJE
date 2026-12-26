@@ -424,6 +424,8 @@ class Pembuat:
             for k in M.KLIP: M.gerak(s.rig, k)
         jml = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == "MESH")
         bpy.ops.export_scene.gltf(filepath=berkas, export_format="GLB", export_apply=False, export_animations=s.nama == "raka", export_animation_mode="NLA_TRACKS", export_force_sampling=False, export_yup=True, export_morph=True, export_morph_normal=False, export_vertex_color="ACTIVE", export_extras=False)
+        from proporsi_npc import rapikan
+        rapikan(berkas)
         print("JADI", s.nama, jml, round(s.O[2] + .125 * s.K, 2), os.path.getsize(berkas) // 1024, "KB")
 
 
