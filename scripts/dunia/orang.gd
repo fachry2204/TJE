@@ -19,7 +19,7 @@ static var _mesh_hujan: Dictionary = {}
 
 var alat: BoneAttachment3D  ## pegangan di tangan kanan
 var _tulang: Skeleton3D
-var _main := AnimationPlayer.new()
+var _main: AnimationPlayer
 var _santai := "diam"
 var _diam := 1.0
 var _lama := 0.0
@@ -196,6 +196,7 @@ func _init(nama := "raka", santai := "diam", pose := {}, tinggi := 0.0) -> void:
 	# Rekaman dibuat untuk pinggul Raka; tokoh lain menyesuaikan tinggi, lalu telapak diturunkan sampai menapak.
 	_tulang.motion_scale = _tulang.get_bone_global_rest(0).origin.y / 0.831
 	model.position.y = -0.08 * SKALA * _tulang.motion_scale
+	_main = AnimationPlayer.new()
 	_main.add_animation_library("", _ambil_gerak())
 	model.add_child(_main)
 	_main.play(santai)

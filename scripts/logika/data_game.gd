@@ -8,15 +8,26 @@ static var jalur_cp := "user://cp.json"
 static func _asli(nama: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/%s.json" % nama))
 
+static func cp_aktif() -> bool:
+	return cp_aktif_berkas() and ambil("cp")["aktif"]
+
 static func ambil(nama: String) -> Dictionary:
 	if not _isi.has(nama):
 		_isi[nama] = _asli(nama)
+		if nama == "merek" and OS.has_feature("editor") and FileAccess.file_exists("res://data/pribadi/asli.json"):
+			_isi[nama]["profil"]["asli"] = _asli("pribadi/asli")
+			_isi[nama]["aktif"] = "asli"
 		var ubahan: Dictionary = _ubahan().get(nama, {})
 		for jalan: String in ubahan:
 			_taruh(_isi[nama], jalan, float(ubahan[jalan]))
 	return _isi[nama]
 
+static func cp_aktif_berkas() -> bool:
+	return OS.has_feature("editor") and FileAccess.file_exists("res://data/cp.json")
+
 static func _ubahan() -> Dictionary:
+	if not cp_aktif_berkas():
+		return {}
 	var j := JSON.new()
 	if not FileAccess.file_exists(jalur_cp) or j.parse(FileAccess.get_file_as_string(jalur_cp)) != OK or not j.data is Dictionary:
 		return {}

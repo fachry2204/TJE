@@ -7,8 +7,8 @@ signal foto
 const REDUP := Color("a9a2b8")
 var _k: Keadaan
 var _r := RandomNumberGenerator.new()
-var _isi := VBoxContainer.new()
-var _angka := Gaya.tulisan("", 13, REDUP)
+var _isi: VBoxContainer
+var _angka: Label
 
 func _init(k: Keadaan) -> void:
 	_k = k
@@ -29,6 +29,8 @@ func _init(k: Keadaan) -> void:
 	_susun()
 
 func _susun() -> void:
+	_isi = VBoxContainer.new()
+	_angka = Gaya.tulisan("", 13, REDUP)
 	_k.igram.belum_dibaca = 0
 	add_child(Gaya.tulisan(Igram.nama_akun(_k.tokoh), 15, Gaya.KREM, true))
 	add_child(_angka)
@@ -63,7 +65,7 @@ func _tampilkan() -> void:
 	if g.posting.is_empty():
 		_isi.add_child(Gaya.tulisan("Belum ada foto. Yuk ambil yang pertama.", 13, REDUP))
 	for p: Dictionary in g.posting:
-		var jalur := Igram.jalur_foto(int(p["id"]))
+		var jalur := _k.igram.jalur_foto(int(p["id"]))
 		var gambar := Image.load_from_file(jalur) if FileAccess.file_exists(jalur) else null
 		if gambar:
 			var t := TextureRect.new()

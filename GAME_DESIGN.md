@@ -1,6 +1,6 @@
 # Bang TIJE: Petukangan D'MASIV — Rancangan Game
 
-Judul kerja, boleh diganti. Game simulasi 2D: pemain menjadi **pengelola halte** Transjakarta. Intinya melayani penumpang setiap hari, menghadapi kejadian seperti di dunia nyata, dan meningkatkan haltenya sedikit demi sedikit. Rasa mainnya sekelas game simulator kehidupan Indonesia seperti Warung Life Simulator, tetapi cerita, karakter, kode dan asetnya harus orisinal.
+Judul kerja, boleh diganti. Game simulasi 3D: pemain menjadi **pengelola halte** Transjakarta. Intinya melayani penumpang setiap hari, menghadapi kejadian seperti di dunia nyata, dan meningkatkan haltenya sedikit demi sedikit. Rasa mainnya sekelas game simulator kehidupan Indonesia seperti Warung Life Simulator, tetapi cerita, karakter, kode dan asetnya harus orisinal.
 
 - **Platform:** Android (posisi landscape) dan Windows
 - **Mesin:** Godot 4, GDScript
@@ -21,7 +21,8 @@ Permintaan pemilik proyek, dikerjakan di versi 0.5. Bagian lama yang bertentanga
 - Pegawai bisa direkrut dan diberhentikan: Pramusapa, Petugas Loket, Security, Cleaning Service.
 - Bus dibeli sendiri. Mulai dengan 2 bus kecil gratis (lantai rendah, tanpa pintu tengah). Bus besar terbuka setelah halte berperon.
 - Masalah kecil di halte dibereskan pegawai atau dipilih penyelesaiannya oleh manager.
-- Tinggal di kontrakan Mpok Leha, sewa per minggu. Nunggak = tidur di tenda.
+- Tinggal di kontrakan Mpok Leha, sewa per minggu. Tidur sampai pagi mulai pukul 21.00. Pemain yang menunggak tidur di tenda saat tutup buku.
+- Hari pertama adalah Senin, 5 Januari 2026. Kalender menampilkan hari dan tanggal, serta libur nasional 2026–2027. Saat libur, permintaan penumpang bisa lebih rendah atau lebih tinggi dan tetap sama saat memuat ulang.
 - Semua angka di `data/halte.json`, bisa dicoba lewat Game CP. Harga dan level masih dibahas bersama pemilik proyek.
 
 ## 1. Cerita
@@ -260,7 +261,7 @@ Enam cabang. Harga masih **draf** dan akan diseimbangkan setelah pelayanan bisa 
 - Suara: klakson, mesin bus, bunyi tap, azan dari jauh, hujan di atap seng, pedagang.
 - Alat terlihat di tangan Raka, ada getar kamera halus saat bekerja.
 
-**Gaya visual:** 2D dilihat dari atas agak miring, bentuk sederhana dengan pencahayaan bagus, mengikuti foto lokasi asli. Aksen oranye, merah, hitam dan putih untuk unsur musik.
+**Gaya visual:** 3D dari belakang bahu, mengikuti bentuk lokasi acuan. Aksen oranye, merah, hitam dan putih untuk unsur musik.
 
 **Musik:** instrumental orisinal atau CC0. **Jangan** pakai lagu, melodi atau lirik D'MASIV tanpa lisensi.
 

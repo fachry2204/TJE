@@ -279,6 +279,8 @@ func set_jam(jam: float) -> void:
 			_matahari.light_color = (a[3] as Color).lerp(b[3], t)
 			_matahari.light_energy = lerpf(a[4], b[4], t) * (0.6 if ringan() else 0.8) * (1.0 - mendung * 0.85)
 			var malam := lerpf(a[6], b[6], t)
+			# Lewati peta bayangan matahari saat sinarnya hampir padam.
+			_matahari.shadow_enabled = _matahari.light_energy >= 0.035
 			Armada.lampu.emission_energy_multiplier = malam * 2.0
 			for m in _menyala:
 				m.emission_energy_multiplier = malam * 1.5

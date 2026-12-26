@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/menu.gd" id="1"]
-[ext_resource type="Texture2D" path="res://aset/gambar/menu.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://aset/gambar/menu_aman.jpg" id="2"]
 
 [sub_resource type="Gradient" id="g"]
 offsets = PackedFloat32Array(0, 0.62)

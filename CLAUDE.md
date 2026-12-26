@@ -1,6 +1,6 @@
 # Bang TIJE — Aturan Proyek
 
-Game simulasi 2D: pemain mengelola halte bus dan melayani penumpangnya. Rancangan lengkap ada di `GAME_DESIGN.md`. Baca bagian yang terkait sebelum mengerjakan fitur.
+Game simulasi 3D: pemain mengelola halte bus dan melayani penumpangnya. Rancangan lengkap ada di `GAME_DESIGN.md`. Baca bagian yang terkait sebelum mengerjakan fitur.
 
 ## Arah terbaru
 
@@ -15,7 +15,7 @@ Game ini simulasi **manager halte**. Lihat "Arah terbaru" di GAME_DESIGN.md; bag
 ## Teknologi
 
 - Godot 4 versi stabil terbaru, GDScript dengan tipe statis. Catat versinya di sini setelah proyek dibuat: `VERSI: 4.8 stable`
-- Renderer Compatibility (cukup untuk 2D dan paling ringan di HP). Target: Android landscape dan Windows.
+- Renderer Forward+ di Windows, Compatibility di Android dan Web. Target: Android landscape dan Windows.
 - Tanpa plugin tambahan kecuali benar-benar perlu.
 
 ## Struktur
@@ -91,7 +91,7 @@ xvfb-run -a godot --path . --audio-driver Dummy -s tests/main_otomatis.gd -- FOL
 - Profil merek `aman` tidak menampilkan nama asli di mana pun.
 - Kendaraan tidak saling tembus dan berhenti saat Raka di zebra cross.
 
-Profil aktif sekarang `asli` untuk uji coba pribadi. Ganti `aktif` ke `aman` di `data/merek.json` sebelum versi publik.
+Editor memakai profil asli dan Game CP. Preset publik Windows, Android, dan Web memakai profil aman serta mengecualikan data dan aset khusus uji pribadi.
 
 - Setiap selesai mengerjakan sesuatu: commit, lalu tawarkan apakah perlu push ke GitHub. Jangan push sebelum dijawab ya.
 

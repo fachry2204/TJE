@@ -263,10 +263,22 @@
    "teks": "Saya jalan ke {tempat} sekarang. Temui saya di sana, ya."
   }
  ],
+ "misi_armada": [
+  {
+   "siapa": "ratna",
+   "teks": "{tempat} sudah buka, tapi belum ada bus yang jalan. Cek HP > Armada. Kalau ada bus rusak, panggil montir. Kalau belum punya, beli {bus} ({harga}) dan antar penumpang pertama."
+  }
+ ],
  "misi_bangun": [
   {
    "siapa": "ratna",
    "teks": "Misi berikutnya: {misi}. Biayanya {harga}, sekitar {jam} jam kerja. Kalau siap, chat Pak Dirman."
+  }
+ ],
+ "misi_penumpang": [
+  {
+   "siapa": "ratna",
+   "teks": "Busnya siap. Tunggu sampai penumpang pertama naik di {tempat}. Kalau antreannya panjang, cek lagi jadwal di panel Armada."
   }
  ],
  "misi_mutu": [
@@ -278,7 +290,7 @@
  "misi_tamat": [
   {
    "siapa": "ratna",
-   "teks": "Semua sudah mentok. Pusat nggak punya misi lagi. Rawat yang ada, dan jaga kepuasannya."
+   "teks": "Empat halte kita sudah lengkap. Sejauh ini {jumlah} penumpang sudah naik. Sampaikan terima kasih ke Pak Dirman dan timnya. Kamu bisa terus mengelola halte dan menjaga kepuasan."
   }
  ],
  "tanya_misi": [

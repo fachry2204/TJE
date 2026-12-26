@@ -4,6 +4,8 @@ extends RefCounted
 
 const HARI := 1440.0  ## menit
 
+var masalah := {}
+var masalah_nanti := -1.0
 var hari := 1
 var menit := 0.0
 var kas := 0
@@ -18,6 +20,7 @@ var aktif := "utara"
 var _t: Dictionary
 var sudah_mulai := false
 var pernah_ngopi := false
+var sudah_rebahan := false
 var posisi := Vector2(1570, 170)
 var tokoh: Dictionary = Tokoh.bawaan()
 const MUTU_MAKS := 10
@@ -161,6 +164,15 @@ func ngobrol() -> void:
 
 # ---------- Waktu dan penumpang ----------
 
+var _hari_kalender := 0
+var _faktor_libur := 1.0
+
+func faktor_libur() -> float:
+	if hari != _hari_kalender:
+		_hari_kalender = hari
+		_faktor_libur = Kalender.faktor(Kalender.tanggal(hari))
+	return _faktor_libur
+
 func sekarang() -> float:
 	return hari * HARI + menit
 
@@ -170,7 +182,7 @@ func maju_waktu(detik: float) -> bool:
 	return menit >= _tutup()
 
 func _tutup() -> float:
-	return float(_eko["waktu"]["jam_tutup"]) * 60.0
+	return maxf(21.0, float(_eko["waktu"]["jam_tutup"])) * 60.0
 
 ## Halte tetap jalan walau managernya ngopi. Saat waktu berjalan biasa (`bus_tampil`), penumpang baru terhitung
 ## ketika naik bus di layar, lewat naik(). Saat waktu dilompati, yang terangkut dihitung dari kapasitas bus.
@@ -183,7 +195,8 @@ func jalankan(lama: float, bus_tampil := false) -> void:
 
 func _jalan(lama: float, bus_tampil: bool) -> void:
 	# Yang menunggu lebih dari dua jam menyerah dan cari ojek.
-	menunggu = minf(menunggu + permintaan() * lama / 60.0, maxf(permintaan() * 2.0 + 5.0, menunggu))
+	var calon := permintaan()
+	menunggu = minf(menunggu + calon * lama / 60.0, maxf(calon * 2.0 + 5.0, menunggu))
 	if not preman.is_empty() and preman["ditolak"]:
 		menunggu = minf(menunggu, 16.0 * (1.0 - kacau))
 	if not bus_tampil:
@@ -199,6 +212,8 @@ func naik(n: float) -> void:
 	penumpang_hari += n
 	total_penumpang += n
 	_t["orang"] += n
+	if n >= 1.0 or float(_t["orang"]) >= 1.0:
+		_t["pernah_terlayani"] = true
 	tambah_xp(n * float(_eko["level"]["per_penumpang"]))
 	var hasil := n * _per_orang()
 	_t["masuk"] += hasil
@@ -308,7 +323,7 @@ func permintaan(jam := menit / 60.0) -> float:
 		return 0.0
 	# Halte lain ikut mengantar penumpang ke sini: makin banyak yang buka, makin ramai semuanya.
 	var sambung := (1.0 + (buka().size() - 1) * float(_halte["integrasi"])) * (1.0 + (rating() - 1.0) * float(_eko["sosial"]["ramai_per_bintang"]))
-	return float(tingkat()["per_jam"]) * _kali("ramai") * ramai(jam) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu * sambung * (1.0 - kacau) * (1.0 + _naik_sekarang() * float(_halte["mutu"]["ramai"]))
+	return float(tingkat()["per_jam"]) * _kali("ramai") * ramai(jam) * (0.4 + 0.8 * kepuasan / 100.0) * loket * pengali_tamu * faktor_libur() * sambung * (1.0 - kacau) * (1.0 + _naik_sekarang() * float(_halte["mutu"]["ramai"]))
 
 ## Kepuasan pelan-pelan bergerak ke angka ini.
 func sasaran_puas() -> float:
@@ -381,19 +396,46 @@ func belum_dibaca() -> int:
 	return chat_baru.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
 
 ## Misi mengikuti saran(). true = ada misi baru yang dikirim; `ulang` = pemain menanyakannya lagi.
+func tanpa_layanan() -> String:
+	var arah := arah_bus()
+	for id: String in buka():
+		if utama(id):
+			if not arah.has(1) and not arah.has(-1):
+				return id
+		elif not arah.has(2 if id == "utara" else -2):
+			return id
+	return ""
+
 func kirim_misi(ulang := false) -> bool:
 	var s := saran()
 	var mentok := s.is_empty() and tiap(func() -> bool: return jenis()["dekor"].all(func(d: Dictionary) -> bool: return pekerjaan(d["id"]).is_empty())).all(func(x: bool) -> bool: return x)
-	var kini := nama_saran() if not s.is_empty() else "tamat" if mentok else "mutu"
+	var tanpa_bus := tanpa_layanan()
+	var pertama := ""
+	if tanpa_bus.is_empty():
+		for halte: String in buka():
+			if utama(halte) and not bool(tempat[halte].get("pernah_terlayani", false)):
+				pertama = halte
+				break
+	var kini := "armada/" + tanpa_bus if tanpa_bus != "" else "angkut/" + pertama if pertama != "" else nama_saran() if not s.is_empty() else "tamat" if mentok else "mutu"
 	if kini == misi and not ulang:
 		return false
 	misi = kini
+	if tanpa_bus != "":
+		var id := "diesel" if utama(tanpa_bus) else "mikro"
+		var b := info_bus(id)
+		kirim_chat("ratna", "misi_armada", {"tempat": nama_tempat(tanpa_bus), "bus": DataGame.teks(b["nama"]), "harga": DataGame.rupiah(int(b["biaya"]))}, not ulang)
+		return true
+	if pertama != "":
+		kirim_chat("ratna", "misi_penumpang", {"tempat": nama_tempat(pertama)}, not ulang)
+		return true
 	var isi := {}
 	if not s.is_empty():
 		var semula := aktif
 		di(s[0])
 		isi = {"misi": kini, "harga": DataGame.rupiah(harga(s[1])), "jam": int(s[1]["jam"])}
 		di(semula)
+	if mentok:
+		isi["jumlah"] = str(int(total_penumpang))
 	kirim_chat("ratna", "misi_bangun" if not s.is_empty() else "misi_tamat" if mentok else "misi_mutu", isi, not ulang)
 	return true
 
@@ -557,20 +599,17 @@ func info_bus(id: String) -> Dictionary:
 			return b
 	return {}
 
-## Baris yang didatangi tiap bus: 2 utara dan -2 selatan untuk bus kecil dan angkot, 1 ke timur dan -1 ke barat untuk bus besar. 0 = sedang rusak.
+## Unit diidentifikasi dengan indeks armada. Indeks kerusakan disesuaikan setiap penjualan.
 func arah_bus() -> Array[int]:
 	var pinggir := [2, -2].filter(func(s: int) -> bool: return int(tempat["utara" if s > 0 else "selatan"]["level"]) > 0)
-	var mogok := rusak.filter(func(r: Dictionary) -> bool: return r["jenis"] == "bus").map(func(r: Dictionary) -> String: return r["apa"])
+	var mogok := rusak.filter(func(r: Dictionary) -> bool: return r["jenis"] == "bus").map(func(r: Dictionary) -> int: return int(r.get("unit", -1)))
 	var ke := [0, 0]
 	var h: Array[int] = []
-	for id: String in armada:
-		var besar := int(int(info_bus(id)["tingkat"]) > 1)
+	for i in armada.size():
+		var besar := int(utama_bus(armada[i]))
 		var pilihan: Array = [1, -1] if besar else pinggir
-		h.append(pilihan[ke[besar] % pilihan.size()])
+		h.append(0 if i in mogok else pilihan[ke[besar] % pilihan.size()])
 		ke[besar] += 1
-		if id in mogok:
-			mogok.erase(id)
-			h[-1] = 0
 	return h
 
 ## Baris antrean milik halte ini.
@@ -604,13 +643,31 @@ func beli_bus(id: String) -> bool:
 func harga_jual(id: String) -> int:
 	return int(float(info_bus(id)["biaya"]) * float(_halte["armada"]["harga_jual"]))
 
-## Bus terakhir tidak bisa dijual, supaya halte tetap dilayani.
-func jual_bus(id: String) -> bool:
-	if armada.size() <= 1 or not id in armada:
+func utama_bus(id: String) -> bool:
+	return int(info_bus(id)["tingkat"]) > 1
+
+func _unit_jual(id: String) -> int:
+	for r: Dictionary in rusak:
+		if r["jenis"] == "bus" and r["apa"] == id:
+			return int(r["unit"])
+	return armada.find(id)
+
+func boleh_jual(id: String) -> bool:
+	var i := _unit_jual(id)
+	if i < 0 or armada.size() <= 1:
 		return false
-	armada.erase(id)
-	if not id in armada:
-		rusak = rusak.filter(func(r: Dictionary) -> bool: return r["apa"] != id)
+	var arah := arah_bus()
+	return arah[i] == 0 or armada.size() - arah.count(0) > 1
+
+func jual_bus(id: String) -> bool:
+	if not boleh_jual(id):
+		return false
+	var i := _unit_jual(id)
+	armada.remove_at(i)
+	rusak = rusak.filter(func(r: Dictionary) -> bool: return not (r["jenis"] == "bus" and int(r["unit"]) == i))
+	for r: Dictionary in rusak:
+		if r["jenis"] == "bus" and int(r["unit"]) > i:
+			r["unit"] = int(r["unit"]) - 1
 	kas += harga_jual(id)
 	return true
 
@@ -744,10 +801,13 @@ func bikin_rusak(apa: String, r: RandomNumberGenerator) -> Dictionary:
 	var x := {"jenis": apa, "di": aktif, "apa": apa, "sampai": 0.0}
 	var calon := dekor.filter(hidup)
 	if apa == "bus":
-		if armada.size() - rusak.filter(func(y: Dictionary) -> bool: return y["jenis"] == "bus").size() <= 1:  # satu bus selalu jalan
+		var arah := arah_bus()
+		var jalan := range(armada.size()).filter(func(i: int) -> bool: return arah[i] != 0)
+		if jalan.size() <= 1:  # satu bus selalu jalan
 			di(semula)
 			return {}
-		x["apa"] = armada[r.randi() % armada.size()]
+		x["unit"] = jalan[r.randi() % jalan.size()]
+		x["apa"] = armada[x["unit"]]
 		x["di"] = ""
 	elif apa == "fasilitas" and calon.is_empty():
 		x["jenis"] = "halte"
@@ -829,7 +889,10 @@ func bayar_sewa() -> bool:
 
 ## Istirahat sebentar tanpa ganti hari.
 func rebahan() -> void:
-	_lewati(minf(menit + 120, _tutup()))
+	if boleh_tidur() or sudah_rebahan:
+		return
+	sudah_rebahan = true
+	_lewati(minf(menit + 120, 21 * 60))
 	pakai_energi(-40)
 
 var selesai_malam := []  ## bangunan yang jadi selama waktu dilompati
@@ -841,7 +904,12 @@ func _lewati(sampai: float) -> void:
 		cek_perbaikan()
 
 ## Halte jalan sampai tutup, gaji dibayar, lalu pagi berikutnya. Yang nunggak sewa tidur di tenda dan bangun masih capek.
+func boleh_tidur() -> bool:
+	return menit >= 21 * 60
+
 func tidur() -> Dictionary:
+	if not boleh_tidur():
+		return {}
 	_lewati(_tutup())
 	if not preman.is_empty():  # halte tutup, dia ikut pulang; jadwal berikutnya diundi besok
 		preman = {}
@@ -857,20 +925,25 @@ func tidur() -> Dictionary:
 	var laporan := {"hari": hari, "penumpang": int(penumpang_hari), "masuk": int(masuk_hari), "biaya": biaya, "keluar": belanja, "kas": kas, "puas": roundi(puas_rata())}
 	riwayat.append(laporan)
 	riwayat = riwayat.slice(-7)
-	energi = 60.0 if nunggak() else 100.0
+	energi = 60.0 if hari + 1 > sewa_sampai else 100.0
 	penumpang_hari = 0
 	for id: String in URUTAN:
 		tempat[id].merge({"menunggu": 5.0 if id in buka() else 0.0, "orang": 0.0, "masuk": 0.0, "pengali": 1}, true)
 	masuk_hari = 0
 	keluar_hari = 0
 	hari += 1
+	sudah_rebahan = false
 	menit = float(_eko["waktu"]["jam_buka"]) * 60.0
 	return laporan
 
 # ---------- Simpanan ----------
 
 func ke_kamus() -> Dictionary:
-	return {"hari": hari, "level": level, "xp": xp, "sosial": sosial, "tempat": tempat.duplicate(true), "menit": menit, "kas": kas, "energi": energi, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "armada": armada.duplicate(), "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "total_penumpang": total_penumpang, "riwayat": riwayat.duplicate(true), "rusak": rusak.duplicate(true), "rusak_nanti": rusak_nanti, "suara": suara, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "barang": barang.duplicate(), "igram": igram.ke_kamus(), "chat": chat.duplicate(true), "chat_baru": chat_baru.duplicate(), "misi": misi, "kunjungan": kunjungan.duplicate()}
+	var insiden := {}
+	if not masalah.is_empty():
+		var titik: Vector2 = masalah["titik"]
+		insiden = {"judul": masalah["judul"], "di": masalah["di"], "batas": masalah["batas"], "titik": [titik.x, titik.y]}
+	return {"masalah": insiden, "masalah_nanti": masalah_nanti, "hari": hari, "level": level, "xp": xp, "sosial": sosial, "tempat": tempat.duplicate(true), "menit": menit, "kas": kas, "energi": energi, "sudah_mulai": sudah_mulai, "pernah_ngopi": pernah_ngopi, "sudah_rebahan": sudah_rebahan, "posisi": [posisi.x, posisi.y], "tokoh": tokoh.duplicate(), "armada": armada.duplicate(), "sewa_sampai": sewa_sampai, "penumpang_hari": penumpang_hari, "total_penumpang": total_penumpang, "riwayat": riwayat.duplicate(true), "rusak": rusak.duplicate(true), "rusak_nanti": rusak_nanti, "suara": suara, "preman": preman.duplicate(), "preman_nanti": preman_nanti, "kacau": kacau, "masuk_hari": masuk_hari, "keluar_hari": keluar_hari, "barang": barang.duplicate(), "igram": igram.ke_kamus(), "chat": chat.duplicate(true), "chat_baru": chat_baru.duplicate(), "misi": misi, "kunjungan": kunjungan.duplicate()}
 
 static func _mutu_sah(m: Variant) -> Dictionary:
 	var h := {}
@@ -891,6 +964,8 @@ func _isi_tempat(d: Dictionary) -> void:
 	kebersihan = clampf(float(d.get("kebersihan", 80)), 0, 100)
 	menunggu = maxf(float(d.get("menunggu", 5)), 0)
 	_t["orang"] = float(d.get("orang", 0))
+	if bool(d.get("pernah_terlayani", _t["orang"] > 0)):
+		_t["pernah_terlayani"] = true
 	_t["masuk"] = float(d.get("masuk", 0))
 
 ## Simpanan sebelum haltenya saling terhubung: satu halte yang sedang dikelola, dan halte pertama yang dulu diserahkan ke asisten.
@@ -919,10 +994,18 @@ func _dari_lama(d: Dictionary) -> void:
 static func dari_kamus(d: Dictionary) -> Keadaan:
 	var k := Keadaan.new()
 	k.hari = int(d.get("hari", k.hari))
+	k.masalah_nanti = float(d.get("masalah_nanti", -1))
+	var lama: Dictionary = d.get("masalah", {})
+	if lama.has_all(["judul", "titik", "di", "batas"]) and k.tempat.has(lama["di"]) and lama["titik"] is Array and lama["titik"].size() == 2:
+		for m: Dictionary in k._halte["masalah"]["daftar"]:
+			if m["judul"] == lama["judul"]:
+				k.masalah = m.duplicate()
+				k.masalah.merge({"di": lama["di"], "titik": Vector2(lama["titik"][0], lama["titik"][1]), "batas": float(lama["batas"])})
 	k.menit = float(d.get("menit", k.menit))
 	k.kas = int(d.get("kas", k.kas))
 	k.energi = clampf(float(d.get("energi", 100.0)), 0.0, 100.0)
 	k.pernah_ngopi = bool(d.get("pernah_ngopi", false))
+	k.sudah_rebahan = bool(d.get("sudah_rebahan", false))
 	var p: Array = d.get("posisi", [k.posisi.x, k.posisi.y])
 	k.posisi = Vector2(p[0], p[1])
 	k.tokoh = Tokoh.rapikan(d["tokoh"] if d.get("tokoh") is Dictionary else {})
@@ -962,6 +1045,21 @@ static func dari_kamus(d: Dictionary) -> Keadaan:
 		k.armada = bus
 	for x: Variant in d.get("rusak", []):
 		if x is Dictionary and x.has_all(["jenis", "di", "apa", "judul", "biaya", "jam", "sampai"]) and (x["apa"] in k.armada if x["jenis"] == "bus" else k.tempat.has(x["di"])):
+			if x["jenis"] == "bus":
+				var arah := k.arah_bus()
+				if arah.count(0) >= k.armada.size() - 1:
+					continue
+				var unit: int = int(x.get("unit", -1))
+				if unit < 0 or unit >= arah.size() or arah[unit] == 0 or k.armada[unit] != x["apa"]:
+					unit = -1
+					for i in k.armada.size():
+						if k.armada[i] == x["apa"] and arah[i] != 0:
+							unit = i
+							break
+				if unit < 0:
+					continue
+				x = x.duplicate()
+				x["unit"] = unit
 			k.rusak.append(x)
 	k.rusak_nanti = float(d.get("rusak_nanti", -1))
 	k.penumpang_hari = float(d.get("penumpang_hari", 0))

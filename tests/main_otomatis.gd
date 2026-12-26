@@ -20,7 +20,14 @@ func _initialize() -> void:
 func _salah(apa: String) -> void:
 	printerr("ROBOT GAGAL: " + apa)
 	await foto("gagal")
-	quit(1)
+	await selesai(1)
+
+func selesai(kode := 0) -> void:
+	if current_scene:
+		current_scene.queue_free()
+	await process_frame
+	await process_frame
+	quit(kode)
 
 func tombol(k: Key, turun: bool) -> void:
 	if _tekan.get(k, false) == turun:
@@ -61,12 +68,16 @@ func ke(p: Vector2, dekat := 7.0) -> void:
 		var s: Vector2 = p - d.posisi
 		tombol(KEY_SHIFT, s.length() > 40)
 		tombol(KEY_D, s.x > 3); tombol(KEY_A, s.x < -3); tombol(KEY_S, s.y > 3); tombol(KEY_W, s.y < -3)
+		Input.flush_buffered_events()  # jangan lanjut satu langkah lagi dengan tombol frame sebelumnya
 		await process_frame
 		if Time.get_ticks_msec() - mulai > 30000:
-			_salah("tersangkut di %s menuju %s" % [d.posisi, p])
+			var q: Vector2 = d.posisi + (p - d.posisi).limit_length(4)
+			var blok: Array = d._halangan.filter(func(r: Rect2) -> bool: return r.has_point(q))
+			await _salah("tersangkut di %s menuju %s, pijakan %s, terjal %s, kendaraan %s, halangan %s, FPS %d" % [d.posisi, p, Lahan.bisa_diinjak(q, []), Lahan.terjal(d.posisi, q), d.lalin.di_titik(q) != null, blok, Engine.get_frames_per_second()])
 			return
 	for k: Key in [KEY_A, KEY_D, KEY_S, KEY_W, KEY_SHIFT]:
 		tombol(k, false)
+	Input.flush_buffered_events()
 	await process_frame
 
 func obrolan(nama_foto := "") -> void:
@@ -95,15 +106,32 @@ func hadapi_preman() -> void:
 	while d.hud._jendela == null and not d.keadaan.preman.is_empty(): await ketuk(KEY_F)
 
 func ke_peron() -> void:
-	await ke(Vector2(1650, 776)); await ke(Vector2(1300, 785)); await ke(Vector2(1190, 787)); await ke(Vector2(1090, 787), 6.0); await ke(Vector2(1080, 865))
+	await ke(Vector2(1650, 776))
+	await ke(Vector2(1300, 785))
+	await ke(Vector2(1190, 787))
+	await ke(Vector2(1090, 787), 6.0)
+	await ke(Vector2(1080, 865))
+
+func turun_peron() -> void:
+	await ke(Vector2(1085, 787), 6.0)
+	await ke(Vector2(1190, 787))
+	await ke(Vector2(1300, 785))
+	await ke(Vector2(1300, 774))
+	await ke(Vector2(1650, 774))
 
 func ke_rumah() -> void:
 	if d.posisi.x < 1330:
-		await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776))
+		await turun_peron()
 	await ke(Vector2(1650, 740)); await ke(Vector2(2060, 740)); await ke(Vector2(2060, 350)); await ke(Vector2(1570, 350)); await ke(Vector2(1575, -120)); await ke(Vector2(1610, -140)); await ke(Vector2(1610, -220)); await ke(Vector2(1560, -290))
 
 func tidur() -> void:
 	var hari: int = d.keadaan.hari
+	d.keadaan._lewati(21 * 60)
+	if d.keadaan.sewa_sampai <= hari:
+		await ketuk(KEY_F); await klik("Bayar sewa")
+		if d.keadaan.sewa_sampai <= hari:
+			await _salah("kontrakan belum dibayar sebelum habis")
+			return
 	await ketuk(KEY_F); await klik("Tidur"); await jeda(0.2); await foto("tutup_buku_%d" % hari); await obrolan(); await jeda(0.2)
 	if d.hud.sibuk(): await foto("ratna_jadi_%d" % hari)
 	await obrolan()
@@ -119,6 +147,7 @@ func mulai() -> void:
 
 func _satu() -> void:
 	await mulai()
+	await ke(Vector2(1570, 282))
 	await ke(Vector2(1570, 350)); await ke(Vector2(1862, 338)); await ketuk(KEY_F); await obrolan("02_mpok_leha")
 	await ke(Vector2(1640, 375)); await jeda(0.3); await obrolan()
 	await foto("04_bu_ratna")
@@ -161,31 +190,40 @@ func _satu() -> void:
 	if d.keadaan.rusak.is_empty() or not d.hud._berita.visible: await _salah("kerusakan tidak tampil di tulisan berjalan")
 	await jeda(5.0); await foto("07_berita")
 	await ketuk(KEY_H); await klik("Keuangan"); await klik("Rp"); await foto("07_keuangan"); await klik("Tutup")
-	d.keadaan.menit += 600; await jeda(0.3)
+	d.keadaan._lewati(d.keadaan.menit + 600); await jeda(0.3)
 	if not d.keadaan.rusak.is_empty(): await _salah("montir tidak selesai")
 	await ke_rumah(); await foto("08_kontrakan"); await tidur()
 	if d.keadaan.tempat["utara"]["level"] != 2: await _salah("paving belum jadi")
-	d.keadaan.kas += 500000000  # robot dibayari supaya semua tingkat sempat dilihat
 	var urut := []
+	var diesel: Dictionary = d.keadaan.info_bus("diesel")
 	while not d.keadaan.saran().is_empty():
-		if d.keadaan.nunggak():
-			await ketuk(KEY_F); await klik("Bayar sewa")
 		await jeda(0.3); await obrolan()
 		var tuju: Array = d.keadaan.saran()
-		if d.keadaan.tempat[tuju[0]]["proyek"].is_empty():
-			await ketuk(KEY_M); await klik(d.keadaan.nama_tempat(tuju[0]).trim_prefix("Halte ")); await klik("Bangun"); await klik("Tutup")
-			if d.keadaan.tempat[tuju[0]]["proyek"].is_empty(): await _salah("tidak bisa membangun %s" % tuju[0])
+		var perlu: int = d.keadaan.buka().filter(Keadaan.utama).size()
+		if d.keadaan.armada.count("diesel") < perlu and d.keadaan.kas >= int(diesel["biaya"]):
+			await ketuk(KEY_H); await klik("Armada"); await klik(DataGame.rupiah(int(diesel["biaya"]))); await klik("Tutup")
+			if d.keadaan.armada.count("diesel") != perlu: await _salah("bus besar belum terbeli")
+		elif d.keadaan.tempat[tuju[0]]["proyek"].is_empty():
+			d._di(tuju[0])
+			var biaya: int = d.keadaan.harga(tuju[1])
+			d._kembali()
+			if d.keadaan.kas >= biaya:
+				await ketuk(KEY_M); await klik(d.keadaan.nama_tempat(tuju[0]).trim_prefix("Halte ")); await klik("Bangun"); await klik("Tutup")
+				if d.keadaan.tempat[tuju[0]]["proyek"].is_empty(): await _salah("tidak bisa membangun %s" % tuju[0])
 		await tidur()
 		for id: String in d.keadaan.buka():
 			if not id in urut: urut.append(id)
-		if d.keadaan.hari > 60: await _salah("halte tidak selesai-selesai")
+		if d.keadaan.hari > 60:
+			await _salah("halte tidak selesai-selesai, kas %d, tujuan %s" % [d.keadaan.kas, tuju[0]])
+			return
 		await jeda(0.1)
 	if urut != Keadaan.URUTAN: await _salah("urutan halte salah: %s" % [urut])
+	if d.keadaan.tiap(d.keadaan.kapasitas).has(0.0): await _salah("halte terbuka belum terlayani")
 	d._simpan()
 	var k := Simpanan.muat()
 	if k == null or k.buka().size() != 4 or k.level != d.keadaan.level: await _salah("simpanan tidak cocok")
 	print("ROBOT SATU TAMAT. hari: %d, level: %d, kas: %s" % [k.hari, k.level, DataGame.rupiah(k.kas)])
-	quit()
+	await selesai()
 
 func _dua() -> void:
 	await mulai()
@@ -216,6 +254,7 @@ func _dua() -> void:
 	d._masalah_nanti = 1e9
 	d.keadaan.preman = {}
 	d.keadaan.preman_nanti = 1e12
+	await ke(Vector2(1570, 282))
 	await ke(Vector2(1570, 350)); await ke(Vector2(2160, 325)); await ke(Vector2(2160, 190)); await ke(Lahan.kasir("sepatu")); await ketuk(KEY_F); await jeda(0.3)
 	var kas_toko: int = d.keadaan.kas
 	await klik("Beli"); await foto("12_sepatu")
@@ -234,7 +273,7 @@ func _dua() -> void:
 	for n in 200:
 		if d.preman.sudah_sampai(): break
 		await jeda(0.3)
-	await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776)); await ke(Vector2(1950, 776)); await ke(Preman.titik() + Vector2(-45, 0)); await foto("09_preman_kayu"); await hadapi_preman(); await foto("09_preman"); await klik("Tolak")
+	await turun_peron(); await ke(Vector2(1950, 776)); await ke(Preman.titik() + Vector2(-45, 0)); await foto("09_preman_kayu"); await hadapi_preman(); await foto("09_preman"); await klik("Tolak")
 	if not d.keadaan.preman.get("ditolak", false): await _salah("preman tidak bisa ditolak")
 	var kas_preman: int = d.keadaan.kas
 	await hadapi_preman(); await klik("Bayar Rp")
@@ -285,7 +324,7 @@ func _dua() -> void:
 	for w: Array in [[12, "siang"], [17.5, "sore"], [20, "malam"]]:
 		d.keadaan.menit = w[0] * 60.0
 		await jeda(0.5); await foto("10_" + w[1])
-	await ke(Vector2(1085, 787), 6.0); await ke(Vector2(1190, 787)); await ke(Vector2(1300, 785)); await ke(Vector2(1650, 776)); await ke(Vector2(2065, 760)); await ke(Vector2(2065, 885)); await ke(Vector2(2230, 885))
+	await turun_peron(); await ke(Vector2(2065, 760)); await ke(Vector2(2065, 885)); await ke(Vector2(2230, 885))
 	d.keadaan.tempat["utama2"]["menunggu"] = 14
 	for p: Vector2 in [Vector2(2480, 879), Vector2(2830, 870), Vector2(2940, 868), Vector2(3050, 868), Vector2(3050, 790)]: await ke(p)
 	if Lahan.tinggi(d.posisi) != Halte.LANTAI or absf(d.raka.position.y - Halte.LANTAI) > 0.1: await _salah("tidak di atas peron kedua")
@@ -311,4 +350,4 @@ func _dua() -> void:
 	var k := Simpanan.muat()
 	if k == null or k.buka().size() != 4 or k.tempat["utama2"]["level"] != 7: await _salah("simpanan tidak cocok")
 	print("ROBOT DUA TAMAT. hari: %d, kas: %s" % [k.hari, DataGame.rupiah(k.kas)])
-	quit()
+	await selesai()

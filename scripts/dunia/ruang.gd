@@ -12,9 +12,9 @@ var _kota: Kota
 var _w: float
 var _d: float
 var _isi: Dictionary = {}
-var _daun := Node3D.new()  ## daun pintu kontrakan
+var _daun: Node3D  ## daun pintu kontrakan
 var _buka := 0.0
-var _sinar := MeshInstance3D.new()  ## cahaya matahari dari jendela kontrakan ke lantai
+var _sinar: MeshInstance3D  ## cahaya matahari dari jendela kontrakan ke lantai
 
 func _init(kota: Kota, jenis: String) -> void:
 	_kota = kota
@@ -23,6 +23,8 @@ func _init(kota: Kota, jenis: String) -> void:
 	_d = r["d"]
 	position = Kota.di(r["asal"].x, r["asal"].y, 0.16)
 	if jenis == "kontrakan":
+		_daun = Node3D.new()
+		_sinar = MeshInstance3D.new()
 		_kontrakan(r["pintu"])
 	else:
 		_toko(jenis, r["pintu"])

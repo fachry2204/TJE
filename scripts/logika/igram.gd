@@ -9,8 +9,11 @@ var belum_dibaca := 0
 var posting: Array = []
 var _d: Dictionary = DataGame.ambil("igram")
 
-static func jalur_foto(id: int) -> String:
-	return "user://igram_%d.jpg" % id
+## Slot lama tetap bisa membuka foto dengan nama lama. Tes dan permainan baru memakai id terpisah.
+var album := Crypto.new().generate_random_bytes(12).hex_encode()
+
+func jalur_foto(id: int) -> String:
+	return "user://igram_%s%d.jpg" % [album + "_" if album != "" else "", id]
 
 static func nama_akun(tokoh: Dictionary) -> String:
 	return "@%s.halte" % str(tokoh["nama"]).to_lower().replace(" ", "").replace("'", "")
@@ -68,12 +71,15 @@ func _pilih(dari: Array, r: RandomNumberGenerator) -> String:
 	return dari[r.randi() % dari.size()]
 
 func ke_kamus() -> Dictionary:
-	return {"akun": akun, "pengikut": pengikut, "belum_dibaca": belum_dibaca, "posting": posting.duplicate(true)}
+	return {"album": album, "akun": akun, "pengikut": pengikut, "belum_dibaca": belum_dibaca, "posting": posting.duplicate(true)}
 
 static func dari_kamus(d: Variant) -> Igram:
 	var g := Igram.new()
 	if not d is Dictionary:
 		return g
+	var slot := str(d.get("album", ""))
+	if slot.is_empty() or (slot.length() == 24 and slot.is_valid_hex_number()):
+		g.album = slot
 	g.akun = bool(d.get("akun", false))
 	g.pengikut = maxi(int(d.get("pengikut", 0)), 0)
 	g.belum_dibaca = maxi(int(d.get("belum_dibaca", 0)), 0)

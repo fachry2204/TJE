@@ -4,6 +4,8 @@ extends Control
 var _yakin := false
 
 func _ready() -> void:
+	if DataGame.ambil("merek")["aktif"] == "asli":
+		$Latar.texture = load("res://aset/gambar/menu.jpg")
 	var kolom := VBoxContainer.new()
 	kolom.add_theme_constant_override("separation", 12)
 	kolom.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
@@ -16,20 +18,22 @@ func _ready() -> void:
 	kolom.add_child(Gaya.tulisan(DataGame.teks("Halte {halte}"), 26, Color("ffc21c"), true))
 	kolom.add_child(Gaya.tulisan("Kamu managernya. Bangun halte\ndari konter biasa sampai megah.", 21))
 	var ada := Simpanan.ada()
+	if not ada and FileAccess.file_exists(Simpanan.jalur):
+		kolom.add_child(Gaya.tulisan("Simpanan tidak bisa dibaca. Cek versi game.", 16, Gaya.KREM))
 	var pertama: Button
 	if ada:
-		pertama = Gaya.tombol("Lanjutkan", true, true)
+		pertama = Gaya.tombol("Pulihkan cadangan" if Simpanan.cadangan else "Lanjutkan", true, true)
 		pertama.pressed.connect(_mulai.bind(false))
 		kolom.add_child(pertama)
 	var baru := Gaya.tombol("Main baru", not ada, true)
 	baru.pressed.connect(func() -> void:
-		if ada and not _yakin:
+		if (ada or FileAccess.file_exists(Simpanan.jalur)) and not _yakin:
 			_yakin = true
 			baru.text = "Hapus simpanan lama?"
 			return
 		_buat_tokoh())
 	kolom.add_child(baru)
-	if DataGame.ambil("cp")["aktif"]:
+	if DataGame.cp_aktif():
 		var cp := Gaya.tombol("Game CP", false, true)
 		cp.pressed.connect(func() -> void:
 			var p := PanelCp.new(null)
@@ -44,7 +48,7 @@ func _ready() -> void:
 		keluar.pressed.connect(get_tree().quit)
 		kolom.add_child(keluar)
 	(pertama if pertama else baru).grab_focus()
-	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi 0.5", 16, Color("d8ccb8"))
+	var ket := Gaya.tulisan("Cerita, tokoh, dan pembangunan halte di game ini fiktif. Game buatan penggemar, bukan game resmi.  Versi %s" % ProjectSettings.get_setting("application/config/version"), 16, Color("d8ccb8"))
 	ket.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT)
 	ket.offset_left = 84
 	ket.offset_top = -46

@@ -1,3 +1,5 @@
 For any game-development task, load the `router` skill first and follow the skill it points to. Use the Mable MCP server for operations it supports within the selected skill.
 
 Untuk setiap perubahan di TJE, sertakan bukti sebelum dan sesudah dalam laporan dan tampilkan gambarnya kepada Bang Fahri. Untuk perubahan visual, ambil tangkapan layar sebelum mengedit dan ulangi sesudahnya pada adegan, kamera, cahaya, resolusi, dan pengaturan render yang sama. Beri label revisi dan jelaskan perbedaan yang terlihat. Untuk perubahan nonvisual, gunakan tangkapan hasil uji atau gambar perbandingan data yang dapat diverifikasi. Jika bukti belum tersedia, tandai sebagai belum terverifikasi.
+
+Saat mengubah antarmuka, gunakan ui-ux-pro-max dan pertahankan merek serta palet proyek. Untuk Godot native, jalankan adegan di renderer dan ukuran target, ambil gambar langsung dari viewport, lalu bandingkan dengan acuan. Untuk build Web, pakai playwright-interactive dengan Node REPL dan periksa input, tata letak, serta tangkapan layar. Tandai pengujian perangkat yang belum dilakukan.

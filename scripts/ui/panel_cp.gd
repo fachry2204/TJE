@@ -7,8 +7,8 @@ signal uji(apa: String)
 signal selesai
 const REDUP := Color("cfc3ae")
 var tutup := Gaya.tombol("Kembali")
-var level := SpinBox.new()
-var kas := SpinBox.new()
+var level: SpinBox
+var kas: SpinBox
 var _k: Keadaan
 var _menu := VBoxContainer.new()
 var _gulung := ScrollContainer.new()

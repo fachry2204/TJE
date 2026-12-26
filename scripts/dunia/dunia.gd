@@ -38,7 +38,6 @@ var _ratna_nanti := 0.0  ## paling cepat menegur soal kepuasan lagi
 var _level_lama := 1
 var _celaka := false  ## dari tertabrak sampai selesai diomeli Pak Dirman
 ## Masalah yang menunggu diurus, ditambah "batas" dalam menit sejak hari 0. Kosong = aman.
-## shortcut: tidak ikut disimpan, jadi keluar dari game menghapus masalah; simpan kalau pemain mulai memanfaatkannya.
 var _masalah: Dictionary = {}
 var _masalah_nanti := 0.0
 var _seru := Perakit.tulis("!", 0.5, 1.0, Color("ff5a36"))
@@ -70,6 +69,7 @@ func _enter_tree() -> void:
 	Lahan.kedua = false
 
 func _ready() -> void:
+	get_tree().auto_accept_quit = false
 	raka = Orang.pemain(keadaan.tokoh)
 	_igram_sampai = keadaan.sekarang()
 	hud.potret_pemain(keadaan.tokoh)
@@ -121,7 +121,10 @@ func _ready() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(keadaan.suara))
 	kota.set_jam(keadaan.menit / 60.0)
 	_acak.randomize()
-	_jadwalkan_masalah()
+	_masalah = keadaan.masalah
+	_masalah_nanti = keadaan.masalah_nanti
+	if _masalah_nanti < 0:
+		_jadwalkan_masalah()
 	_segarkan()
 	_susun_tamu()
 	for id: String in keadaan.buka():
@@ -129,28 +132,46 @@ func _ready() -> void:
 	_kembali()
 	if Kota.ringan():
 		add_child(TiraiMuat.new(self))
-	if not keadaan.sudah_mulai:
-		hud.toast("Jam %s. Hari pertama jadi manager. Bu Ratna nunggu di tiang bus stop." % keadaan.jam_teks())
+	if Simpanan.cadangan:
+		hud.toast("Simpanan rusak. Cadangan terakhir berhasil dimuat.")
+	elif not keadaan.sudah_mulai:
+		hud.toast("Geser kiri untuk jalan, geser kanan untuk kamera. Ikuti panah ke Bu Ratna." if OS.has_feature("mobile")
+			else "WASD untuk jalan, Q/E untuk kamera. Ikuti panah ke Bu Ratna.")
 
 func _taruh(n: Node3D, p: Vector2) -> void:
 	n.position = Kota.di(p.x, p.y, Lahan.tinggi(p))
 	benda.add_child(n)
 
 func _notification(apa: int) -> void:
-	if apa == NOTIFICATION_WM_CLOSE_REQUEST or apa == NOTIFICATION_APPLICATION_PAUSED:
+	if apa == NOTIFICATION_WM_CLOSE_REQUEST:
+		if _simpan():
+			get_tree().quit()
+	elif apa == NOTIFICATION_APPLICATION_PAUSED:
 		_simpan()
 	elif apa == NOTIFICATION_WM_GO_BACK_REQUEST and hud:
 		hud.jeda()
 
-func _simpan() -> void:
+func _simpan() -> bool:
 	if keadaan == null:
-		return
+		return false
 	keadaan.posisi = posisi
+	keadaan.masalah = _masalah
+	keadaan.masalah_nanti = _masalah_nanti
 	if not Simpanan.simpan(keadaan):
-		hud.toast("Gagal menyimpan. Cek ruang penyimpanan.")
+		if hud:
+			hud.toast("Gagal menyimpan. Cek ruang penyimpanan.")
+
+		return false
+	return true
+
+func _exit_tree() -> void:
+	get_tree().auto_accept_quit = true
 
 func _ke_menu() -> void:
-	_simpan()
+	if not _simpan():
+		hud._tutup()
+		await hud.laporan("Gagal menyimpan", [["Ruang penyimpanan", "Cek lalu coba lagi"]], "Kembali")
+		return
 	get_tree().change_scene_to_file("res://scenes/ui/menu.tscn")
 
 ## Semua yang dipanggil setelah ini membaca halte `id`. Wajib ditutup dengan _kembali().
@@ -277,7 +298,7 @@ func _process(delta: float) -> void:
 ## Yang orangnya bisa terlihat dihitung tiap gambar supaya jalannya mulus; yang lain bergiliran tiap tiga gambar.
 func _jam_jalan() -> void:
 	lalin.jam = fmod(keadaan.menit / 60.0, 24.0)
-	lalin.libur = (keadaan.hari - 1) % 7 >= 5  # hari 1 = Senin
+	lalin.libur = (keadaan.hari - 1) % 7 >= 5 or keadaan.faktor_libur() != 1.0
 
 func _urus_antrean(delta: float) -> void:
 	var buka := keadaan.buka()
@@ -373,7 +394,7 @@ func _urus_hujan(delta: float) -> void:
 ## Macet di jam berangkat dan pulang kerja, atau karena banjir. Bus ikut tertahan, jadi penumpang makin lama menunggu.
 func _urus_macet() -> void:
 	var jam := keadaan.menit / 60.0
-	var macet: bool = (DataGame.ambil("jalanan")["macet"]["jam"] as Array).any(func(j: Array) -> bool: return jam >= j[0] and jam < j[1])
+	var macet: bool = not lalin.libur and (DataGame.ambil("jalanan")["macet"]["jam"] as Array).any(func(j: Array) -> bool: return jam >= j[0] and jam < j[1])
 	if macet and not lalin.macet:
 		hud.toast("Jam %s kerja, jalan mulai macet. Bus bakal telat." % ("berangkat" if jam < 12 else "pulang"))
 	var banjir := _banjir > (0.25 if lalin.banjir else 0.5)
@@ -549,7 +570,7 @@ func _petunjuk(dekat: String) -> String:
 		"leha": return "Ngobrol sama Mpok Leha"
 		"warkop": return "Pesan makan atau minum" + ("  (jalan untuk berdiri)" if _kursi >= 0 else "")
 		"bubur", "esteh", "gorengan": return "Beli " + str(DataGame.ambil("makanan")["penjual"][dekat]["judul"]).to_lower()
-		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Tidur atau rebahan"
+		"kontrakan": return "Buka gembok: bayar sewa dulu" if keadaan.nunggak() else "Tidur sampai pagi" if keadaan.boleh_tidur() else "Istirahat • Tidur mulai 21.00"
 		"masalah": return "Urus: " + str(_masalah["judul"])
 		"penumpang": return "Ngobrol sama penumpang"
 		"pejalan": return "Ngobrol"
@@ -703,7 +724,7 @@ func _jepret() -> void:
 	var teks := await hud.unggah(gambar, keadaan.igram.caption.bind(tanda, sebut, _acak))
 	if teks == "":
 		return
-	if gambar.save_jpg(Igram.jalur_foto(keadaan.igram.id_baru()), 0.85) != OK:
+	if gambar.save_jpg(keadaan.igram.jalur_foto(keadaan.igram.id_baru()), 0.85) != OK:
 		hud.toast("Fotonya gagal disimpan. Cek ruang penyimpanan.")
 		return
 	keadaan.igram.unggah(keadaan, tanda, teks, sebut, _acak)
@@ -883,11 +904,18 @@ func _kontrakan() -> void:
 	var sewa := DataGame.rupiah(int(DataGame.nilai("halte", "sewa_mingguan")))
 	var nunggak := keadaan.nunggak()
 	var cerita := "Digembok Mpok Leha. Bayar %s, langsung dibuka." % sewa if nunggak else "Kasur, kipas, dan galon. Sewa %s per minggu, lunas sampai hari %d." % [sewa, keadaan.sewa_sampai]
-	var pilihan := ["Bayar sewa seminggu"] if nunggak else ["Tidur sampai besok pagi", "Rebahan 2 jam", "Bayar sewa seminggu"]
+	var pilihan := ["Bayar sewa seminggu"]
+	if not nunggak:
+		if keadaan.boleh_tidur():
+			pilihan.push_front("Tidur sampai besok pagi")
+		else:
+			cerita += "\nBisa tidur mulai pukul 21.00. Sekarang %s." % keadaan.jam_teks()
+			if not keadaan.sudah_rebahan:
+				pilihan.push_front("Rebahan sampai 21.00" if keadaan.menit > 19 * 60 else "Rebahan 2 jam")
 	var i := await hud.pilih("Kontrakan", cerita, pilihan + ["Nanti dulu"])
 	match pilihan[i] if i < pilihan.size() else "":
 		"Tidur sampai besok pagi": await _tutup_buku()
-		"Rebahan 2 jam":
+		"Rebahan 2 jam", "Rebahan sampai 21.00":
 			keadaan.rebahan()
 			hud.toast("Bangun jam %s. Badan enteng lagi." % keadaan.jam_teks())
 		"Bayar sewa seminggu":
@@ -899,7 +927,13 @@ func _kontrakan() -> void:
 
 ## Tidur, atau ketiduran jam tutup. Pagi berikutnya bangun di kontrakan; kalau nunggak, di tenda Pak Dirman.
 func _tutup_buku() -> void:
-	var di_tenda := keadaan.nunggak()
+	if not keadaan.boleh_tidur():
+		return
+	var di_tenda := keadaan.hari + 1 > keadaan.sewa_sampai
+	if not _masalah.is_empty():
+		_di(_masalah["di"])
+		keadaan.ubah_puas(float(DataGame.nilai("halte", "masalah/puas_dibiarkan")))
+		_kembali()
 	keadaan.selesai_malam.clear()
 	var l := keadaan.tidur()
 	if _kunjungan != "":  # tidak sempat ditemui: kabarnya lewat chat

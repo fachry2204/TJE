@@ -9,9 +9,13 @@ signal minta_hp(menu: String)
 signal _lanjut
 signal _dipilih(kunci: String)
 
+const PanelKalender := preload("res://scripts/ui/panel_kalender.gd")
 var _potret: PanggungTokoh
 var _jam := Gaya.tulisan("", 20, Gaya.KREM, true)
-var _hari := Gaya.tulisan("", 12, Color("cfc3ae"))
+var _hari := Gaya.tulisan("", 14, Gaya.KREM)
+var _kalender := Button.new()
+var _hari_lama := 0
+var _kalender_terbuka := false
 var _kas := Gaya.tulisan("", 15, Gaya.KREM, true)
 var _orang := Gaya.tulisan("", 15, Gaya.KREM, true)
 var _energi := ProgressBar.new()
@@ -22,10 +26,10 @@ var _petunjuk_kotak := PanelContainer.new()
 var _toast := PanelContainer.new()
 var _toast_teks := Gaya.tulisan("", 14)
 var _toast_tween: Tween
-var _antrean_judul := Gaya.tulisan("", 12, Color("cfc3ae"))
+var _antrean_judul := Gaya.tulisan("", 14, Gaya.KREM)
 var _antrean_isi := GridContainer.new()
 var _antrean_tombol := Gaya.tombol("", false)
-static var _antrean_kecil := false
+static var _antrean_kecil := true
 var _panah := Control.new()
 var _panah_titik := Vector2.INF
 var _panah_tepi := false
@@ -52,6 +56,7 @@ var memotret := false:
 	set(v):
 		memotret = v
 		_bingkai.visible = v
+		_kalender.disabled = v
 var _jendela: Control
 var _interaksi_baru := false
 var _waktu := 0.0
@@ -112,17 +117,24 @@ func _buat_atas() -> void:
 	_batang(_xp, Vector2(62, 8), Color("ffc21c"))
 	var kiri := PanelContainer.new()
 	kiri.position = Vector2(14, 12)
-	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.8), 8, 7))
+	kiri.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 8, 7))
 	kiri.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var baris := HBoxContainer.new()
-	baris.add_theme_constant_override("separation", 16)
+	baris.add_theme_constant_override("separation", 14)
+	_kalender.flat = true
+	_kalender.custom_minimum_size = Vector2(44, 44)
+	_kalender.focus_mode = Control.FOCUS_NONE
+	_kalender.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_kalender.pressed.connect(kalender)
+	_kalender.draw.connect(_gambar_kalender)
+	baris.add_child(_kalender)
 	var bintang := TextureRect.new()
 	bintang.texture = load("res://aset/gambar/bintang.png")
 	bintang.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bintang.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	bintang.custom_minimum_size = Vector2(15, 15)
 	bintang.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for isi: Array in [[_jam, _hari], [_level, _sebaris([_xp, _persen])], [Gaya.tulisan("Kas", 12, Color("cfc3ae")), _kas], [Gaya.tulisan("Penumpang hari ini", 12, Color("cfc3ae")), _orang], [Gaya.tulisan("Rating sosial", 12, Color("cfc3ae")), _sebaris([bintang, _rating])], [Gaya.tulisan("Kepuasan", 12, Color("cfc3ae")), _puas], [Gaya.tulisan("Energi", 12, Color("cfc3ae")), _energi]]:
+	for isi: Array in [[_jam, _hari], [_level, _sebaris([_xp, _persen])], [Gaya.tulisan("Kas", 14, Color("e2d8c8")), _kas], [Gaya.tulisan("Penumpang", 14, Color("e2d8c8")), _orang], [Gaya.tulisan("Rating sosial", 14, Color("e2d8c8")), _sebaris([bintang, _rating])], [Gaya.tulisan("Kepuasan", 14, Color("e2d8c8")), _puas], [Gaya.tulisan("Energi", 14, Color("e2d8c8")), _energi]]:
 		var k := VBoxContainer.new()
 		k.add_theme_constant_override("separation", -2)
 		k.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -137,21 +149,21 @@ func _buat_atas() -> void:
 	target.add_theme_stylebox_override("panel", Gaya.kotak(Color("ffc21c"), 5, 7))
 	target.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	target.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	target.offset_right = -62
+	target.offset_right = -70
 	target.offset_top = 14
 	target.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	target.add_child(_target)
 	_akar.add_child(target)
 
 	var j := Gaya.tombol("II", false)
-	j.custom_minimum_size = Vector2(36, 32)
+	j.custom_minimum_size = Vector2(44, 44)
 	j.focus_mode = Control.FOCUS_NONE
 	j.tooltip_text = "Jeda"
 	j.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	j.offset_left = -50
+	j.offset_left = -58
 	j.offset_right = -14
 	j.offset_top = 12
-	j.offset_bottom = 44
+	j.offset_bottom = 56
 	j.pressed.connect(jeda)
 	_akar.add_child(j)
 	# HP di kanan: bentuknya mengikuti HP yang dipunyai, titik merah = ada chat atau komentar baru.
@@ -279,9 +291,17 @@ func _input(e: InputEvent) -> void:
 		return
 
 func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_K:
+		if _kalender_terbuka:
+			_tutup()
+		else:
+			kalender()
+		return
 	if e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_ESCAPE:
 		if memotret:
 			memotret = false
+		elif _kalender_terbuka:
+			_tutup()
 		elif _jendela == null:
 			jeda()
 		return
@@ -291,7 +311,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_sentuh.sentuhan(e)
 	elif e is InputEventMouseMotion and e.button_mask & (MOUSE_BUTTON_MASK_LEFT | MOUSE_BUTTON_MASK_RIGHT) and e.device != InputEvent.DEVICE_ID_EMULATION:
 		_sentuh.geser += e.relative
-	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.ambil("cp")["aktif"]:
+	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_F10 and DataGame.cp_aktif():
 		minta_cp.emit()
 	elif e is InputEventKey and e.pressed and not e.echo and e.physical_keycode == KEY_M:
 		minta_hp.emit("bangunan")
@@ -326,7 +346,16 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 	_akar.modulate.a = 1.0
 	_k = k
 	_jam.text = k.jam_teks()
-	_hari.text = "Hari %d" % k.hari
+	if _hari_lama != k.hari:
+		_hari_lama = k.hari
+		var t := Kalender.tanggal(k.hari)
+		var libur := Kalender.libur(t)
+		_hari.text = "%s, %d %s" % [Kalender.HARI[t.weekday], t.day, Kalender.BULAN[t.month - 1].left(3)]
+		if libur != "":
+			_hari.text += "  •  Ramai" if Kalender.faktor(t) > 1.0 else "  •  Sepi"
+		_hari.modulate = Color("ffc21c") if libur != "" else Color.WHITE
+		_kalender.tooltip_text = "Kalender (K)  •  Hari %d%s" % [k.hari, "  •  " + libur if libur != "" else ""]
+		_kalender.queue_redraw()
 	_orang.text = str(int(k.penumpang_hari))
 	_level.text = "Level %d" % k.level
 	_xp.value = k.xp
@@ -362,15 +391,15 @@ func perbarui(k: Keadaan, petunjuk: String, titik: Vector3, kamera: Camera3D) ->
 ## Panel kiri: penumpang yang menunggu di tiap halte, wajah senang, biasa, dan marah, lalu totalnya. Bisa dikecilkan.
 func _buat_antrean() -> void:
 	var p := PanelContainer.new()
-	p.position = Vector2(14, 68)
-	p.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.8), 8, 7))
+	p.position = Vector2(14, 76)
+	p.add_theme_stylebox_override("panel", Gaya.kotak(Color(Gaya.HITAM, 0.9), 8, 7))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var kolom := VBoxContainer.new()
 	kolom.add_theme_constant_override("separation", 3)
 	var judul := _sebaris([_antrean_judul, _antrean_tombol])
 	_antrean_judul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_antrean_tombol.focus_mode = Control.FOCUS_NONE
-	_antrean_tombol.custom_minimum_size = Vector2(28, 22)
+	_antrean_tombol.custom_minimum_size = Vector2(44, 44)
 	_antrean_tombol.pressed.connect(_kecilkan_antrean)
 	_antrean_isi.columns = 8
 	_antrean_isi.add_theme_constant_override("h_separation", 5)
@@ -400,10 +429,10 @@ func atur_antrean(baris: Array) -> void:
 		for i in 4:
 			total[i] += angka[i]
 	isi.append(["Total", total, Color.WHITE])
-	_antrean_judul.text = "Penumpang menunggu" + (": %d" % total[0] if _antrean_kecil else "")
+	_antrean_judul.text = "Antrean: %d orang" % total[0] if _antrean_kecil else "Penumpang menunggu"
 	while _antrean_isi.get_child_count() < isi.size() * 8:
-		_antrean_isi.add_child(Gaya.tulisan("", 13))
-		_antrean_isi.add_child(Gaya.tulisan("", 13, Color.WHITE, true))
+		_antrean_isi.add_child(Gaya.tulisan("", 14))
+		_antrean_isi.add_child(Gaya.tulisan("", 14, Color.WHITE, true))
 		for s: String in ["senang", "biasa", "marah"]:
 			var g := TextureRect.new()
 			g.texture = load("res://aset/gambar/muka_%s.png" % s)
@@ -412,7 +441,7 @@ func atur_antrean(baris: Array) -> void:
 			g.custom_minimum_size = Vector2(15, 15)
 			g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_antrean_isi.add_child(g)
-			_antrean_isi.add_child(Gaya.tulisan("", 13))
+			_antrean_isi.add_child(Gaya.tulisan("", 14))
 	for n in _antrean_isi.get_child_count():
 		var c := _antrean_isi.get_child(n)
 		c.visible = n < isi.size() * 8
@@ -497,6 +526,7 @@ func _buka(judul: String, lebar: float) -> VBoxContainer:
 	return kolom
 
 func _tutup() -> void:
+	_kalender_terbuka = false
 	_lapis.visible = false
 	if _jendela:
 		_jendela.queue_free()
@@ -620,15 +650,41 @@ func jajan(judul: String, menu: Array, k: Keadaan) -> int:
 	_tutup()
 	return int(hasil)
 
+func _gambar_kalender() -> void:
+	if not _k:
+		return
+	var t := Kalender.tanggal(_k.hari)
+	var pos := _kalender.size * 0.5
+	_kalender.draw_style_box(Gaya.kotak(Gaya.KREM, 4, 0), Rect2(pos - Vector2(18, 16), Vector2(36, 35)))
+	_kalender.draw_style_box(Gaya.kotak(Gaya.ORANYE, 4, 0), Rect2(pos - Vector2(18, 17), Vector2(36, 10)))
+	for x in [-9, 9]:
+		_kalender.draw_line(pos + Vector2(x, -21), pos + Vector2(x, -13), Gaya.KREM, 3)
+	_kalender.draw_string(Gaya.TEBAL, pos + Vector2(-18, 12), str(t.day), HORIZONTAL_ALIGNMENT_CENTER, 36, 20, Gaya.HITAM)
+
+func kalender() -> void:
+	if sibuk() or memotret or not _k:
+		return
+	_kalender_terbuka = true
+	var kolom := _buka("Kalender   /   Hari %d" % _k.hari, 780)
+	var panel := PanelKalender.new(_k.hari)
+	panel.tutup.connect(_tutup)
+	kolom.add_child(panel)
+
 func jeda() -> void:
+	if _kalender_terbuka:
+		_tutup()
+		return
 	if sibuk():
 		return
-	var kolom := _buka("Jeda", 330)
-	kolom.add_child(Gaya.tulisan("Jalan: WASD atau panah. Tahan Shift: lari\nBicara / masuk / urus: F.   HP: H, langsung ke bangunan: M\nKamera: tahan klik lalu geser mouse ke segala arah, atau Q dan E", 14, Color("cfc3ae")))
+	var kolom := _buka("Jeda", 415)
+	var cara := "WASD atau panah untuk jalan. Tahan Shift untuk lari.\nPutar kamera dengan Q dan E atau seret mouse.\nTekan F saat dekat orang, pintu, atau halte.\nH untuk HP, M untuk bangunan, K untuk kalender."
+	if _sentuh.visible:
+		cara = "Geser sisi kiri layar untuk jalan, makin jauh untuk lari.\nGeser sisi kanan untuk memutar kamera.\nKetuk AKSI untuk bicara, masuk, atau mengurus halte.\nKetuk HP untuk chat atau ikon kalender untuk lihat libur."
+	kolom.add_child(Gaya.tulisan(cara, 16, Gaya.KREM))
 	var lanjut := Gaya.tombol("Lanjut main")
 	lanjut.pressed.connect(_tutup)
 	kolom.add_child(lanjut)
-	if DataGame.ambil("cp")["aktif"]:
+	if DataGame.cp_aktif():
 		var cp := Gaya.tombol("Game CP", false)
 		cp.pressed.connect(func() -> void:
 			_tutup()

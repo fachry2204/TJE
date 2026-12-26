@@ -44,7 +44,7 @@ func _init(k: Keadaan, menu := "") -> void:
 	_layar.size = l.size
 	_layar.clip_contents = true
 	_layar.add_theme_stylebox_override("panel", Gaya.kotak(Color.TRANSPARENT, 0, 12))
-	_latar.texture = load("res://aset/gambar/muat.jpg")
+	_latar.texture = load("res://aset/gambar/muat.jpg" if DataGame.ambil("merek")["aktif"] == "asli" else "res://aset/gambar/menu_aman.jpg")
 	_latar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_latar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_latar.modulate = Color(0.62, 0.62, 0.66)
@@ -458,6 +458,8 @@ func _daftar_fasilitas(tab: String) -> void:
 func _armada() -> void:
 	var batas := int(DataGame.nilai("halte", "armada/maksimal"))
 	var arah := _k.arah_bus()
+	if not _k.tanpa_layanan().is_empty():
+		_isi.add_child(_bungkus("%s belum terlayani. Cek bus rusak di Keuangan atau beli bus yang cocok di bawah." % _k.nama_tempat(_k.tanpa_layanan()), 15, KUNING))
 	_judul("Bus milikmu  (%d dari %d)" % [_k.armada.size(), batas], "Bus kecil dan angkot melayani halte pinggir. Bus besar melayani dua halte utama.")
 	for id: String in _k.buka():
 		_k.di(id)
@@ -467,7 +469,7 @@ func _armada() -> void:
 		var punya := _k.armada.count(b["id"])
 		if punya > 0:
 			var mogok := range(arah.size()).filter(func(i: int) -> bool: return arah[i] == 0 and _k.armada[i] == b["id"]).size()
-			_baris("%s x%d" % [DataGame.teks(b["nama"]), punya], "BBM %s, supir %s per hari tiap bus.%s" % [DataGame.rupiah(int(b["bbm"])), DataGame.rupiah(int(b["supir"])), "  %d sedang rusak." % mogok if mogok > 0 else ""], "Jual %s" % DataGame.rupiah(_k.harga_jual(b["id"])), _k.armada.size() > 1, _k.jual_bus.bind(b["id"]))
+			_baris("%s x%d" % [DataGame.teks(b["nama"]), punya], "BBM %s, supir %s per hari tiap bus.%s" % [DataGame.rupiah(int(b["bbm"])), DataGame.rupiah(int(b["supir"])), "  %d rusak (dijual lebih dulu)." % mogok if mogok > 0 else ""], "Jual %s" % DataGame.rupiah(_k.harga_jual(b["id"])), _k.boleh_jual(b["id"]), _k.jual_bus.bind(b["id"]))
 	_judul("Beli bus")
 	for b: Dictionary in DataGame.ambil("halte")["bus"]:
 		var ket := "%s %d orang per jam." % [b["ket"], int(b["kapasitas"])]
@@ -554,8 +556,8 @@ func _setting() -> void:
 		AudioServer.set_bus_volume_db(0, linear_to_db(v)))
 	_isi.add_child(s)
 	_judul("Cara main")
-	_isi.add_child(_bungkus("Jalan: WASD atau panah. Shift: lari.\nBicara, masuk, urus: F.\nHP: H. Langsung ke bangunan: M.\nKamera: tahan klik lalu geser, atau Q dan E.", 13, REDUP))
+	_isi.add_child(_bungkus("Geser kiri untuk jalan. Geser kanan untuk kamera. Ketuk Aksi untuk berinteraksi. Ketuk ikon tanggal untuk kalender." if OS.has_feature("mobile") else "Jalan: WASD atau panah. Shift: lari.\nAksi: F. HP: H. Bangunan: M. Kalender: K.\nKamera: tahan klik lalu geser, atau Q dan E.", 15, REDUP))
 	_judul("Permainan")
-	if DataGame.ambil("cp")["aktif"]:
+	if DataGame.cp_aktif():
 		_isi.add_child(_tombol("Game CP", false, selesai.emit.bind("cp")))
 	_isi.add_child(_tombol("Simpan dan ke menu", false, selesai.emit.bind("keluar")))
